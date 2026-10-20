@@ -12,38 +12,44 @@ public class DatabaseService
         if (_database != null)
             return;
 
-        // Set up local file path in device local storage
         var dbPath = Path.Combine(FileSystem.AppDataDirectory, "CommUnityLocal.db3");
         _database = new SQLiteAsyncConnection(dbPath);
 
-        // Automatically create tables if they don't exist
+        // Create all database tables
         await _database.CreateTableAsync<User>();
         await _database.CreateTableAsync<Report>();
+        await _database.CreateTableAsync<CareRequest>();
+        await _database.CreateTableAsync<VolunteerTask>();
+        await _database.CreateTableAsync<Message>();
     }
 
-    // --- Report CRUD Operations ---
-    public async Task<List<Report>> GetReportsAsync()
-    {
-        await Init();
-        return await _database.Table<Report>().ToListAsync();
-    }
+    // --- User Operations ---
+    public async Task<List<User>> GetUsersAsync() => await InitAndReturn(async () => await _database.Table<User>().ToListAsync());
+    public async Task<User> GetUserByEmailAsync(string email) => await InitAndReturn(async () => await _database.Table<User>().Where(u => u.Email == email).FirstOrDefaultAsync());
+    public async Task<int> SaveUserAsync(User user) => await InitAndReturn(async () => user.Id != 0 ? await _database.UpdateAsync(user) : await _database.InsertAsync(user));
 
-    public async Task<int> SaveReportAsync(Report report)
-    {
-        await Init();
-        if (report.Id != 0)
-        {
-            return await _database.UpdateAsync(report);
-        }
-        else
-        {
-            return await _database.InsertAsync(report);
-        }
-    }
+    // --- Report Operations ---
+    public async Task<List<Report>> GetReportsAsync() => await InitAndReturn(async () => await _database.Table<Report>().ToListAsync());
+    public async Task<int> SaveReportAsync(Report report) => await InitAndReturn(async () => report.Id != 0 ? await _database.UpdateAsync(report) : await _database.InsertAsync(report));
+    public async Task<int> DeleteReportAsync(Report report) => await InitAndReturn(async () => await _database.DeleteAsync(report));
 
-    public async Task<int> DeleteReportAsync(Report report)
+    // --- Care Request Operations ---
+    public async Task<List<CareRequest>> GetCareRequestsAsync() => await InitAndReturn(async () => await _database.Table<CareRequest>().ToListAsync());
+    public async Task<int> SaveCareRequestAsync(CareRequest request) => await InitAndReturn(async () => request.Id != 0 ? await _database.UpdateAsync(request) : await _database.InsertAsync(request));
+    public async Task<int> DeleteCareRequestAsync(CareRequest request) => await InitAndReturn(async () => await _database.DeleteAsync(request));
+
+    // --- Volunteer Task Operations ---
+    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync() => await InitAndReturn(async () => await _database.Table<VolunteerTask>().ToListAsync());
+    public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task) => await InitAndReturn(async () => task.Id != 0 ? await _database.UpdateAsync(task) : await _database.InsertAsync(task));
+
+    // --- Message Operations ---
+    public async Task<List<Message>> GetMessagesAsync() => await InitAndReturn(async () => await _database.Table<Message>().ToListAsync());
+    public async Task<int> SaveMessageAsync(Message message) => await InitAndReturn(async () => await _database.InsertAsync(message));
+
+    // Helper to ensure database is initialized for every call
+    private async Task<T> InitAndReturn<T>(Func<Task<T>> action)
     {
         await Init();
-        return await _database.DeleteAsync(report);
+        return await action();
     }
 }
