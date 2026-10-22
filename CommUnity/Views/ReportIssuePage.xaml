@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Views.ReportIssuePage"
+             Title="Report Issue">
+    <VerticalStackLayout Padding="20" Spacing="15">
+        <Label Text="Report Community Issue" FontSize="22" FontAttributes="Bold"/>
+
+        <Entry x:Name="TitleEntry" Placeholder="Issue Title (e.g., Pothole on Main St)"/>
+        <Editor x:Name="DescriptionEditor" Placeholder="Detailed description..." HeightRequest="100"/>
+
+        <Picker x:Name="CategoryPicker" Title="Select Category">
+            <Picker.Items>
+                <x:String>Pothole</x:String>
+                <x:String>Graffiti</x:String>
+                <x:String>Streetlight Fault</x:String>
+                <x:String>Illegal Dumping</x:String>
+            </Picker.Items>
+        </Picker>
+
+        <Button Text="Submit Report" Clicked="OnSubmitReportClicked" BackgroundColor="Green" TextColor="White"/>
+    </VerticalStackLayout>
+</ContentPage>

@@ -1,9 +1,35 @@
 namespace CommUnity.Views;
 
-public partial class Login : ContentPage
+public partial class LoginPage : ContentPage
 {
-	public Login()
-	{
-		InitializeComponent();
-	}
+    private readonly DatabaseService _databaseService;
+
+    public LoginPage(DatabaseService databaseService)
+    {
+        InitializeComponent();
+        _databaseService = databaseService;
+    }
+
+    private async void OnLoginClicked(object sender, EventArgs e)
+    {
+        var email = EmailEntry.Text;
+        var password = PasswordEntry.Text;
+
+        var user = await _databaseService.GetUserByEmailAsync(email);
+        if (user != null && user.PasswordHash == password) // Note: Hash in production
+        {
+            await DisplayAlert("Success", "Welcome back!", "OK");
+            // Navigate to main shell/home
+            await Shell.Current.GoToAsync("//MainPage");
+        }
+        else
+        {
+            await DisplayAlert("Error", "Invalid email or password", "OK");
+        }
+    }
+
+    private async void OnGoToSignupClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("SignupPage");
+    }
 }
