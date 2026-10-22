@@ -29,6 +29,13 @@ namespace CommUnity
             builder.Services.AddTransient<MapPage>();
             builder.Services.AddTransient<MessagesPage>();
             builder.Services.AddTransient<AdminPanel>();
+            builder.Services.AddTransient<SettingsPage>();
+            builder.Services.AddTransient<CreateCareRequestPage>();
+            builder.Services.AddTransient<TaskDetailsPage>();
+            builder.Services.AddTransient<ChatThreadPage>();
+            builder.Services.AddTransient<ReportDetailsPage>();
+            builder.Services.AddTransient<NotificationsPage>();
+            builder.Services.AddTransient<AboutPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();

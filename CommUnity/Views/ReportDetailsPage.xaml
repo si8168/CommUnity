@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Views.ReportDetailsPage"
+             Title="Report Details">
+    <VerticalStackLayout Padding="20" Spacing="15">
+        <Label x:Name="ReportTitleLabel" FontSize="24" FontAttributes="Bold"/>
+        <Label x:Name="ReportStatusLabel" FontSize="14" TextColor="Orange" FontAttributes="Bold"/>
+
+        <BoxView Color="LightGray" HeightRequest="180" CornerRadius="10"/>
+
+        <Label x:Name="ReportDescriptionLabel" FontSize="16"/>
+
+        <Button Text="Update Status / Resolve" Clicked="OnUpdateStatusClicked" BackgroundColor="{StaticResource Primary}" TextColor="White" Margin="0,20,0,0"/>
+    </VerticalStackLayout>
+</ContentPage>
