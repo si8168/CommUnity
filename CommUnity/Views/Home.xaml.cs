@@ -1,4 +1,4 @@
-﻿namespace CommUnity
+﻿namespace CommUnity.Views
 {
     public partial class MainPage : ContentPage
     {
