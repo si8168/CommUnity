@@ -1,3 +1,5 @@
+using CommUnity.Helpers;
+
 namespace CommUnity.Views;
 
 public partial class SettingsPage : ContentPage
@@ -5,19 +7,7 @@ public partial class SettingsPage : ContentPage
     public SettingsPage()
     {
         InitializeComponent();
-    }
-
-    private void OnThemeToggled(object sender, ToggledEventArgs e)
-    {
-        // Toggle between Light and Dark app-wide themes
-        if (e.Value)
-        {
-            Application.Current.UserAppTheme = AppTheme.Dark;
-        }
-        else
-        {
-            Application.Current.UserAppTheme = AppTheme.Light;
-        }
+        BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)

@@ -13,6 +13,11 @@
     <Color x:Key="SecondaryDarkText">#9880e5</Color>
     <Color x:Key="Tertiary">#2B0B98</Color>
 
+    <Color x:Key="SettingsBackgroundColor">#FFFFFF</Color>
+    <Color x:Key="SettingsTextColor">#212121</Color>
+    <Color x:Key="SettingsAccentColor">#512BD4</Color>
+    <Color x:Key="SettingsDangerColor">#B3261E</Color>
+
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
     <Color x:Key="Magenta">#D600AA</Color>
