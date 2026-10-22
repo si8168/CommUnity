@@ -1,4 +1,4 @@
-namespace CommUnity.Views;
+﻿namespace CommUnity.Views;
 
 public partial class LoginPage : ContentPage
 {
