@@ -5,6 +5,7 @@
         public App()
         {
             InitializeComponent();
+            SettingsColorService.ApplySavedColors();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)

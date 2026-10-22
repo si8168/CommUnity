@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
+             x:Class="CommUnity.Views.SettingsPage">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="20">
+            <Label Text="App Preferences" Style="{StaticResource Headline}" />
+            <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
+                <Label Text="Enable Push Notifications" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
+                <Switch x:Name="NotificationsSwitch" IsToggled="True" />
+            </HorizontalStackLayout>
+            <Label Text="Color Theme" Style="{StaticResource Headline}" />
+            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                <HorizontalStackLayout x:Name="ThemeSamples" Spacing="14">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                                <Border WidthRequest="64" HeightRequest="64"
+                                        Background="{Binding Gradient}"
+                                        Stroke="{DynamicResource SettingsTextColor}"
+                                        StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 12" />
+                                <Label Text="{Binding Name}" Style="{StaticResource SettingsLabelStyle}"
+                                       HorizontalTextAlignment="Center" />
+                            </VerticalStackLayout>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </HorizontalStackLayout>
+            </ScrollView>
+            <Label Text="Navigation Bar" Style="{StaticResource Headline}" />
+            <Label Text="Pin your most used options to the navbar" />
+            <HorizontalStackLayout>
+
+            </HorizontalStackLayout>
+            <VerticalStackLayout Spacing="20">
+                <Button Text="Log Out" Clicked="OnLogoutClicked"
+                    Style="{StaticResource SettingsDangerButtonStyle}" Margin="0,20,0,0" />
+                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked"
+                    Style="{StaticResource SettingsDangerButtonStyle}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

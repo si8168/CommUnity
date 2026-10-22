@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
+             x:Class="CommUnity.Views.MapPage"
+             Title="Community Map">
+    <VerticalStackLayout Padding="20" Spacing="15" VerticalOptions="Center" HorizontalOptions="Center">
+        <Label Text="Interactive Map View" 
+               FontSize="24" 
+               FontAttributes="Bold" 
+               HorizontalOptions="Center" />
+
+        <Label Text="Pinned infrastructure reports &amp; care requests will appear here." 
+               TextColor="Gray" 
+               HorizontalOptions="Center" />
+
+        <!-- Placeholder for MAUI Community Toolkit / Maps integration -->
+        <BoxView Color="LightGray" HeightRequest="300" WidthRequest="300" CornerRadius="10"/>
+    </VerticalStackLayout>
+</ContentPage>
