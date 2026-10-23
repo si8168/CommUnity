@@ -30,14 +30,15 @@
             </ScrollView>
             <Label Text="Navigation Bar" Style="{StaticResource Headline}" />
             <Label Text="Pin your most used options to the navbar" />
-            <HorizontalStackLayout>
-
-            </HorizontalStackLayout>
+            <VerticalStackLayout Spacing="8">
+                <Label Text="First pin" />
+                <Picker x:Name="FirstPinPicker" Title="Choose first pin" />
+                <Label Text="Second pin" />
+                <Picker x:Name="SecondPinPicker" Title="Choose second pin" />
+            </VerticalStackLayout>
             <VerticalStackLayout Spacing="20">
-                <Button Text="Log Out" Clicked="OnLogoutClicked"
-                    Style="{StaticResource SettingsDangerButtonStyle}" Margin="0,20,0,0" />
-                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked"
-                    Style="{StaticResource SettingsDangerButtonStyle}" />
+                <Button Text="Log Out" Clicked="OnLogoutClicked" Margin="0,20,0,0" />
+                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked" />
             </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>

@@ -1,33 +1,19 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.MainPage">
 
-    <Grid RowDefinitions="*,Auto">
-    <ScrollView Grid.Row="0">
+    <ScrollView>
         <VerticalStackLayout>
-
             <Label
                 Text="Headline Test"
                 Style="{StaticResource Headline}" />
-
             <Label
                 Text="SubHeadline Test"
                 Style="{StaticResource SubHeadline}" />
-
             <Label
                 Text="Body Test" />
-
-            <Button
-                x:Name="CounterBtn"
-                Text="Click me" 
-                SemanticProperties.Hint="Counts the number of times you click"
-                Clicked="OnCounterClicked"
-                HorizontalOptions="Fill" />
         </VerticalStackLayout>
     </ScrollView>
-    <controls:BottomNavigationBar Grid.Row="1" />
-    </Grid>
 
 </ContentPage>

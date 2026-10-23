@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Controls.NavigationBar"
+             HorizontalOptions="Fill">
+    <VerticalStackLayout Spacing="0" HorizontalOptions="Fill" Padding="0">
+        <Border x:Name="MoreMenu" IsVisible="False"
+                WidthRequest="190" HorizontalOptions="End"
+                Margin="0,0,8,4" Padding="6"
+                BackgroundColor="{AppThemeBinding Light=White, Dark=#202020}"
+                Stroke="{AppThemeBinding Light=#C8C8C8, Dark=#6E6E6E}"
+                StrokeShape="RoundRectangle 12">
+            <VerticalStackLayout Spacing="0">
+                <Button Text="Profile" Clicked="OnProfileClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+                <Button Text="Notifications" Clicked="OnNotificationsClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+                <Button Text="Care Requests" Clicked="OnCareRequestsClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+                <Button Text="Volunteer Tasks" Clicked="OnVolunteerTasksClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+                <Button Text="About" Clicked="OnAboutClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+                <BoxView HeightRequest="1" Margin="8,4"
+                         BackgroundColor="{AppThemeBinding Light=#C8C8C8, Dark=#6E6E6E}" />
+                <Button Text="Settings" Clicked="OnSettingsClicked" Style="{StaticResource MoreMenuButtonStyle}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Grid HeightRequest="94"
+              RowDefinitions="34,60"
+              ColumnDefinitions="*,*,*,*,*"
+              HorizontalOptions="Fill">
+            <Border Grid.Row="1" Grid.ColumnSpan="5"
+                    HorizontalOptions="Fill"
+                    BackgroundColor="{DynamicResource Primary}"
+                    StrokeThickness="0"
+                    StrokeShape="RoundRectangle 10,10,0,0" />
+
+            <Button Grid.Row="1" Grid.Column="0" Text="Home" Clicked="OnHomeClicked"
+                    Margin="8,0,0,0" HeightRequest="44" VerticalOptions="End"
+                    FontSize="12" BackgroundColor="Transparent"
+                    TextColor="{DynamicResource White}" />
+            <Button x:Name="FirstPinnedButton" Grid.Row="1" Grid.Column="1" Text="Map" Clicked="OnFirstPinClicked"
+                    HeightRequest="44" VerticalOptions="End"
+                    FontSize="12" BackgroundColor="Transparent"
+                    TextColor="{DynamicResource White}" />
+            <Button x:Name="SecondPinnedButton" Grid.Row="1" Grid.Column="3" Text="Messages" Clicked="OnSecondPinClicked"
+                    HeightRequest="44" VerticalOptions="End"
+                    FontSize="12" BackgroundColor="Transparent"
+                    TextColor="{DynamicResource White}" />
+            <Button Grid.Row="1" Grid.Column="4" Text="More" Clicked="OnMoreClicked"
+                    Margin="0,0,8,0" HeightRequest="44" VerticalOptions="End"
+                    FontSize="12" BackgroundColor="Transparent"
+                    TextColor="{DynamicResource White}" />
+
+            <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="2"
+                    WidthRequest="78" HeightRequest="78" Margin="0,16,0,0"
+                    HorizontalOptions="Center" VerticalOptions="Start"
+                    BackgroundColor="{DynamicResource Primary}"
+                    Stroke="{DynamicResource White}" StrokeThickness="2"
+                    StrokeShape="RoundRectangle 39">
+                <Grid>
+                    <Button Clicked="OnReportClicked" Text=""
+                            SemanticProperties.Description="Report an issue"
+                            Padding="0" BackgroundColor="Transparent" BorderWidth="0" />
+                    <Label Text="Report" InputTransparent="True"
+                           FontSize="13" FontAttributes="Bold"
+                           TextColor="{DynamicResource White}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>
