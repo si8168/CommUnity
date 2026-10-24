@@ -1,6 +1,8 @@
 ﻿using SQLite;
 using CommUnity.Models;
 
+namespace CommUnity;
+
 public class DatabaseService
 {
     private SQLiteAsyncConnection _database;
@@ -13,7 +15,7 @@ public class DatabaseService
         var databasePath = Path.Combine(FileSystem.AppDataDirectory, "community.db3");
         _database = new SQLiteAsyncConnection(databasePath);
 
-        // Initialize tables
+        // Initialize all tables
         await _database.CreateTableAsync<User>();
         await _database.CreateTableAsync<Report>();
         await _database.CreateTableAsync<CareRequest>();
@@ -21,7 +23,26 @@ public class DatabaseService
         await _database.CreateTableAsync<Message>();
     }
 
-    // --- Care Requests (Your specific page feature) ---
+    // --- Users ---
+    public async Task<List<User>> GetUsersAsync()
+    {
+        await Init();
+        return await _database.Table<User>().ToListAsync();
+    }
+
+    public async Task<User> GetUserByEmailAsync(string email)
+    {
+        await Init();
+        return await _database.Table<User>().Where(u => u.Email == email).FirstOrDefaultAsync();
+    }
+
+    public async Task<int> SaveUserAsync(User user)
+    {
+        await Init();
+        return await _database.InsertAsync(user);
+    }
+
+    // --- Care Requests ---
     public async Task<List<CareRequest>> GetCareRequestsAsync()
     {
         await Init();
@@ -31,10 +52,20 @@ public class DatabaseService
     public async Task<int> SaveCareRequestAsync(CareRequest careRequest)
     {
         await Init();
-        if (careRequest.Id != 0)
-            return await _database.UpdateAsync(careRequest);
-        else
-            return await _database.InsertAsync(careRequest);
+        return careRequest.Id != 0 ? await _database.UpdateAsync(careRequest) : await _database.InsertAsync(careRequest);
+    }
+
+    // --- Volunteer Tasks ---
+    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync()
+    {
+        await Init();
+        return await _database.Table<VolunteerTask>().ToListAsync();
+    }
+
+    public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task)
+    {
+        await Init();
+        return await _database.InsertAsync(task);
     }
 
     // --- Reports ---

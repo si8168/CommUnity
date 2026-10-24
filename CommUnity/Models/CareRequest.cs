@@ -1,4 +1,5 @@
-﻿using SQLite;
+﻿namespace CommUnity.Models; 
+using SQLite;
 
 public class CareRequest
 {

@@ -1,4 +1,5 @@
 namespace CommUnity.Views;
+using CommUnity.Models;
 
 public partial class CreateCareRequestPage : ContentPage
 {

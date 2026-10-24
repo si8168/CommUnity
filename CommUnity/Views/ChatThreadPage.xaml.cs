@@ -1,3 +1,5 @@
+using CommUnity.Models;
+
 namespace CommUnity.Views;
 
 public partial class ChatThreadPage : ContentPage
