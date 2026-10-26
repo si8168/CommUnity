@@ -18,6 +18,25 @@ public partial class SettingsPage : ContentPage
         SecondPinPicker.SelectedIndexChanged += OnSecondPinChanged;
     }
 
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        GuestAccountActions.IsVisible = UserSession.IsGuest;
+        SignedInAccountActions.IsVisible = !UserSession.IsGuest;
+    }
+
+    private async void OnLoginClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//LoginPage");
+    }
+
+    private async void OnSignupClicked(object sender, EventArgs e)
+    {
+        // Put registration above Login so its back and success actions return there.
+        await Shell.Current.GoToAsync("//LoginPage");
+        await Shell.Current.GoToAsync("SignupPage");
+    }
+
     private void OnFirstPinChanged(object? sender, EventArgs e)
     {
         if (FirstPinPicker.SelectedItem is NavigationDestination destination)
@@ -35,6 +54,7 @@ public partial class SettingsPage : ContentPage
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
+            UserSession.SignOut();
             await Shell.Current.GoToAsync("//LoginPage");
         }
     }

@@ -39,7 +39,10 @@ public partial class LoginPage : ContentPage
         {
             var user = await _databaseService.GetUserByEmailAsync(email);
             if (user != null && user.PasswordHash == password)
+            {
+                UserSession.SignIn(user);
                 await Shell.Current.GoToAsync("//MainPage");
+            }
             else
                 ShowError("That email and password don't match. Please try again.");
         }
@@ -74,6 +77,7 @@ public partial class LoginPage : ContentPage
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)
     {
         if (_submitting) return;
+        UserSession.SignOut();
         await Shell.Current.GoToAsync("//MainPage");
     }
 

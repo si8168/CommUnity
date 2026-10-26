@@ -36,7 +36,11 @@
                 <Label Text="Second pin" />
                 <Picker x:Name="SecondPinPicker" Title="Choose second pin" />
             </VerticalStackLayout>
-            <VerticalStackLayout Spacing="20">
+            <VerticalStackLayout x:Name="GuestAccountActions" Spacing="20" IsVisible="False">
+                <Button Text="Login" Clicked="OnLoginClicked" Margin="0,20,0,0" />
+                <Button Text="Signup" Clicked="OnSignupClicked" />
+            </VerticalStackLayout>
+            <VerticalStackLayout x:Name="SignedInAccountActions" Spacing="20" IsVisible="False">
                 <Button Text="Log Out" Clicked="OnLogoutClicked" Margin="0,20,0,0" />
                 <Button Text="Delete Account" Clicked="OnDeleteAccountClicked" />
             </VerticalStackLayout>
