@@ -2,14 +2,37 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.Signup"
-             Title="Sign Up">
-    <VerticalStackLayout Padding="30" Spacing="15" VerticalOptions="Center">
-        <Label Text="Create Account" FontSize="28" FontAttributes="Bold" HorizontalOptions="Center"/>
-
-        <Entry x:Name="UsernameEntry" Placeholder="Username"/>
-        <Entry x:Name="EmailEntry" Placeholder="Email" Keyboard="Email"/>
-        <Entry x:Name="PasswordEntry" Placeholder="Password" IsPassword="True"/>
-
-        <Button Text="Register" Clicked="OnRegisterClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
-    </VerticalStackLayout>
+             Title="Create account" Shell.NavBarIsVisible="False"
+             BackgroundColor="{DynamicResource SettingsBackgroundColor}">
+    <ScrollView>
+        <VerticalStackLayout Padding="24,28" Spacing="18" MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+            <Label Style="{StaticResource AuthLabel}" Text="CommUnity" FontSize="22" HorizontalOptions="Center" />
+            <VerticalStackLayout Spacing="6">
+                <Label Style="{StaticResource AuthLabel}" Text="Another cool slogan here (So original)" FontSize="12" CharacterSpacing="1" TextColor="{DynamicResource SettingsAccentColor}" />
+                <Label Style="{StaticResource AuthLabel}" Text="Motivational Title Text!!" FontSize="34" SemanticProperties.HeadingLevel="Level1" />
+                <Label Style="{StaticResource AuthLabel}" Text="Description. (Its so descriptive right?)" FontSize="15" Opacity="0.75" />
+            </VerticalStackLayout>
+            <VerticalStackLayout x:Name="AuthForm" Spacing="12">
+                <Label Style="{StaticResource AuthLabel}" Text="Username" FontSize="13" />
+                <Border Style="{StaticResource AuthField}">
+                    <Entry Style="{StaticResource AuthEntry}" x:Name="UsernameEntry" Placeholder="ReallyCoolName123" ReturnType="Next" Completed="OnUsernameCompleted" />
+                </Border>
+                <Label Style="{StaticResource AuthLabel}" Text="Email address" FontSize="13" />
+                <Border Style="{StaticResource AuthField}">
+                    <Entry Style="{StaticResource AuthEntry}" x:Name="EmailEntry" Placeholder="cool.guy@example.com" Keyboard="Email" ReturnType="Next" Completed="OnEmailCompleted" />
+                </Border>
+                <Label Style="{StaticResource AuthLabel}" Text="Password" FontSize="13" />
+                <Border Style="{StaticResource AuthField}">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Entry Style="{StaticResource AuthEntry}" x:Name="PasswordEntry" Placeholder="SuperS3cretPa$$w0rd1" IsPassword="True" ReturnType="Go" Completed="OnRegisterClicked" />
+                        <Button x:Name="PasswordToggle" Grid.Column="1" Text="Show" Clicked="OnTogglePasswordClicked" Style="{StaticResource AuthLink}" />
+                    </Grid>
+                </Border>
+                <Label Style="{StaticResource AuthLabel}" x:Name="ErrorLabel" IsVisible="False" TextColor="{DynamicResource SettingsDangerColor}" FontSize="13" />
+                <Button x:Name="SubmitButton" Text="Create my account" Clicked="OnRegisterClicked" Style="{StaticResource AuthPrimary}" Margin="0,6,0,0" />
+                <Button Text="Log in" Clicked="OnGoToLoginClicked" Style="{StaticResource AuthLink}" />
+            </VerticalStackLayout>
+            <Label Style="{StaticResource AuthLabel}" Text="pls replace me &#129402;" FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
