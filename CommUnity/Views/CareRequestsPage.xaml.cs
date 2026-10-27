@@ -33,4 +33,10 @@ public partial class CareRequestsPage : ContentPage
         await LoadCareRequests();
         RefreshView.IsRefreshing = false;
     }
+
+    private async void OnNewRequestClicked(object sender, EventArgs e)
+    {
+        // Navigate to the creation form page
+        await Shell.Current.GoToAsync(nameof(CreateCareRequestPage));
+    }
 }
