@@ -63,7 +63,11 @@
             _navigationBar.MoreRequested += (_, _) =>
             {
                 if (_navigationMenuOverlay is not null)
+                {
+                    if (!_navigationMenuOverlay.IsVisible)
+                        _navigationMenu?.Refresh();
                     _navigationMenuOverlay.IsVisible = !_navigationMenuOverlay.IsVisible;
+                }
             };
 
             _navigationMenu = new Controls.NavigationMenu();

@@ -2,19 +2,41 @@ namespace CommUnity.Controls;
 
 public partial class NavigationMenu : ContentView
 {
+    private string? _firstPinRoute;
+    private string? _secondPinRoute;
+
     public event EventHandler<string>? DestinationSelected;
 
     public NavigationMenu()
     {
         InitializeComponent();
+        Refresh();
     }
 
-    private void OnProfileClicked(object sender, EventArgs e) => Select("Profile");
-    private void OnNotificationsClicked(object sender, EventArgs e) => Select("Notifications");
-    private void OnCareRequestsClicked(object sender, EventArgs e) => Select("CareRequests");
-    private void OnVolunteerTasksClicked(object sender, EventArgs e) => Select("VolunteerTasks");
-    private void OnAboutClicked(object sender, EventArgs e) => Select("About");
-    private void OnSettingsClicked(object sender, EventArgs e) => Select("Settings");
+    public void Refresh()
+    {
+        var firstRoute = NavigationPinService.FirstPin.Route;
+        var secondRoute = NavigationPinService.SecondPin.Route;
+        if (_firstPinRoute == firstRoute && _secondPinRoute == secondRoute)
+            return;
 
-    private void Select(string route) => DestinationSelected?.Invoke(this, route);
+        _firstPinRoute = firstRoute;
+        _secondPinRoute = secondRoute;
+        var available = NavigationPinService.Destinations
+            .Where(destination => destination.Route != "Settings" &&
+                                  destination.Route != firstRoute &&
+                                  destination.Route != secondRoute)
+            .ToList();
+        BindableLayout.SetItemsSource(AvailableDestinations, available);
+
+        var settingsAvailable = firstRoute != "Settings" && secondRoute != "Settings";
+        SettingsDivider.IsVisible = settingsAvailable && available.Count > 0;
+        SettingsButton.IsVisible = settingsAvailable;
+    }
+
+    private void OnDestinationClicked(object sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: string route })
+            DestinationSelected?.Invoke(this, route);
+    }
 }

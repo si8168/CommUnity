@@ -8,6 +8,8 @@ public partial class SettingsPage : ContentPage
     {
         InitializeComponent();
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
+        DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
+        DarkModeSwitch.Toggled += OnDarkModeToggled;
         FirstPinPicker.ItemsSource = NavigationPinService.Destinations.ToList();
         SecondPinPicker.ItemsSource = NavigationPinService.Destinations.ToList();
         FirstPinPicker.ItemDisplayBinding = new Binding(nameof(NavigationDestination.Label));
@@ -28,6 +30,11 @@ public partial class SettingsPage : ContentPage
     private async void OnLoginClicked(object sender, EventArgs e)
     {
         await Shell.Current.GoToAsync("//LoginPage");
+    }
+
+    private void OnDarkModeToggled(object? sender, ToggledEventArgs e)
+    {
+        ThemePreviewHelper.SetDarkMode(e.Value);
     }
 
     private async void OnSignupClicked(object sender, EventArgs e)

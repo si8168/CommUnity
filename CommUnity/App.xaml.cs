@@ -6,6 +6,7 @@
         {
             InitializeComponent();
             SettingsColorService.ApplySavedColors();
+            Helpers.ThemePreviewHelper.InitializeMode();
         }
 
         protected override Window CreateWindow(IActivationState? activationState)

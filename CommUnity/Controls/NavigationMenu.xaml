@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:CommUnity"
              x:Class="CommUnity.Controls.NavigationMenu"
              HorizontalOptions="End" VerticalOptions="End">
     <Border WidthRequest="190" Margin="0,0,8,4" Padding="6"
@@ -11,14 +12,19 @@
             <Shadow Brush="{DynamicResource Black}" Opacity="0.2" Radius="14" Offset="0,-3" />
         </Border.Shadow>
         <VerticalStackLayout Spacing="0">
-            <Button Text="Profile" Clicked="OnProfileClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
-            <Button Text="Notifications" Clicked="OnNotificationsClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
-            <Button Text="Care Requests" Clicked="OnCareRequestsClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
-            <Button Text="Volunteer Tasks" Clicked="OnVolunteerTasksClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
-            <Button Text="About" Clicked="OnAboutClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
-            <BoxView HeightRequest="1" Margin="8,4"
+            <VerticalStackLayout x:Name="AvailableDestinations" Spacing="0">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="local:NavigationDestination">
+                        <Button Text="{Binding Label}" CommandParameter="{Binding Route}"
+                                Clicked="OnDestinationClicked"
+                                Style="{StaticResource NavigationMenuButtonStyle}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <BoxView x:Name="SettingsDivider" HeightRequest="1" Margin="8,4"
                      BackgroundColor="{AppThemeBinding Light=#C8C8C8, Dark=#6E6E6E}" />
-            <Button Text="Settings" Clicked="OnSettingsClicked" Style="{StaticResource NavigationMenuButtonStyle}" />
+            <Button x:Name="SettingsButton" Text="Settings" Clicked="OnDestinationClicked"
+                    CommandParameter="Settings" Style="{StaticResource NavigationMenuButtonStyle}" />
         </VerticalStackLayout>
     </Border>
 </ContentView>

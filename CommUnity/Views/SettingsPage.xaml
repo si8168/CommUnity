@@ -28,6 +28,10 @@
                     </BindableLayout.ItemTemplate>
                 </HorizontalStackLayout>
             </ScrollView>
+            <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
+                <Label Text="Dark mode" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
+                <Switch x:Name="DarkModeSwitch" SemanticProperties.Description="Use dark mode" />
+            </HorizontalStackLayout>
             <Label Text="Navigation Bar" Style="{StaticResource Headline}" />
             <Label Text="Pin your most used options to the navbar" />
             <VerticalStackLayout Spacing="8">

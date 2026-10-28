@@ -41,8 +41,8 @@ public partial class NavigationBar : ContentView
         SetTileSelected(SecondPinTile, SecondPinLabel, SecondPinIcon, secondPinSelected, ref _secondPinSelected);
         SetTileSelected(MoreTile, MoreLabel, MoreIcon,
             !firstPinSelected && !secondPinSelected &&
-            (currentRoute is "Profile" or "Notifications" or "CareRequests"
-                or "VolunteerTasks" or "About" or "Settings"), ref _moreSelected);
+            NavigationPinService.Destinations.Any(destination => destination.Route == currentRoute),
+            ref _moreSelected);
     }
 
     private static void SetTileSelected(Border tile, Label label, NavigationIcon icon, bool selected, ref bool? previous)
