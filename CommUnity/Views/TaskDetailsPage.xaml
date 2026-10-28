@@ -7,8 +7,8 @@
     <VerticalStackLayout Padding="20" Spacing="20">
         <Label x:Name="TaskTitleLabel" FontSize="24" FontAttributes="Bold"/>
         <Label x:Name="TaskDescriptionLabel" FontSize="16"/>
-        <Label x:Name="TaskLocationLabel" TextColor="Gray" FontSize="14"/>
+        <Label x:Name="TaskLocationLabel" TextColor="{DynamicResource ThemeMutedTextColor}" FontSize="14"/>
 
-        <Button Text="Claim This Task" Clicked="OnClaimTaskClicked" BackgroundColor="Green" TextColor="White" Margin="0,20,0,0"/>
+        <Button Text="Claim This Task" Clicked="OnClaimTaskClicked" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" Margin="0,20,0,0"/>
     </VerticalStackLayout>
 </ContentPage>

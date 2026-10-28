@@ -10,8 +10,8 @@
             <CollectionView.ItemTemplate>
                 <DataTemplate>
                     <VerticalStackLayout Spacing="4" Margin="5">
-                        <Label Text="{Binding SenderName}" FontAttributes="Bold" FontSize="12" TextColor="Gray"/>
-                        <Frame Padding="10" CornerRadius="8" BackgroundColor="LightGray" MaximumWidthRequest="250" HorizontalOptions="Start">
+                        <Label Text="{Binding SenderName}" FontAttributes="Bold" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}"/>
+                        <Frame Padding="10" CornerRadius="8" BackgroundColor="{DynamicResource ThemeSurfaceColor}" MaximumWidthRequest="250" HorizontalOptions="Start">
                             <Label Text="{Binding Content}" FontSize="14"/>
                         </Frame>
                     </VerticalStackLayout>
@@ -22,7 +22,7 @@
         <!-- Message Input Bar -->
         <HorizontalStackLayout Grid.Row="1" Spacing="10" Margin="0,10,0,0">
             <Entry x:Name="MessageInput" Placeholder="Type a message..." HorizontalOptions="FillAndExpand"/>
-            <Button Text="Send" Clicked="OnSendMessageClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Button Text="Send" Clicked="OnSendMessageClicked" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}"/>
         </HorizontalStackLayout>
     </Grid>
 </ContentPage>

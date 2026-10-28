@@ -37,6 +37,12 @@ public partial class SettingsPage : ContentPage
         ThemePreviewHelper.SetDarkMode(e.Value);
     }
 
+    private void OnThemeClicked(object? sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: Theme theme })
+            ThemePreviewHelper.SelectTheme(theme);
+    }
+
     private async void OnSignupClicked(object sender, EventArgs e)
     {
         // Put registration above Login so its back and success actions return there.

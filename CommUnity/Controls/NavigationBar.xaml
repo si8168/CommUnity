@@ -12,7 +12,7 @@
             <Border Grid.Row="1" Grid.ColumnSpan="5"
                     HorizontalOptions="Fill"
                     BackgroundColor="{DynamicResource NavigationBarColor}"
-                    StrokeThickness="0"
+                    Stroke="{DynamicResource NavigationBorderColor}" StrokeThickness="1"
                     StrokeShape="RoundRectangle 14,14,0,0" />
 
             <Border x:Name="HomeTile" Grid.Row="1" Grid.Column="0" Margin="7,5,3,5"

@@ -5,7 +5,6 @@
         public App()
         {
             InitializeComponent();
-            SettingsColorService.ApplySavedColors();
             Helpers.ThemePreviewHelper.InitializeMode();
         }
 

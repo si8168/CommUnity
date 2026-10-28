@@ -13,6 +13,22 @@
     <Color x:Key="SecondaryDarkText">#9880e5</Color>
     <Color x:Key="Tertiary">#2B0B98</Color>
 
+    <!-- Live theme roles; ThemeColorService replaces these when a palette or mode changes. -->
+    <Color x:Key="ThemeBackgroundColor">#FFFFFF</Color>
+    <Color x:Key="ThemeTextColor">#512BD4</Color>
+    <Color x:Key="ThemeSurfaceColor">#F1EEFC</Color>
+    <Color x:Key="ThemeBorderColor">#B5A6EC</Color>
+    <Color x:Key="ThemeMutedTextColor">#7455DD</Color>
+    <Color x:Key="ThemeAccentColor">#9880E5</Color>
+    <Color x:Key="ThemeButtonTextColor">#172B54</Color>
+    <Color x:Key="ThemeLinkColor">#512BD4</Color>
+    <Color x:Key="ThemeDisabledColor">#E0D9F7</Color>
+    <Color x:Key="ThemeDisabledTextColor">#7455DD</Color>
+    <Color x:Key="ToggleOnColor">#512BD4</Color>
+    <Color x:Key="ToggleOffColor">#E0D9F7</Color>
+    <Color x:Key="ToggleThumbColor">#FDFDFD</Color>
+    <Color x:Key="ToggleGripColor">#512BD4</Color>
+
     <Color x:Key="SettingsBackgroundColor">#FFFFFF</Color>
     <Color x:Key="SettingsTextColor">#212121</Color>
     <Color x:Key="SettingsAccentColor">#512BD4</Color>
@@ -20,6 +36,7 @@
 
     <!-- Navigation colors are resources so a future theme can replace them. -->
     <Color x:Key="NavigationBarColor">#3F20A9</Color>
+    <Color x:Key="NavigationBorderColor">#3F20A9</Color>
     <Color x:Key="NavigationTileColor">#6C52BD</Color>
     <Color x:Key="NavigationSelectedTileColor">#F2EDFF</Color>
     <Color x:Key="NavigationSelectedTextColor">#3F20A9</Color>

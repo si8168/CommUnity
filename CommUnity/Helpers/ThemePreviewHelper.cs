@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 
 namespace CommUnity.Helpers;
 
@@ -44,29 +45,33 @@ public static class ThemePreviewHelper
         },
         new Theme
         {
-            Name = "Blue White Green",
+            Name = "Techtorium",
             MainText = "#172B54",
             Background = "#FDFDFD",
             Accent = "#8CC63F",
-            Secondary = "#E8F3D9",
+            Secondary = "#DCEACD",
             DarkMainText = "#FDFDFD",
             DarkBackground = "#172B54",
             DarkAccent = "#8CC63F",
-            DarkSecondary = "#243D68"
+            DarkSecondary = "#476E64"
         }
     ];
 
     private const string DarkModePreference = "Theme.DarkMode";
+    private const string SelectedThemePreference = "Theme.Selected";
 
     public static bool IsDarkMode { get; private set; }
+    public static Theme SelectedTheme { get; private set; } = Previews[0];
 
     public static void InitializeMode()
     {
         var app = Application.Current!;
         IsDarkMode = Preferences.Default.Get(DarkModePreference, app.RequestedTheme == AppTheme.Dark);
-        if (Preferences.Default.ContainsKey(DarkModePreference))
-            app.UserAppTheme = IsDarkMode ? AppTheme.Dark : AppTheme.Light;
+        var savedName = Preferences.Default.Get(SelectedThemePreference, Previews[0].Name);
+        SelectedTheme = Previews.FirstOrDefault(theme => theme.Name == savedName) ?? Previews[0];
+        app.UserAppTheme = IsDarkMode ? AppTheme.Dark : AppTheme.Light;
         UpdatePreviews();
+        ThemeColorService.Apply(SelectedTheme, IsDarkMode);
     }
 
     public static void SetDarkMode(bool isDarkMode)
@@ -75,12 +80,26 @@ public static class ThemePreviewHelper
         Preferences.Default.Set(DarkModePreference, isDarkMode);
         Application.Current!.UserAppTheme = isDarkMode ? AppTheme.Dark : AppTheme.Light;
         UpdatePreviews();
+        ThemeColorService.Apply(SelectedTheme, IsDarkMode);
+    }
+
+    public static void SelectTheme(Theme theme)
+    {
+        if (!Previews.Contains(theme))
+            return;
+        SelectedTheme = theme;
+        Preferences.Default.Set(SelectedThemePreference, theme.Name);
+        UpdatePreviews();
+        ThemeColorService.Apply(theme, IsDarkMode);
     }
 
     private static void UpdatePreviews()
     {
         foreach (var preview in Previews)
+        {
             preview.IsDarkMode = IsDarkMode;
+            preview.IsSelected = ReferenceEquals(preview, SelectedTheme);
+        }
     }
 
     public static void AddPreview(Theme preview)
@@ -90,8 +109,13 @@ public static class ThemePreviewHelper
     }
 }
 
-public sealed class Theme : BindableObject
+public sealed class Theme : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged(string propertyName) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
     public required string Name { get; init; }
     public required string MainText { get; init; }
     public required string Background { get; init; }
@@ -101,6 +125,23 @@ public sealed class Theme : BindableObject
     public string DarkBackground { get; init; } = "#1F1F1F";
     public string? DarkAccent { get; init; }
     public string DarkSecondary { get; init; } = "#404040";
+
+    private bool _isSelected;
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value)
+                return;
+            _isSelected = value;
+            OnPropertyChanged(nameof(SelectionBorderWidth));
+            OnPropertyChanged(nameof(AccessibilityDescription));
+        }
+    }
+
+    public int SelectionBorderWidth => IsSelected ? 4 : 1;
+    public string AccessibilityDescription => IsSelected ? $"{Name}, selected" : $"Use {Name} theme";
 
     private bool _isDarkMode;
     public bool IsDarkMode

@@ -5,8 +5,8 @@
              x:Class="CommUnity.Controls.NavigationMenu"
              HorizontalOptions="End" VerticalOptions="End">
     <Border WidthRequest="190" Margin="0,0,8,4" Padding="6"
-            BackgroundColor="{AppThemeBinding Light=White, Dark=#202020}"
-            Stroke="{AppThemeBinding Light=#C8C8C8, Dark=#6E6E6E}"
+            BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+            Stroke="{DynamicResource ThemeBorderColor}"
             StrokeShape="RoundRectangle 12">
         <Border.Shadow>
             <Shadow Brush="{DynamicResource Black}" Opacity="0.2" Radius="14" Offset="0,-3" />
@@ -22,7 +22,7 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
             <BoxView x:Name="SettingsDivider" HeightRequest="1" Margin="8,4"
-                     BackgroundColor="{AppThemeBinding Light=#C8C8C8, Dark=#6E6E6E}" />
+                     BackgroundColor="{DynamicResource ThemeBorderColor}" />
             <Button x:Name="SettingsButton" Text="Settings" Clicked="OnDestinationClicked"
                     CommandParameter="Settings" Style="{StaticResource NavigationMenuButtonStyle}" />
         </VerticalStackLayout>

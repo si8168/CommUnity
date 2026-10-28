@@ -19,6 +19,6 @@
             </Picker.Items>
         </Picker>
 
-        <Button Text="Submit Report" Clicked="OnSubmitReportClicked" BackgroundColor="Green" TextColor="White"/>
+        <Button Text="Submit Report" Clicked="OnSubmitReportClicked" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}"/>
     </VerticalStackLayout>
 </ContentPage>
