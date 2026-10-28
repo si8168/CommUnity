@@ -18,7 +18,6 @@ public partial class Signup : ContentPage
     {
         PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
         PasswordToggle.Text = PasswordEntry.IsPassword ? "Show" : "Hide";
-        SemanticProperties.SetDescription(PasswordToggle, PasswordEntry.IsPassword ? "Show password" : "Hide password");
     }
 
     private void ShowError(string message)

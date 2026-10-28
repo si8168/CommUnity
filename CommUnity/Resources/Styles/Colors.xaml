@@ -18,6 +18,14 @@
     <Color x:Key="SettingsAccentColor">#512BD4</Color>
     <Color x:Key="SettingsDangerColor">#B3261E</Color>
 
+    <!-- Navigation colors are resources so a future theme can replace them. -->
+    <Color x:Key="NavigationBarColor">#3F20A9</Color>
+    <Color x:Key="NavigationTileColor">#6C52BD</Color>
+    <Color x:Key="NavigationSelectedTileColor">#F2EDFF</Color>
+    <Color x:Key="NavigationSelectedTextColor">#3F20A9</Color>
+    <Color x:Key="NavigationTextColor">#FFFFFF</Color>
+    <Color x:Key="NavigationReportColor">#A32887</Color>
+
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
     <Color x:Key="Magenta">#D600AA</Color>

@@ -17,7 +17,6 @@ public partial class LoginPage : ContentPage
         PasswordEntry.Text = string.Empty;
         PasswordEntry.IsPassword = true;
         PasswordToggle.Text = "Show";
-        SemanticProperties.SetDescription(PasswordToggle, "Show password");
         ErrorLabel.IsVisible = false;
     }
 
@@ -62,7 +61,6 @@ public partial class LoginPage : ContentPage
     {
         ErrorLabel.Text = message;
         ErrorLabel.IsVisible = true;
-        SemanticScreenReader.Announce(message);
     }
 
     private void OnEmailCompleted(object sender, EventArgs e) => PasswordEntry.Focus();
@@ -71,7 +69,6 @@ public partial class LoginPage : ContentPage
     {
         PasswordEntry.IsPassword = !PasswordEntry.IsPassword;
         PasswordToggle.Text = PasswordEntry.IsPassword ? "Show" : "Hide";
-        SemanticProperties.SetDescription(PasswordToggle, PasswordEntry.IsPassword ? "Show password" : "Hide password");
     }
 
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)

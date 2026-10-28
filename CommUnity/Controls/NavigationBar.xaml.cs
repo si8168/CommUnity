@@ -2,23 +2,61 @@ namespace CommUnity.Controls;
 
 public partial class NavigationBar : ContentView
 {
+    public event EventHandler? MoreRequested;
+
+    private bool? _homeSelected;
+    private bool? _firstPinSelected;
+    private bool? _secondPinSelected;
+    private bool? _moreSelected;
+
     public NavigationBar()
     {
         InitializeComponent();
-        Loaded += (_, _) =>
-        {
-            UpdatePinnedButtons();
-            NavigationPinService.PinsChanged += OnPinsChanged;
-        };
-        Unloaded += (_, _) => NavigationPinService.PinsChanged -= OnPinsChanged;
+        NavigationPinService.PinsChanged += OnPinsChanged;
+    }
+
+    public void RefreshForNavigation()
+    {
+        UpdatePinnedButtons();
     }
 
     private void OnPinsChanged(object? sender, EventArgs e) => UpdatePinnedButtons();
 
     private void UpdatePinnedButtons()
     {
-        FirstPinnedButton.Text = NavigationPinService.FirstPin.BarLabel;
-        SecondPinnedButton.Text = NavigationPinService.SecondPin.BarLabel;
+        var firstPin = NavigationPinService.FirstPin;
+        var secondPin = NavigationPinService.SecondPin;
+
+        FirstPinLabel.Text = firstPin.BarLabel;
+        SecondPinLabel.Text = secondPin.BarLabel;
+        FirstPinIcon.Icon = firstPin.Route;
+        SecondPinIcon.Icon = secondPin.Route;
+
+        var currentRoute = Shell.Current?.CurrentState?.Location.OriginalString
+            .Split('/').LastOrDefault()?.Split('?')[0];
+        var firstPinSelected = currentRoute == firstPin.Route;
+        var secondPinSelected = !firstPinSelected && currentRoute == secondPin.Route;
+        SetTileSelected(HomeTile, HomeLabel, HomeIcon, currentRoute == "MainPage", ref _homeSelected);
+        SetTileSelected(FirstPinTile, FirstPinLabel, FirstPinIcon, firstPinSelected, ref _firstPinSelected);
+        SetTileSelected(SecondPinTile, SecondPinLabel, SecondPinIcon, secondPinSelected, ref _secondPinSelected);
+        SetTileSelected(MoreTile, MoreLabel, MoreIcon,
+            !firstPinSelected && !secondPinSelected &&
+            (currentRoute is "Profile" or "Notifications" or "CareRequests"
+                or "VolunteerTasks" or "About" or "Settings"), ref _moreSelected);
+    }
+
+    private static void SetTileSelected(Border tile, Label label, NavigationIcon icon, bool selected, ref bool? previous)
+    {
+        if (previous == selected)
+            return;
+
+        previous = selected;
+        tile.SetDynamicResource(BackgroundColorProperty,
+            selected ? "NavigationSelectedTileColor" : "NavigationTileColor");
+        label.SetDynamicResource(Label.TextColorProperty,
+            selected ? "NavigationSelectedTextColor" : "NavigationTextColor");
+        icon.SetDynamicResource(NavigationIcon.IconColorProperty,
+            selected ? "NavigationSelectedTextColor" : "NavigationTextColor");
     }
 
     private async void OnHomeClicked(object sender, EventArgs e) =>
@@ -37,35 +75,5 @@ public partial class NavigationBar : ContentView
         await Shell.Current.GoToAsync($"//{NavigationPinService.SecondPin.Route}");
 
     private void OnMoreClicked(object sender, EventArgs e) =>
-        MoreMenu.IsVisible = !MoreMenu.IsVisible;
-
-    private async Task NavigateFromMoreAsync(string route)
-    {
-        MoreMenu.IsVisible = false;
-        await Shell.Current.GoToAsync($"//{route}");
-    }
-
-    private async void OnProfileClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("Profile");
-
-    private async void OnNotificationsClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("Notifications");
-
-    private async void OnCareRequestsClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("CareRequests");
-
-    private async void OnCreateCareRequestClicked(object sender, EventArgs e)
-    {
-        MoreMenu.IsVisible = false;
-        await Shell.Current.GoToAsync(nameof(Views.CreateCareRequestPage));
-    }
-
-    private async void OnVolunteerTasksClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("VolunteerTasks");
-
-    private async void OnAboutClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("About");
-
-    private async void OnSettingsClicked(object sender, EventArgs e) =>
-        await NavigateFromMoreAsync("Settings");
+        MoreRequested?.Invoke(this, EventArgs.Empty);
 }
