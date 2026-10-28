@@ -1,4 +1,5 @@
 ﻿using CommUnity.Views;
+using CommUnity.Services;
 using Microsoft.Extensions.Logging;
 
 namespace CommUnity
@@ -18,6 +19,8 @@ namespace CommUnity
 
             // Register Local Database Service for Dependency Injection
             builder.Services.AddSingleton<DatabaseService>();
+            builder.Services.AddSingleton<LocationService>();
+            builder.Services.AddSingleton<SessionService>();
 
             // Register all Pages for DI
             builder.Services.AddTransient<LoginPage>();

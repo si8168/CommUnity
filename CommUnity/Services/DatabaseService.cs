@@ -41,6 +41,15 @@ public class DatabaseService
     // --- Volunteer Task Operations ---
     public async Task<List<VolunteerTask>> GetVolunteerTasksAsync() => await InitAndReturn(async () => await _database.Table<VolunteerTask>().ToListAsync());
     public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task) => await InitAndReturn(async () => task.Id != 0 ? await _database.UpdateAsync(task) : await _database.InsertAsync(task));
+    public async Task<VolunteerTask?> GetVolunteerTaskAsync(int id) => await InitAndReturn(async () => await _database.Table<VolunteerTask>().Where(t => t.Id == id).FirstOrDefaultAsync());
+    public async Task<bool> TryClaimVolunteerTaskAsync(int id, string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+        await Init();
+        // Atomic conditional update prevents double claiming even when two views race.
+        var changed = await _database.ExecuteAsync("UPDATE VolunteerTask SET Status = ?, AssignedVolunteerEmail = ? WHERE Id = ? AND Status = ? AND (AssignedVolunteerEmail IS NULL OR AssignedVolunteerEmail = '')", "In Progress", email, id, "Pending");
+        return changed == 1;
+    }
 
     // --- Message Operations ---
     public async Task<List<Message>> GetMessagesAsync() => await InitAndReturn(async () => await _database.Table<Message>().ToListAsync());

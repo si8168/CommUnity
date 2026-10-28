@@ -1,21 +1,31 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.VolunteerTasksPage"
              Title="Volunteer Tasks">
-    <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Volunteer Task Board" FontSize="22" FontAttributes="Bold"/>
-        <CollectionView x:Name="VolunteerTasksCollectionView">
+    <Grid Padding="18" RowDefinitions="Auto,*">
+        <VerticalStackLayout Grid.Row="0" Spacing="5" Margin="0,0,0,10">
+            <Label Text="Volunteer Task Board" FontSize="24" FontAttributes="Bold"/>
+            <Label Text="Choose a task to see its details and sign up." TextColor="Gray"/>
+        </VerticalStackLayout>
+        <CollectionView x:Name="VolunteerTasksCollectionView" Grid.Row="1" SelectionMode="None">
+            <CollectionView.EmptyView>
+                <Label Text="No volunteer tasks are available yet." HorizontalTextAlignment="Center" Padding="16" />
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <VerticalStackLayout Padding="10">
-                        <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16"/>
-                        <Label Text="{Binding Location}" FontSize="14"/>
-                        <Button Text="Claim Task" />
-                    </VerticalStackLayout>
+                    <Border Stroke="#D7D7D7" StrokeThickness="1" Margin="0,0,0,10" Padding="14">
+                        <VerticalStackLayout Spacing="5">
+                            <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="17"/>
+                            <Label Text="{Binding Location}" FontSize="14"/>
+                            <Label Text="{Binding Status}" TextColor="Gray" FontSize="12"/>
+                            <Button Text="View task details" CommandParameter="{Binding Id}"
+                                    Clicked="OnViewDetailsClicked"
+                                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+                        </VerticalStackLayout>
+                    </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-    </VerticalStackLayout>
+    </Grid>
 </ContentPage>

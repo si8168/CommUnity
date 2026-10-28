@@ -1,28 +1,67 @@
+using System.Globalization;
+using CommUnity.Helpers;
+using CommUnity.Services;
+
 namespace CommUnity.Views;
 
 public partial class CreateCareRequestPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly LocationService _locationService;
 
-    public CreateCareRequestPage(DatabaseService databaseService)
+    public CreateCareRequestPage(DatabaseService databaseService, LocationService locationService)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _locationService = locationService;
+    }
+
+    private async void OnUseLocationClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            var location = await _locationService.GetCurrentLocationAsync();
+            if (location is null)
+            {
+                await DisplayAlert("Location unavailable", "Enter coordinates manually, or save without a map pin.", "OK");
+                return;
+            }
+            LatitudeEntry.Text = location.Latitude.ToString("F6", CultureInfo.InvariantCulture);
+            LongitudeEntry.Text = location.Longitude.ToString("F6", CultureInfo.InvariantCulture);
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Location unavailable", "Location permission was denied or location is unavailable. You can enter coordinates manually.", "OK");
+        }
     }
 
     private async void OnSubmitCareRequestClicked(object sender, EventArgs e)
     {
+        if (string.IsNullOrWhiteSpace(TitleEntry.Text))
+        {
+            await DisplayAlert("Title required", "Enter a title before submitting your request.", "OK");
+            return;
+        }
+        if (!GeoCoordinateHelper.TryParse(LatitudeEntry.Text, LongitudeEntry.Text,
+                out var latitude, out var longitude, out var error))
+        {
+            await DisplayAlert("Invalid location", error, "OK");
+            return;
+        }
         var careRequest = new CareRequest
         {
-            Title = TitleEntry.Text,
-            Description = DescriptionEditor.Text,
+            Title = TitleEntry.Text.Trim(),
+            Description = DescriptionEditor.Text?.Trim() ?? string.Empty,
             Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
-            Status = "Pending",
+            Status = "Open",
+            Latitude = latitude,
+            Longitude = longitude,
             DateCreated = DateTime.UtcNow
         };
-
         await _databaseService.SaveCareRequestAsync(careRequest);
-        await DisplayAlert("Success", "Care request published to local database!", "OK");
+        await DisplayAlert("Request saved",
+            latitude.HasValue ? "Your request can now appear on the community map."
+                              : "Your request was saved without a map pin.", "OK");
         await Shell.Current.GoToAsync("..");
     }
 }

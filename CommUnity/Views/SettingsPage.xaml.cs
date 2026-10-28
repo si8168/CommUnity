@@ -4,9 +4,11 @@ namespace CommUnity.Views;
 
 public partial class SettingsPage : ContentPage
 {
-    public SettingsPage()
+    private readonly CommUnity.Services.SessionService _session;
+    public SettingsPage(CommUnity.Services.SessionService session)
     {
         InitializeComponent();
+        _session = session;
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
     }
 
@@ -15,7 +17,8 @@ public partial class SettingsPage : ContentPage
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
-            await Shell.Current.GoToAsync("//LoginPage");
+            _session.CurrentUserEmail = null;
+            await Shell.Current.GoToAsync(nameof(LoginPage));
         }
     }
 }

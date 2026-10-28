@@ -13,7 +13,15 @@ public partial class VolunteerTasksPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        var tasks = await _databaseService.GetVolunteerTasksAsync();
-        VolunteerTasksCollectionView.ItemsSource = tasks;
+        VolunteerTasksCollectionView.ItemsSource = await _databaseService.GetVolunteerTasksAsync();
+    }
+
+    private async void OnViewDetailsClicked(object sender, EventArgs e)
+    {
+        if (sender is Button button && button.CommandParameter is int taskId)
+        {
+            await Shell.Current.GoToAsync(nameof(TaskDetailsPage),
+                new Dictionary<string, object> { ["TaskId"] = taskId });
+        }
     }
 }

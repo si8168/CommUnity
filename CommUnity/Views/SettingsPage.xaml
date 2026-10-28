@@ -36,7 +36,7 @@
             <VerticalStackLayout Spacing="20">
                 <Button Text="Log Out" Clicked="OnLogoutClicked"
                     Style="{StaticResource SettingsDangerButtonStyle}" Margin="0,20,0,0" />
-                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked"
+                <Button Text="Delete Account" IsEnabled="False"
                     Style="{StaticResource SettingsDangerButtonStyle}" />
             </VerticalStackLayout>
         </VerticalStackLayout>

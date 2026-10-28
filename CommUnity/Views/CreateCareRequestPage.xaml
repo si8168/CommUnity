@@ -1,24 +1,32 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.CreateCareRequestPage"
              Title="New Care Request">
-    <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Request Community Care" FontSize="22" FontAttributes="Bold"/>
-
-        <Entry x:Name="TitleEntry" Placeholder="Request Title (e.g., Food Parcel Assistance)"/>
-        <Editor x:Name="DescriptionEditor" Placeholder="Describe what support is needed..." HeightRequest="100"/>
-
-        <Picker x:Name="CategoryPicker" Title="Select Category">
-            <Picker.Items>
-                <x:String>Groceries / Food</x:String>
-                <x:String>Transportation</x:String>
-                <x:String>Medical / Wellness</x:String>
-                <x:String>General Assistance</x:String>
-            </Picker.Items>
-        </Picker>
-
-        <Button Text="Submit Request" Clicked="OnSubmitCareRequestClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Request Community Care" FontSize="22" FontAttributes="Bold"/>
+            <Entry x:Name="TitleEntry" Placeholder="Request Title (e.g., Food Parcel Assistance)"/>
+            <Editor x:Name="DescriptionEditor" Placeholder="Describe what support is needed..." HeightRequest="110"/>
+            <Picker x:Name="CategoryPicker" Title="Select Category">
+                <Picker.Items>
+                    <x:String>Groceries / Food</x:String>
+                    <x:String>Transportation</x:String>
+                    <x:String>Medical / Wellness</x:String>
+                    <x:String>General Assistance</x:String>
+                </Picker.Items>
+            </Picker>
+            <Label Text="Map location (optional)" FontAttributes="Bold"/>
+            <Label Text="Only share a location you are comfortable displaying publicly. Leave both fields blank to keep the request off the map."
+                   TextColor="Gray" FontSize="12"/>
+            <Button Text="Use my current location" Clicked="OnUseLocationClicked"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Entry Grid.Column="0" x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"/>
+                <Entry Grid.Column="1" x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"/>
+            </Grid>
+            <Button Text="Submit Request" Clicked="OnSubmitCareRequestClicked"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

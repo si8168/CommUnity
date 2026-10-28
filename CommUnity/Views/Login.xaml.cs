@@ -3,11 +3,13 @@ namespace CommUnity.Views;
 public partial class LoginPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly CommUnity.Services.SessionService _session;
 
-    public LoginPage(DatabaseService databaseService)
+    public LoginPage(DatabaseService databaseService, CommUnity.Services.SessionService session)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _session = session;
     }
 
     private async void OnLoginClicked(object sender, EventArgs e)
@@ -18,6 +20,7 @@ public partial class LoginPage : ContentPage
         var user = await _databaseService.GetUserByEmailAsync(email);
         if (user != null && user.PasswordHash == password) // Note: Hash in production
         {
+            _session.CurrentUserEmail = user.Email;
             await DisplayAlert("Success", "Welcome back!", "OK");
             // Navigate to main shell/home
             await Shell.Current.GoToAsync("//MainPage");
