@@ -1,4 +1,4 @@
-using CommUnity.Models;
+using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
 
