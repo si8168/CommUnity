@@ -11,10 +11,10 @@
                HorizontalOptions="Center" />
 
         <Label Text="Pinned infrastructure reports &amp; care requests will appear here." 
-               TextColor="Gray" 
+               TextColor="{DynamicResource ThemeMutedTextColor}" 
                HorizontalOptions="Center" />
 
         <!-- Placeholder for MAUI Community Toolkit / Maps integration -->
-        <BoxView Color="LightGray" HeightRequest="300" WidthRequest="300" CornerRadius="10"/>
+        <BoxView Color="{DynamicResource ThemeSurfaceColor}" HeightRequest="300" WidthRequest="300" CornerRadius="10"/>
     </VerticalStackLayout>
 </ContentPage>

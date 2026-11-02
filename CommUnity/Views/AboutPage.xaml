@@ -5,7 +5,7 @@
              Title="About CommUnity">
     <VerticalStackLayout Padding="30" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
         <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center"/>
-        <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="Gray" HorizontalOptions="Center"/>
+        <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
 
         <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project." 
                FontSize="16" 
@@ -14,7 +14,7 @@
 
         <Label Text="Empowering local neighborhoods through transparent infrastructure reporting, care requests, and volunteer task coordination." 
                FontSize="14" 
-               TextColor="DimGray" 
+               TextColor="{DynamicResource ThemeMutedTextColor}" 
                HorizontalTextAlignment="Center"/>
     </VerticalStackLayout>
 </ContentPage>

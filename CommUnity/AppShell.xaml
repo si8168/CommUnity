@@ -9,6 +9,11 @@
     Shell.TabBarIsVisible="False">
 
     <ShellContent
+        Title="Login"
+        ContentTemplate="{DataTemplate local:LoginPage}"
+        Route="LoginPage" />
+
+    <ShellContent
         Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
@@ -24,5 +29,10 @@
         Title="Settings" 
         ContentTemplate="{DataTemplate local:SettingsPage}" 
         Route="Settings" />
+    <ShellContent Title="Profile" ContentTemplate="{DataTemplate local:ProfilePage}" Route="Profile" />
+    <ShellContent Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
+    <ShellContent Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
+    <ShellContent Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
+    <ShellContent Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
 
 </Shell>

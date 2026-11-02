@@ -11,9 +11,9 @@
             <CollectionView.ItemTemplate>
                 <DataTemplate>
                     <VerticalStackLayout Padding="10" Spacing="4">
-                        <Label Text="{Binding SenderEmail}" FontAttributes="Bold" FontSize="14" TextColor="Gray"/>
+                        <Label Text="{Binding SenderEmail}" FontAttributes="Bold" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}"/>
                         <Label Text="{Binding Content}" FontSize="16"/>
-                        <Label Text="{Binding Timestamp}" FontSize="12" TextColor="LightGray"/>
+                        <Label Text="{Binding Timestamp}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}"/>
                     </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

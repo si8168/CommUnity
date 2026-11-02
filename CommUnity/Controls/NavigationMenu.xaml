@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:CommUnity"
+             x:Class="CommUnity.Controls.NavigationMenu"
+             HorizontalOptions="End" VerticalOptions="End">
+    <Border WidthRequest="190" Margin="0,0,8,4" Padding="6"
+            BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+            Stroke="{DynamicResource ThemeBorderColor}"
+            StrokeShape="RoundRectangle 12">
+        <Border.Shadow>
+            <Shadow Brush="{DynamicResource Black}" Opacity="0.2" Radius="14" Offset="0,-3" />
+        </Border.Shadow>
+        <VerticalStackLayout Spacing="0">
+            <VerticalStackLayout x:Name="AvailableDestinations" Spacing="0">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="local:NavigationDestination">
+                        <Button Text="{Binding Label}" CommandParameter="{Binding Route}"
+                                Clicked="OnDestinationClicked"
+                                Style="{StaticResource NavigationMenuButtonStyle}" />
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <BoxView x:Name="SettingsDivider" HeightRequest="1" Margin="8,4"
+                     BackgroundColor="{DynamicResource ThemeBorderColor}" />
+            <Button x:Name="SettingsButton" Text="Settings" Clicked="OnDestinationClicked"
+                    CommandParameter="Settings" Style="{StaticResource NavigationMenuButtonStyle}" />
+        </VerticalStackLayout>
+    </Border>
+</ContentView>

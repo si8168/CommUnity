@@ -10,10 +10,10 @@
         <CollectionView x:Name="NotificationsList">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Frame Padding="12" Margin="0,5" CornerRadius="8" BorderColor="LightGray">
+                    <Frame Padding="12" Margin="0,5" CornerRadius="8" BorderColor="{DynamicResource ThemeBorderColor}">
                         <VerticalStackLayout Spacing="4">
                             <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16"/>
-                            <Label Text="{Binding Description}" FontSize="14" TextColor="Gray"/>
+                            <Label Text="{Binding Description}" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}"/>
                         </VerticalStackLayout>
                     </Frame>
                 </DataTemplate>
