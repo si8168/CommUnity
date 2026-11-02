@@ -1,3 +1,5 @@
+using CommUnity.Shared.Models;
+
 namespace CommUnity.Views;
 
 public partial class Signup : ContentPage

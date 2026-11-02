@@ -1,8 +1,7 @@
-﻿using SQLite;
+﻿namespace CommUnity.Shared.Models;
 
 public class Message
 {
-    [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
     public string SenderEmail { get; set; } = string.Empty;
     public string ReceiverEmail { get; set; } = string.Empty;
