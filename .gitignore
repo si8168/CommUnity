@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/CommUnity.Api/appsettings.json
+/pi-runtime/
+/CommUnity/deploy/apply-pi-update.sh
+/CommUnity/deploy/community-api.service
+/CommUnity/deploy/Update-Pi.ps1
