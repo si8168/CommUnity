@@ -43,6 +43,8 @@ public static class ThemeColorService
             ["ThemeButtonTextColor"] = buttonText,
             ["ThemeLinkColor"] = link,
             ["ThemeDisabledColor"] = Mix(background, text, 0.18f),
+            ["ThemeLockOverlayColor"] = Mix(background, text, 0.18f).WithAlpha(0.72f),
+            ["ThemeLockBadgeColor"] = background.WithAlpha(0.9f),
             ["ThemeDisabledTextColor"] = muted,
             ["ToggleOnColor"] = isDarkMode ? accent : Color.FromArgb(theme.MainText),
             ["ToggleOffColor"] = Mix(background, text, 0.18f),

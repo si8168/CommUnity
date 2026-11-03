@@ -23,6 +23,8 @@
     <Color x:Key="ThemeButtonTextColor">#172B54</Color>
     <Color x:Key="ThemeLinkColor">#512BD4</Color>
     <Color x:Key="ThemeDisabledColor">#E0D9F7</Color>
+    <Color x:Key="ThemeLockOverlayColor">#B8E0D9F7</Color>
+    <Color x:Key="ThemeLockBadgeColor">#E6FFFFFF</Color>
     <Color x:Key="ThemeDisabledTextColor">#7455DD</Color>
     <Color x:Key="ToggleOnColor">#512BD4</Color>
     <Color x:Key="ToggleOffColor">#E0D9F7</Color>

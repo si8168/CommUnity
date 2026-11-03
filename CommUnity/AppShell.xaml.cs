@@ -1,4 +1,4 @@
-﻿namespace CommUnity
+namespace CommUnity
 {
     public partial class AppShell : Shell
     {
@@ -15,7 +15,19 @@
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Loaded += (_, _) => AddNavigationBar();
+            Navigating += OnNavigating;
             Navigated += (_, _) => AddNavigationBar();
+        }
+
+        private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
+        {
+            if (!UserSession.IsGuest)
+                return;
+
+            var targetRoutes = e.Target.Location.OriginalString
+                .Split(['/', '?'], StringSplitOptions.RemoveEmptyEntries);
+            if (targetRoutes.Any(route => !NavigationPinService.IsAvailableToCurrentUser(route)))
+                e.Cancel();
         }
 
         private void AddNavigationBar()
@@ -28,6 +40,13 @@
 
             if (page.Content is null)
                 return;
+
+            if (Shell.GetTitleView(page) is not Controls.ProfileTitleView titleView)
+            {
+                titleView = new Controls.ProfileTitleView();
+                Shell.SetTitleView(page, titleView);
+            }
+            titleView.Refresh(page as Controls.ITopBarActionPage);
 
             EnsureNavigationControls();
             if (page.Content is NavigationHost existingHost)

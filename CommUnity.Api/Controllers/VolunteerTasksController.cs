@@ -2,11 +2,13 @@
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
 using CommUnity.Shared.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CommUnity.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class VolunteerTasksController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
@@ -25,6 +27,7 @@ public class VolunteerTasksController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<VolunteerTask>> PostVolunteerTask(VolunteerTask volunteerTask)
     {
+        volunteerTask.Id = 0;
         _context.VolunteerTasks.Add(volunteerTask);
         await _context.SaveChangesAsync();
 

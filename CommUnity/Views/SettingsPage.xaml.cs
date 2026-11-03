@@ -4,18 +4,17 @@ namespace CommUnity.Views;
 
 public partial class SettingsPage : ContentPage
 {
-    public SettingsPage()
+    private readonly DatabaseService _databaseService;
+
+    public SettingsPage(DatabaseService databaseService)
     {
         InitializeComponent();
+        _databaseService = databaseService;
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
         DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
         DarkModeSwitch.Toggled += OnDarkModeToggled;
-        FirstPinPicker.ItemsSource = NavigationPinService.Destinations.ToList();
-        SecondPinPicker.ItemsSource = NavigationPinService.Destinations.ToList();
         FirstPinPicker.ItemDisplayBinding = new Binding(nameof(NavigationDestination.Label));
         SecondPinPicker.ItemDisplayBinding = new Binding(nameof(NavigationDestination.Label));
-        FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
-        SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
         FirstPinPicker.SelectedIndexChanged += OnFirstPinChanged;
         SecondPinPicker.SelectedIndexChanged += OnSecondPinChanged;
     }
@@ -25,6 +24,16 @@ public partial class SettingsPage : ContentPage
         base.OnAppearing();
         GuestAccountActions.IsVisible = UserSession.IsGuest;
         SignedInAccountActions.IsVisible = !UserSession.IsGuest;
+        GuestThemeLock.IsVisible = UserSession.IsGuest;
+        GuestNavigationLock.IsVisible = UserSession.IsGuest;
+        ThemeSamples.IsEnabled = !UserSession.IsGuest;
+        FirstPinPicker.IsEnabled = !UserSession.IsGuest;
+        SecondPinPicker.IsEnabled = !UserSession.IsGuest;
+        var destinations = NavigationPinService.VisibleDestinations.ToList();
+        FirstPinPicker.ItemsSource = destinations;
+        SecondPinPicker.ItemsSource = destinations;
+        FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
+        SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
     }
 
     private async void OnLoginClicked(object sender, EventArgs e)
@@ -39,6 +48,9 @@ public partial class SettingsPage : ContentPage
 
     private void OnThemeClicked(object? sender, EventArgs e)
     {
+        if (UserSession.IsGuest)
+            return;
+
         if (sender is Button { CommandParameter: Theme theme })
             ThemePreviewHelper.SelectTheme(theme);
     }
@@ -52,12 +64,18 @@ public partial class SettingsPage : ContentPage
 
     private void OnFirstPinChanged(object? sender, EventArgs e)
     {
+        if (UserSession.IsGuest)
+            return;
+
         if (FirstPinPicker.SelectedItem is NavigationDestination destination)
             NavigationPinService.SetFirstPin(destination);
     }
 
     private void OnSecondPinChanged(object? sender, EventArgs e)
     {
+        if (UserSession.IsGuest)
+            return;
+
         if (SecondPinPicker.SelectedItem is NavigationDestination destination)
             NavigationPinService.SetSecondPin(destination);
     }
@@ -67,6 +85,7 @@ public partial class SettingsPage : ContentPage
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
+            _databaseService.SignOut();
             UserSession.SignOut();
             await Shell.Current.GoToAsync("//LoginPage");
         }

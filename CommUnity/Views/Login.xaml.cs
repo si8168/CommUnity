@@ -36,8 +36,8 @@ public partial class LoginPage : ContentPage
         SubmitButton.Text = "Logging in…";
         try
         {
-            var user = await _databaseService.GetUserByEmailAsync(email);
-            if (user != null && user.PasswordHash == password)
+            var user = await _databaseService.LoginAsync(email, password);
+            if (user != null)
             {
                 UserSession.SignIn(user);
                 await Shell.Current.GoToAsync("//MainPage");
@@ -74,6 +74,7 @@ public partial class LoginPage : ContentPage
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)
     {
         if (_submitting) return;
+        _databaseService.SignOut();
         UserSession.SignOut();
         await Shell.Current.GoToAsync("//MainPage");
     }

@@ -1,10 +1,18 @@
 using CommUnity.Shared.Models;
+using CommUnity.Controls;
+using System.Windows.Input;
 
 namespace CommUnity.Views;
 
-public partial class CareRequestsPage : ContentPage
+public partial class CareRequestsPage : ContentPage, ITopBarActionPage
 {
     private readonly DatabaseService _databaseService;
+    public string TopBarActionText => "New Request";
+    public ICommand TopBarActionCommand { get; } = new Command(async () =>
+    {
+        if (!UserSession.IsGuest)
+            await Shell.Current.GoToAsync(nameof(CreateCareRequestPage));
+    });
 
     public CareRequestsPage(DatabaseService databaseService)
     {
@@ -34,9 +42,4 @@ public partial class CareRequestsPage : ContentPage
         RefreshView.IsRefreshing = false;
     }
 
-    private async void OnNewRequestClicked(object sender, EventArgs e)
-    {
-        // Navigate to the creation form page
-        await Shell.Current.GoToAsync(nameof(CreateCareRequestPage));
-    }
 }

@@ -2,11 +2,14 @@
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
 using CommUnity.Shared.Models;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace CommUnity.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class CareRequestsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
@@ -25,6 +28,9 @@ public class CareRequestsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CareRequest>> PostCareRequest(CareRequest careRequest)
     {
+        careRequest.Id = 0;
+        careRequest.RequesterEmail = User.FindFirstValue(ClaimTypes.Email)!;
+        careRequest.DateCreated = DateTime.UtcNow;
         _context.CareRequests.Add(careRequest);
         await _context.SaveChangesAsync();
 

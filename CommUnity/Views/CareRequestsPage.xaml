@@ -4,10 +4,6 @@
              x:Class="CommUnity.Views.CareRequestsPage"
              Title="Community Care Requests">
 
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="New Request" Clicked="OnNewRequestClicked" />
-    </ContentPage.ToolbarItems>
-
     <RefreshView x:Name="RefreshView" Refreshing="OnRefreshing">
         <CollectionView x:Name="CareRequestsCollection" Margin="15">
             <CollectionView.ItemTemplate>

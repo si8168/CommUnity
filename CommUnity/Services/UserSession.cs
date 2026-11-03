@@ -1,3 +1,5 @@
+using CommUnity.Shared.Models;
+
 namespace CommUnity;
 public static class UserSession
 {

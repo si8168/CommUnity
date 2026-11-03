@@ -158,6 +158,6 @@ public sealed class RoundedTileToggle : ContentView
     private void UpdateAccessibility()
     {
         if (_button is not null)
-            SemanticProperties.SetDescription(_button, $"{AccessibilityLabel}, {(IsToggled ? "on" : "off")}");
+            AutomationProperties.SetName(_button, $"{AccessibilityLabel}, {(IsToggled ? "on" : "off")}");
     }
 }

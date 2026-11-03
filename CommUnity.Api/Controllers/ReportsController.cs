@@ -2,11 +2,13 @@
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
 using CommUnity.Shared.Models;
+using Microsoft.AspNetCore.Authorization;
 
 namespace CommUnity.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
@@ -25,6 +27,8 @@ public class ReportsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Report>> PostReport(Report report)
     {
+        report.Id = 0;
+        report.DateSubmitted = DateTime.UtcNow;
         _context.Reports.Add(report);
         await _context.SaveChangesAsync();
 

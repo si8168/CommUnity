@@ -18,6 +18,10 @@ public partial class NavigationBar : ContentView
     public void RefreshForNavigation()
     {
         UpdatePinnedButtons();
+        ReportButton.IsEnabled = !UserSession.IsGuest;
+        ReportLockOverlay.IsVisible = UserSession.IsGuest;
+        ReportLabel.IsVisible = !UserSession.IsGuest;
+        ReportGuestSymbol.IsVisible = UserSession.IsGuest;
     }
 
     private void OnPinsChanged(object? sender, EventArgs e) => UpdatePinnedButtons();
@@ -41,7 +45,7 @@ public partial class NavigationBar : ContentView
         SetTileSelected(SecondPinTile, SecondPinLabel, SecondPinIcon, secondPinSelected, ref _secondPinSelected);
         SetTileSelected(MoreTile, MoreLabel, MoreIcon,
             !firstPinSelected && !secondPinSelected &&
-            NavigationPinService.Destinations.Any(destination => destination.Route == currentRoute),
+            NavigationPinService.VisibleDestinations.Any(destination => destination.Route == currentRoute),
             ref _moreSelected);
     }
 
@@ -67,6 +71,9 @@ public partial class NavigationBar : ContentView
 
     private async void OnReportClicked(object sender, EventArgs e)
     {
+        if (UserSession.IsGuest)
+            return;
+
         if (Shell.Current.CurrentPage is not Views.ReportIssuePage)
             await Shell.Current.GoToAsync(nameof(Views.ReportIssuePage));
     }

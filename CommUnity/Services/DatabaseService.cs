@@ -1,90 +1,84 @@
-﻿using System.Net.Http.Json;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using CommUnity.Shared.Models;
 
 namespace CommUnity;
 
 public class DatabaseService
 {
-    private readonly HttpClient _httpClient;
+    private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
+    private readonly HttpClient _httpClient = new() { BaseAddress = new Uri(ApiBaseUrl) };
 
-    // Dynamically swap localhost for the Android emulator IP
-    private readonly string _baseUrl = DeviceInfo.Platform == DevicePlatform.Android
-        ? "http://10.0.2.2:5121"
-        : "http://localhost:5121";
+    private sealed record LoginResponse(string Token, User User);
 
-    public DatabaseService()
+    public async Task<User?> LoginAsync(string email, string password)
     {
-        _httpClient = new HttpClient();
-    }
-
-    // --- Users ---
-    public async Task<List<User>> GetUsersAsync()
-    {
-        return await _httpClient.GetFromJsonAsync<List<User>>($"{_baseUrl}/api/Users") ?? new List<User>();
-    }
-
-    public async Task<User> GetUserByEmailAsync(string email)
-    {
-        // Fetches all users and filters locally since we don't have a specific email endpoint yet
-        var users = await GetUsersAsync();
-        return users.FirstOrDefault(u => u.Email == email);
-    }
-
-    public async Task<int> SaveUserAsync(User user)
-    {
-        var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/api/Users", user);
+        using var response = await _httpClient.PostAsJsonAsync("api/auth/login", new { Email = email, Password = password });
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+            return null;
         response.EnsureSuccessStatusCode();
-        return 1; // Returns 1 to satisfy your existing method signatures without breaking the UI
+        var login = await response.Content.ReadFromJsonAsync<LoginResponse>()
+            ?? throw new InvalidOperationException("The API returned an empty login response.");
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+        return login.User;
     }
 
-    // --- Care Requests ---
-    public async Task<List<CareRequest>> GetCareRequestsAsync()
+    public async Task<bool> RegisterAsync(string username, string email, string password)
     {
-        return await _httpClient.GetFromJsonAsync<List<CareRequest>>($"{_baseUrl}/api/CareRequests") ?? new List<CareRequest>();
+        using var response = await _httpClient.PostAsJsonAsync("api/auth/register", new { Username = username, Email = email, Password = password });
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            return false;
+        response.EnsureSuccessStatusCode();
+        return true;
     }
+
+    public void SignOut() => _httpClient.DefaultRequestHeaders.Authorization = null;
+
+    public async Task<List<CareRequest>> GetCareRequestsAsync() =>
+        _httpClient.DefaultRequestHeaders.Authorization is null
+            ? new List<CareRequest>()
+            : await _httpClient.GetFromJsonAsync<List<CareRequest>>("api/CareRequests") ?? new List<CareRequest>();
 
     public async Task<int> SaveCareRequestAsync(CareRequest careRequest)
     {
-        var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/api/CareRequests", careRequest);
+        using var response = await _httpClient.PostAsJsonAsync("api/CareRequests", careRequest);
         response.EnsureSuccessStatusCode();
         return 1;
     }
 
-    // --- Volunteer Tasks ---
-    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync()
-    {
-        return await _httpClient.GetFromJsonAsync<List<VolunteerTask>>($"{_baseUrl}/api/VolunteerTasks") ?? new List<VolunteerTask>();
-    }
+    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync() =>
+        _httpClient.DefaultRequestHeaders.Authorization is null
+            ? new List<VolunteerTask>()
+            : await _httpClient.GetFromJsonAsync<List<VolunteerTask>>("api/VolunteerTasks") ?? new List<VolunteerTask>();
 
     public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task)
     {
-        var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/api/VolunteerTasks", task);
+        using var response = await _httpClient.PostAsJsonAsync("api/VolunteerTasks", task);
         response.EnsureSuccessStatusCode();
         return 1;
     }
 
-    // --- Reports ---
-    public async Task<List<Report>> GetReportsAsync()
-    {
-        return await _httpClient.GetFromJsonAsync<List<Report>>($"{_baseUrl}/api/Reports") ?? new List<Report>();
-    }
+    public async Task<List<Report>> GetReportsAsync() =>
+        _httpClient.DefaultRequestHeaders.Authorization is null
+            ? new List<Report>()
+            : await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports") ?? new List<Report>();
 
     public async Task<int> SaveReportAsync(Report report)
     {
-        var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/api/Reports", report);
+        using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
         response.EnsureSuccessStatusCode();
         return 1;
     }
 
-    // --- Messages ---
-    public async Task<List<Message>> GetMessagesAsync()
-    {
-        return await _httpClient.GetFromJsonAsync<List<Message>>($"{_baseUrl}/api/Messages") ?? new List<Message>();
-    }
+    public async Task<List<Message>> GetMessagesAsync() =>
+        _httpClient.DefaultRequestHeaders.Authorization is null
+            ? new List<Message>()
+            : await _httpClient.GetFromJsonAsync<List<Message>>("api/Messages") ?? new List<Message>();
 
     public async Task<int> SaveMessageAsync(Message message)
     {
-        var response = await _httpClient.PostAsJsonAsync($"{_baseUrl}/api/Messages", message);
+        using var response = await _httpClient.PostAsJsonAsync("api/Messages", message);
         response.EnsureSuccessStatusCode();
         return 1;
     }

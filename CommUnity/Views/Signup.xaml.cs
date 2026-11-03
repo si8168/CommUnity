@@ -36,9 +36,9 @@ public partial class Signup : ContentPage
         var username = UsernameEntry.Text?.Trim() ?? string.Empty;
         var email = EmailEntry.Text?.Trim() ?? string.Empty;
         var password = PasswordEntry.Text ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(username) || password.Length < 8)
         {
-            ShowError("Choose a username and password to get started.");
+            ShowError("Choose a username and a password of at least 8 characters.");
             return;
         }
         if (!System.Net.Mail.MailAddress.TryCreate(email, out var address) || address.Address != email)
@@ -51,18 +51,11 @@ public partial class Signup : ContentPage
         SubmitButton.Text = "Creating your account…";
         try
         {
-            if (await _databaseService.GetUserByEmailAsync(email) != null)
+            if (!await _databaseService.RegisterAsync(username, email, password))
             {
                 ShowError("There's already an account with that email. Try logging in.");
                 return;
             }
-            await _databaseService.SaveUserAsync(new User
-            {
-                Username = username,
-                Email = email,
-                PasswordHash = password, // Uses the existing local authentication format.
-                Role = "Standard"
-            });
             PasswordEntry.Text = string.Empty;
             await DisplayAlert("Welcome", "Your account is ready. Log in to get started.", "Continue");
             await Shell.Current.GoToAsync("..");

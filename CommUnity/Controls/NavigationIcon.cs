@@ -78,6 +78,16 @@ public sealed class NavigationIcon : GraphicsView
                     profile.CurveTo(17, 14, 21, 17, 21, 22);
                     canvas.DrawPath(profile);
                     break;
+                case "Lock":
+                    var shackle = new PathF();
+                    shackle.MoveTo(6, 10);
+                    shackle.LineTo(6, 7);
+                    shackle.CurveTo(6, 1, 18, 1, 18, 7);
+                    shackle.LineTo(18, 10);
+                    canvas.DrawPath(shackle);
+                    canvas.DrawRoundedRectangle(4, 10, 16, 12, 2);
+                    canvas.DrawCircle(12, 16, 1);
+                    break;
                 case "Notifications":
                     canvas.DrawLine(5, 18, 19, 18);
                     canvas.DrawLine(12, 2, 12, 4);
