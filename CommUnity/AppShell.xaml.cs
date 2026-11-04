@@ -17,6 +17,7 @@ namespace CommUnity
             Loaded += (_, _) => AddNavigationBar();
             Navigating += OnNavigating;
             Navigated += (_, _) => AddNavigationBar();
+            Helpers.ThemePreviewHelper.ThemeChanged += AddNavigationBar;
         }
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
@@ -49,32 +50,25 @@ namespace CommUnity
             titleView.Refresh(page as Controls.ITopBarActionPage);
 
             EnsureNavigationControls();
+            NavigationHost host;
             if (page.Content is NavigationHost existingHost)
             {
-                AttachNavigationBar(existingHost);
+                host = existingHost;
             }
             else
             {
                 var content = page.Content;
                 page.Content = null;
-
-                var host = new NavigationHost
-                {
-                    RowDefinitions = new RowDefinitionCollection
-                    {
-                        new RowDefinition(GridLength.Star),
-                        new RowDefinition(GridLength.Auto)
-                    }
-                };
-                var sparkles = new Controls.RainbowSparkleBackground();
-                Grid.SetRow(sparkles, 0);
-                host.Children.Add(sparkles);
-                Grid.SetRow(content, 0);
+                host = new NavigationHost();
+                Grid.SetRow(content, 1);
                 host.Children.Add(content);
-                AttachNavigationBar(host);
                 page.Content = host;
             }
 
+            AttachNavigationBar(host);
+            var isGalaxy = Helpers.ThemePreviewHelper.SelectedTheme.Name == "Galaxy";
+            host.SetGalaxy(isGalaxy, page as Controls.ITopBarActionPage);
+            Shell.SetNavBarIsVisible(page, !isGalaxy);
             _navigationBar!.RefreshForNavigation();
         }
 
@@ -127,9 +121,9 @@ namespace CommUnity
                 return;
 
             DetachNavigationBar();
-            Grid.SetRow(_navigationBar, 1);
+            Grid.SetRow(_navigationBar, 2);
             host.Children.Add(_navigationBar);
-            Grid.SetRow(_navigationMenuOverlay, 0);
+            Grid.SetRow(_navigationMenuOverlay, 1);
             host.Children.Add(_navigationMenuOverlay);
         }
 
@@ -147,6 +141,59 @@ namespace CommUnity
         }
         private sealed class NavigationHost : Grid
         {
+            private readonly RowDefinition _headerRow = new(new GridLength(0));
+            private readonly Controls.ProfileTitleView _galaxyHeader = new()
+            {
+                IsVisible = false,
+                Margin = new Thickness(12, 0, 8, 0)
+            };
+
+            public NavigationHost()
+            {
+                RowDefinitions = new RowDefinitionCollection
+                {
+                    _headerRow,
+                    new RowDefinition(GridLength.Star),
+                    new RowDefinition(GridLength.Auto)
+                };
+
+                AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
+                AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
+
+                var galaxyScrim = new BoxView { InputTransparent = true };
+                galaxyScrim.SetDynamicResource(BoxView.IsVisibleProperty, "ThemeGalaxyVisible");
+                galaxyScrim.SetDynamicResource(BoxView.BackgroundColorProperty, "ThemeGalaxyScrimColor");
+                Grid.SetRowSpan(galaxyScrim, 3);
+                Children.Add(galaxyScrim);
+
+                var sparkles = new Controls.RainbowSparkleBackground();
+                Grid.SetRow(sparkles, 1);
+                Children.Add(sparkles);
+
+                Grid.SetRow(_galaxyHeader, 0);
+                Children.Add(_galaxyHeader);
+            }
+
+            public void SetGalaxy(bool isGalaxy, Controls.ITopBarActionPage? actionPage)
+            {
+                _headerRow.Height = new GridLength(isGalaxy ? 56 : 0);
+                _galaxyHeader.IsVisible = isGalaxy;
+                if (isGalaxy)
+                    _galaxyHeader.Refresh(actionPage);
+            }
+
+            private void AddGalaxyImage(string source, string visibilityResource)
+            {
+                var image = new Image
+                {
+                    Source = source,
+                    Aspect = Aspect.AspectFill,
+                    InputTransparent = true
+                };
+                image.SetDynamicResource(Image.IsVisibleProperty, visibilityResource);
+                Grid.SetRowSpan(image, 3);
+                Children.Add(image);
+            }
         }
     }
 }

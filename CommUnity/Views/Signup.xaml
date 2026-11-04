@@ -6,9 +6,18 @@
              Title="Create account" Shell.NavBarIsVisible="False"
              Background="{DynamicResource ThemePageBackgroundBrush}">
     <Grid>
+    <Image Source="galaxy_background.png" Aspect="AspectFill" InputTransparent="True"
+           IsVisible="{DynamicResource ThemeGalaxyDarkVisible}" />
+    <Image Source="galaxy_background_light.png" Aspect="AspectFill" InputTransparent="True"
+           IsVisible="{DynamicResource ThemeGalaxyLightVisible}" />
+    <BoxView InputTransparent="True" IsVisible="{DynamicResource ThemeGalaxyVisible}"
+             BackgroundColor="{DynamicResource ThemeGalaxyScrimColor}" />
     <controls:RainbowSparkleBackground />
     <ScrollView>
-        <VerticalStackLayout Padding="24,28" Spacing="18" MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+        <Border Margin="12,12" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                BackgroundColor="{DynamicResource ThemeAuthPanelColor}"
+                MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+        <VerticalStackLayout Padding="12,16" Spacing="18">
             <Label Style="{StaticResource AuthLabel}" Text="CommUnity" FontSize="22" HorizontalOptions="Center" />
             <VerticalStackLayout Spacing="6">
                 <Label Style="{StaticResource AuthLabel}" Text="Another cool slogan here (So original)" FontSize="12" CharacterSpacing="1" TextColor="{DynamicResource SettingsAccentColor}" />
@@ -37,6 +46,7 @@
             </VerticalStackLayout>
             <Label Style="{StaticResource AuthLabel}" Text="pls replace me &#129402;" FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
+        </Border>
     </ScrollView>
     </Grid>
 </ContentPage>

@@ -18,6 +18,7 @@
                         <BindableLayout.ItemTemplate>
                             <DataTemplate>
                                 <Button WidthRequest="64" HeightRequest="64" Padding="0"
+                                        Text="{Binding PreviewSymbol}" TextColor="{Binding PreviewSymbolColor}" FontSize="24"
                                         Style="{StaticResource ThemePreviewButtonStyle}"
                                         Background="{Binding Gradient}" CornerRadius="12"
                                         BorderColor="{DynamicResource ThemeTextColor}"

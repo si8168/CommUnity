@@ -33,6 +33,7 @@ public static class ThemeColorService
         var danger = Color.FromArgb(isDarkMode ? "#FFB4AB" : "#B3261E");
         var isNeonRainbow = theme.Name == "1";
         var isDefault = theme.Name == "Default";
+        var isGalaxy = theme.Name == "Galaxy";
 
         if (isDefault)
         {
@@ -58,12 +59,28 @@ public static class ThemeColorService
             link = Color.FromArgb(isDarkMode ? "#35E6E9" : "#075D9D");
         }
 
+        if (isGalaxy)
+        {
+            // The artwork supplies the detail; solid cards and tiles keep text legible.
+            surface = Color.FromArgb(isDarkMode ? "#171C3A" : "#F1F0FF");
+            border = Color.FromArgb(isDarkMode ? "#53639B" : "#9AA7D6");
+            muted = Color.FromArgb(isDarkMode ? "#C4C7DE" : "#46547D");
+            buttonText = Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF");
+            link = Color.FromArgb(isDarkMode ? "#A6DCFF" : "#393B95");
+            navigation = Colors.Transparent;
+            navigationText = Color.FromArgb(isDarkMode ? "#F4F2FF" : "#1C2851");
+            navigationBorder = Color.FromArgb(isDarkMode ? "#8994CE" : "#687DB4");
+            tile = Color.FromArgb(isDarkMode ? "#262A50" : "#E9E9FF");
+        }
+
         var borderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(border);
         var pageBackgroundBrush = new SolidColorBrush(background);
         var navigationBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(navigationBorder);
         var reportColor = isNeonRainbow ? Color.FromArgb("#B98CFA")
-            : isDefault ? Color.FromArgb(isDarkMode ? "#E58D7E" : "#D96C5F") : tile;
-        var reportBrush = isNeonRainbow ? RainbowReportBrush() : new SolidColorBrush(reportColor);
+            : isDefault ? Color.FromArgb(isDarkMode ? "#E58D7E" : "#D96C5F")
+            : isGalaxy ? Color.FromArgb("#E07AC7") : tile;
+        var reportBrush = isNeonRainbow ? RainbowReportBrush()
+            : isGalaxy ? GalaxyReportBrush(isDarkMode) : new SolidColorBrush(reportColor);
 
         return new Dictionary<string, object>
         {
@@ -71,6 +88,17 @@ public static class ThemeColorService
             ["ThemePageBackgroundBrush"] = pageBackgroundBrush,
             ["ThemeSparklesVisible"] = isNeonRainbow,
             ["ThemeSparkleColor"] = Color.FromArgb(isDarkMode ? "#89E8FF" : "#8264C8"),
+            ["ThemeGalaxyVisible"] = isGalaxy,
+            ["ThemeGalaxyDarkVisible"] = isGalaxy && isDarkMode,
+            ["ThemeGalaxyLightVisible"] = isGalaxy && !isDarkMode,
+            ["ThemeGalaxyScrimColor"] = isGalaxy
+                ? Color.FromArgb(isDarkMode ? "#59040718" : "#24FFFFFF") : Colors.Transparent,
+            ["ThemeAuthPanelColor"] = isGalaxy
+                ? Color.FromArgb(isDarkMode ? "#B30C1028" : "#D9F8F7FF") : Colors.Transparent,
+            ["ThemeAuthFieldColor"] = isGalaxy
+                ? Color.FromArgb(isDarkMode ? "#A10A0F25" : "#D9FFFFFF") : Colors.Transparent,
+            ["ThemeProfileBackgroundColor"] = isGalaxy
+                ? Color.FromArgb(isDarkMode ? "#D9171C3A" : "#E8F1F0FF") : surface,
             ["ThemeTextColor"] = text,
             ["ThemeSurfaceColor"] = surface,
             ["ThemeBorderColor"] = border,
@@ -101,13 +129,16 @@ public static class ThemeColorService
             ["NavigationTextColor"] = navigationText,
             ["NavigationSelectedTileColor"] = isNeonRainbow
                 ? Color.FromArgb(isDarkMode ? "#35E6E9" : "#C5F5F4")
-                : isDefault ? Color.FromArgb(isDarkMode ? "#77B8E8" : "#326FA8") : accent,
+                : isDefault ? Color.FromArgb(isDarkMode ? "#77B8E8" : "#326FA8")
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#9AA8FF" : "#5B5BB6") : accent,
             ["NavigationSelectedTextColor"] = isNeonRainbow ? Color.FromArgb("#171331")
-                : isDefault ? Color.FromArgb(isDarkMode ? "#122033" : "#FFFFFF") : buttonText,
+                : isDefault ? Color.FromArgb(isDarkMode ? "#122033" : "#FFFFFF")
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF") : buttonText,
             ["NavigationReportColor"] = reportColor,
             ["NavigationReportBrush"] = reportBrush,
             ["NavigationReportTextColor"] = isNeonRainbow ? Color.FromArgb("#171331")
-                : isDefault ? Color.FromArgb("#172332") : navigationText
+                : isDefault ? Color.FromArgb("#172332")
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF") : navigationText
         };
     }
 
@@ -127,6 +158,15 @@ public static class ThemeColorService
             new(Color.FromArgb("#FF8CCB"), 0f),
             new(Color.FromArgb("#B69BFF"), 0.5f),
             new(Color.FromArgb("#65E8E9"), 1f)
+        },
+        new Point(0, 0), new Point(1, 1));
+
+    private static Brush GalaxyReportBrush(bool isDarkMode) => new LinearGradientBrush(
+        new GradientStopCollection
+        {
+            new(Color.FromArgb(isDarkMode ? "#BF84F4" : "#875BCC"), 0f),
+            new(Color.FromArgb(isDarkMode ? "#83B8FF" : "#4C78C2"), 0.5f),
+            new(Color.FromArgb(isDarkMode ? "#E895D3" : "#B95B9D"), 1f)
         },
         new Point(0, 0), new Point(1, 1));
 

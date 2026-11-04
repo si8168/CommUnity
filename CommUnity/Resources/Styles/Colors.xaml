@@ -18,6 +18,13 @@
     <SolidColorBrush x:Key="ThemePageBackgroundBrush" Color="#FFFFFF" />
     <x:Boolean x:Key="ThemeSparklesVisible">False</x:Boolean>
     <Color x:Key="ThemeSparkleColor">#8264C8</Color>
+    <x:Boolean x:Key="ThemeGalaxyVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeGalaxyDarkVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeGalaxyLightVisible">False</x:Boolean>
+    <Color x:Key="ThemeGalaxyScrimColor">Transparent</Color>
+    <Color x:Key="ThemeAuthPanelColor">Transparent</Color>
+    <Color x:Key="ThemeAuthFieldColor">Transparent</Color>
+    <Color x:Key="ThemeProfileBackgroundColor">#E3EEF6</Color>
     <Color x:Key="ThemeTextColor">#512BD4</Color>
     <Color x:Key="ThemeSurfaceColor">#F1EEFC</Color>
     <Color x:Key="ThemeBorderColor">#B5A6EC</Color>
