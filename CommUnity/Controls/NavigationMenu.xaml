@@ -6,7 +6,7 @@
              HorizontalOptions="End" VerticalOptions="End">
     <Border WidthRequest="190" Margin="0,0,8,4" Padding="6"
             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-            Stroke="{DynamicResource ThemeBorderColor}"
+            Stroke="{DynamicResource ThemeBorderBrush}"
             StrokeShape="RoundRectangle 12">
         <Border.Shadow>
             <Shadow Brush="{DynamicResource Black}" Opacity="0.2" Radius="14" Offset="0,-3" />

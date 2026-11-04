@@ -10,26 +10,26 @@ public static class ThemePreviewHelper
         new Theme
         {
             Name = "Default",
-            MainText = "#512BD4",
-            Background = "#FFFFFF",
-            Accent = "#9880E5",
-            Secondary = "#DFD8F7",
-            DarkMainText = "#FDFDFD",
-            DarkBackground = "#1F1933",
-            DarkAccent = "#9880E5",
-            DarkSecondary = "#392B59"
+            MainText = "#243247",
+            Background = "#F8F9F6",
+            Accent = "#326FA8",
+            Secondary = "#EAF2F8",
+            DarkMainText = "#F3F6FA",
+            DarkBackground = "#121C2B",
+            DarkAccent = "#77B8E8",
+            DarkSecondary = "#1D2B3D"
         },
         new Theme
         {
             Name = "1",
-            MainText = "#083D77",
-            Background = "#E8F7FA",
-            Accent = "#1D8A99",
-            Secondary = "#8ECAE6",
-            DarkMainText = "#E8F7FA",
-            DarkBackground = "#10283D",
-            DarkAccent = "#1D8A99",
-            DarkSecondary = "#21485D"
+            MainText = "#172449",
+            Background = "#F7F7FF",
+            Accent = "#087BCE",
+            Secondary = "#E8DFFF",
+            DarkMainText = "#F5F3FF",
+            DarkBackground = "#0D1025",
+            DarkAccent = "#35E6E9",
+            DarkSecondary = "#252049"
         },
         new Theme
         {
@@ -141,7 +141,9 @@ public sealed class Theme : INotifyPropertyChanged
     }
 
     public int SelectionBorderWidth => IsSelected ? 4 : 1;
-    public string AccessibilityDescription => IsSelected ? $"{Name}, selected" : $"Use {Name} theme";
+    public string AccessibilityDescription => IsSelected
+        ? $"{(Name == "1" ? "Neon Rainbow" : Name)}, selected"
+        : $"Use {(Name == "1" ? "Neon Rainbow" : Name)} theme";
 
     private bool _isDarkMode;
     public bool IsDarkMode
@@ -161,6 +163,16 @@ public sealed class Theme : INotifyPropertyChanged
     {
         get
         {
+            if (Name == "1")
+            {
+                var rainbow = new[] { "#FF4CA8", "#A668FF", "#35E6E9", "#B7F75B" };
+                var rainbowStops = new GradientStopCollection();
+                for (var index = 0; index < rainbow.Length; index++)
+                    rainbowStops.Add(new GradientStop(Color.FromArgb(rainbow[index]),
+                        (float)index / (rainbow.Length - 1)));
+                return new LinearGradientBrush(rainbowStops, new Point(0, 0), new Point(1, 1));
+            }
+
             var palette = IsDarkMode
                 ? new[] { DarkBackground, DarkSecondary, DarkAccent ?? Accent, DarkMainText }
                 : new[] { Background, Secondary, Accent, MainText };

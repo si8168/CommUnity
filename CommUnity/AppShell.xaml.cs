@@ -66,6 +66,9 @@ namespace CommUnity
                         new RowDefinition(GridLength.Auto)
                     }
                 };
+                var sparkles = new Controls.RainbowSparkleBackground();
+                Grid.SetRow(sparkles, 0);
+                host.Children.Add(sparkles);
                 Grid.SetRow(content, 0);
                 host.Children.Add(content);
                 AttachNavigationBar(host);

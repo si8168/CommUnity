@@ -19,7 +19,7 @@
     </Style>
 
     <Style TargetType="Border">
-        <Setter Property="Stroke" Value="{DynamicResource ThemeBorderColor}" />
+        <Setter Property="Stroke" Value="{DynamicResource ThemeBorderBrush}" />
         <Setter Property="StrokeShape" Value="Rectangle"/>
         <Setter Property="StrokeThickness" Value="1"/>
     </Style>
@@ -33,7 +33,8 @@
         <Setter Property="BackgroundColor" Value="{DynamicResource ThemeAccentColor}" />
         <Setter Property="FontFamily" Value="OpenSansRegular"/>
         <Setter Property="FontSize" Value="14"/>
-        <Setter Property="BorderWidth" Value="0"/>
+        <Setter Property="BorderColor" Value="{DynamicResource ThemeButtonBorderColor}"/>
+        <Setter Property="BorderWidth" Value="{DynamicResource ThemeButtonBorderWidth}"/>
         <Setter Property="CornerRadius" Value="8"/>
         <Setter Property="Padding" Value="14,10"/>
         <Setter Property="MinimumHeightRequest" Value="44"/>
@@ -428,7 +429,7 @@
 
     <Style TargetType="Page" ApplyToDerivedTypes="True">
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeBackgroundColor}" />
+        <Setter Property="Background" Value="{DynamicResource ThemePageBackgroundBrush}" />
     </Style>
 
     <Style TargetType="Shell" ApplyToDerivedTypes="True">
@@ -460,6 +461,7 @@
     <Style x:Key="NavigationMenuButtonStyle" TargetType="Button">
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="TextColor" Value="{DynamicResource ThemeTextColor}" />
+        <Setter Property="BorderWidth" Value="0" />
         <Setter Property="HorizontalOptions" Value="Fill" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>

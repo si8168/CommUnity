@@ -12,7 +12,7 @@
             <Border Grid.Row="1" Grid.ColumnSpan="5"
                     HorizontalOptions="Fill"
                     BackgroundColor="{DynamicResource NavigationBarColor}"
-                    Stroke="{DynamicResource NavigationBorderColor}" StrokeThickness="1"
+                    Stroke="{DynamicResource NavigationBorderBrush}" StrokeThickness="2"
                     StrokeShape="RoundRectangle 14,14,0,0" />
 
             <Border x:Name="HomeTile" Grid.Row="1" Grid.Column="0" Margin="7,5,3,5"
@@ -95,16 +95,16 @@
             <Border x:Name="ReportTile" Grid.RowSpan="2" Grid.Column="2"
                     WidthRequest="78" HeightRequest="78"
                     HorizontalOptions="Center" VerticalOptions="Start"
-                    BackgroundColor="{DynamicResource NavigationReportColor}"
-                    Stroke="{DynamicResource NavigationTextColor}" StrokeThickness="2"
+                    Background="{DynamicResource NavigationReportBrush}"
+                    Stroke="{DynamicResource NavigationBorderBrush}" StrokeThickness="2"
                     StrokeShape="RoundRectangle 39">
                 <Grid>
-                    <Border Margin="4" Stroke="{DynamicResource NavigationTextColor}"
+                    <Border Margin="4" Stroke="{DynamicResource NavigationReportTextColor}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 34"
                             BackgroundColor="Transparent" InputTransparent="True" />
                     <Label x:Name="ReportLabel" Text="Report" InputTransparent="True"
                            FontSize="14" FontFamily="OpenSansSemibold"
-                           TextColor="{DynamicResource NavigationTextColor}"
+                           TextColor="{DynamicResource NavigationReportTextColor}"
                            HorizontalOptions="Center" VerticalOptions="Center" />
                     <Border x:Name="ReportLockOverlay" IsVisible="False"
                             BackgroundColor="{DynamicResource ThemeLockOverlayColor}"

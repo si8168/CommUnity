@@ -13,7 +13,14 @@ public partial class VolunteerTasksPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        var tasks = await _databaseService.GetVolunteerTasksAsync();
-        VolunteerTasksCollectionView.ItemsSource = tasks;
+        try
+        {
+            var tasks = await _databaseService.GetVolunteerTasksAsync();
+            VolunteerTasksCollectionView.ItemsSource = tasks;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            await DisplayAlert("Can't load tasks", "The server isn't responding. Check your connection and try again.", "OK");
+        }
     }
 }

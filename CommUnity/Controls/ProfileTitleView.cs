@@ -89,7 +89,7 @@ public sealed class ProfileTitleView : Grid
             Margin = new Thickness(8, 0, 4, 0)
         };
         button.SetDynamicResource(Border.BackgroundColorProperty, "ThemeSurfaceColor");
-        button.SetDynamicResource(Border.StrokeProperty, "ThemeBorderColor");
+        button.SetDynamicResource(Border.StrokeProperty, "ThemeBorderBrush");
         button.GestureRecognizers.Add(new TapGestureRecognizer
         {
             Command = new Command(async () => await Shell.Current.GoToAsync("//Profile"))

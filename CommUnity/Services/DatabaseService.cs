@@ -8,7 +8,11 @@ namespace CommUnity;
 public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
-    private readonly HttpClient _httpClient = new() { BaseAddress = new Uri(ApiBaseUrl) };
+    private readonly HttpClient _httpClient = new()
+    {
+        BaseAddress = new Uri(ApiBaseUrl),
+        Timeout = TimeSpan.FromSeconds(20)
+    };
 
     private sealed record LoginResponse(string Token, User User);
 

@@ -30,7 +30,7 @@
 
             <Button Text="Submit Request" 
                     Clicked="OnSubmitClicked" 
-                    BackgroundColor="{StaticResource Primary}" 
+                    BackgroundColor="{DynamicResource ThemeAccentColor}" 
                     TextColor="White" 
                     Margin="0,20,0,0" />
         </VerticalStackLayout>

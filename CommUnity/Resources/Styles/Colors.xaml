@@ -15,11 +15,17 @@
 
     <!-- Live theme roles; ThemeColorService replaces these when a palette or mode changes. -->
     <Color x:Key="ThemeBackgroundColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="ThemePageBackgroundBrush" Color="#FFFFFF" />
+    <x:Boolean x:Key="ThemeSparklesVisible">False</x:Boolean>
+    <Color x:Key="ThemeSparkleColor">#8264C8</Color>
     <Color x:Key="ThemeTextColor">#512BD4</Color>
     <Color x:Key="ThemeSurfaceColor">#F1EEFC</Color>
     <Color x:Key="ThemeBorderColor">#B5A6EC</Color>
+    <SolidColorBrush x:Key="ThemeBorderBrush" Color="#B5A6EC" />
     <Color x:Key="ThemeMutedTextColor">#7455DD</Color>
     <Color x:Key="ThemeAccentColor">#9880E5</Color>
+    <Color x:Key="ThemeButtonBorderColor">#9880E5</Color>
+    <x:Double x:Key="ThemeButtonBorderWidth">0</x:Double>
     <Color x:Key="ThemeButtonTextColor">#172B54</Color>
     <Color x:Key="ThemeLinkColor">#512BD4</Color>
     <Color x:Key="ThemeDisabledColor">#E0D9F7</Color>
@@ -39,11 +45,14 @@
     <!-- Navigation colors are resources so a future theme can replace them. -->
     <Color x:Key="NavigationBarColor">#3F20A9</Color>
     <Color x:Key="NavigationBorderColor">#3F20A9</Color>
+    <SolidColorBrush x:Key="NavigationBorderBrush" Color="#3F20A9" />
     <Color x:Key="NavigationTileColor">#6C52BD</Color>
     <Color x:Key="NavigationSelectedTileColor">#F2EDFF</Color>
     <Color x:Key="NavigationSelectedTextColor">#3F20A9</Color>
     <Color x:Key="NavigationTextColor">#FFFFFF</Color>
     <Color x:Key="NavigationReportColor">#A32887</Color>
+    <SolidColorBrush x:Key="NavigationReportBrush" Color="#A32887" />
+    <Color x:Key="NavigationReportTextColor">#FFFFFF</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
