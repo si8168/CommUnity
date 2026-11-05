@@ -366,3 +366,4 @@ FodyWeavers.xsd
 /CommUnity/deploy/apply-pi-update.sh
 /CommUnity/deploy/community-api.service
 /CommUnity/deploy/Update-Pi.ps1
+/CommUnity/deploy/RunToUpdate.txt
