@@ -2,12 +2,14 @@ namespace CommUnity
 {
     public partial class AppShell : Shell
     {
+        private readonly DatabaseService _databaseService;
         private Controls.NavigationBar? _navigationBar;
         private Controls.NavigationMenu? _navigationMenu;
         private Grid? _navigationMenuOverlay;
 
-        public AppShell()
+        public AppShell(DatabaseService databaseService)
         {
+            _databaseService = databaseService;
             InitializeComponent();
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
@@ -15,9 +17,28 @@ namespace CommUnity
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Loaded += (_, _) => AddNavigationBar();
+            Loaded += RestoreSessionOnLaunch;
             Navigating += OnNavigating;
             Navigated += (_, _) => AddNavigationBar();
             Helpers.ThemePreviewHelper.ThemeChanged += AddNavigationBar;
+        }
+
+        private async void RestoreSessionOnLaunch(object? sender, EventArgs e)
+        {
+            Loaded -= RestoreSessionOnLaunch;
+            try
+            {
+                var user = await _databaseService.RestoreSessionAsync();
+                if (user is null)
+                    return;
+
+                UserSession.SignIn(user);
+                await GoToAsync("//MainPage");
+            }
+            catch (Exception)
+            {
+                // A failed restore leaves the login page available.
+            }
         }
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)

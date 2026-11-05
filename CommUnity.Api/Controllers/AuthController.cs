@@ -59,8 +59,17 @@ public sealed class AuthController(CommUnityDbContext database, SessionStore ses
             await database.SaveChangesAsync();
         }
 
-        var token = sessions.Create(user.Id, user.Email, user.Role);
+        var token = await sessions.CreateAsync(user.Id, user.Email, user.Role);
         return new LoginResponse(token,
             new UserProfile(user.Id, user.Username, user.Email, user.Role, user.DateCreated));
+    }
+
+    [HttpPost("logout")]
+    public async Task<IActionResult> Logout()
+    {
+        var header = Request.Headers.Authorization.ToString();
+        if (header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+            await sessions.RevokeAsync(header[7..].Trim());
+        return NoContent();
     }
 }

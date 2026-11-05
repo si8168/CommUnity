@@ -8,6 +8,7 @@ namespace CommUnity;
 public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
+    private const string SessionTokenKey = "session_token";
     private readonly HttpClient _httpClient = new()
     {
         BaseAddress = new Uri(ApiBaseUrl),
@@ -25,7 +26,36 @@ public class DatabaseService
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>()
             ?? throw new InvalidOperationException("The API returned an empty login response.");
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+        await SecureStorage.Default.SetAsync(SessionTokenKey, login.Token);
         return login.User;
+    }
+
+    public async Task<User?> RestoreSessionAsync()
+    {
+        var token = await SecureStorage.Default.GetAsync(SessionTokenKey);
+        if (string.IsNullOrWhiteSpace(token))
+            return null;
+
+        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        try
+        {
+            using var response = await _httpClient.GetAsync("api/Users/me");
+            if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            {
+                SignOut();
+                return null;
+            }
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<User>();
+        }
+        catch (HttpRequestException)
+        {
+            return null;
+        }
+        catch (TaskCanceledException)
+        {
+            return null;
+        }
     }
 
     public async Task<bool> RegisterAsync(string username, string email, string password)
@@ -37,7 +67,28 @@ public class DatabaseService
         return true;
     }
 
-    public void SignOut() => _httpClient.DefaultRequestHeaders.Authorization = null;
+    public async Task SignOutAsync()
+    {
+        var token = _httpClient.DefaultRequestHeaders.Authorization;
+        SignOut();
+        if (token is null)
+            return;
+
+        using var request = new HttpRequestMessage(HttpMethod.Post, "api/auth/logout");
+        request.Headers.Authorization = token;
+        try
+        {
+            using var response = await _httpClient.SendAsync(request);
+        }
+        catch (HttpRequestException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    public void SignOut()
+    {
+        _httpClient.DefaultRequestHeaders.Authorization = null;
+        SecureStorage.Default.Remove(SessionTokenKey);
+    }
 
     public async Task<List<CareRequest>> GetCareRequestsAsync() =>
         _httpClient.DefaultRequestHeaders.Authorization is null

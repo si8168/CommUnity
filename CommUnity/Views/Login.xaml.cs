@@ -78,7 +78,7 @@ public partial class LoginPage : ContentPage
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)
     {
         if (_submitting) return;
-        _databaseService.SignOut();
+        await _databaseService.SignOutAsync();
         UserSession.SignOut();
         await Shell.Current.GoToAsync("//MainPage");
     }

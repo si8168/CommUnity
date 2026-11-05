@@ -18,15 +18,16 @@ public sealed class SessionAuthenticationHandler : AuthenticationHandler<Authent
         _sessions = sessions;
     }
 
-    protected override Task<AuthenticateResult> HandleAuthenticateAsync()
+    protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
         var header = Request.Headers.Authorization.ToString();
         if (!header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
-            return Task.FromResult(AuthenticateResult.NoResult());
+            return AuthenticateResult.NoResult();
 
         var token = header[7..].Trim();
-        if (!_sessions.TryGet(token, out var session) || session is null)
-            return Task.FromResult(AuthenticateResult.Fail("Invalid or expired session."));
+        var session = await _sessions.TryGetAsync(token);
+        if (session is null)
+            return AuthenticateResult.Fail("Invalid session.");
 
         var claims = new[]
         {
@@ -35,7 +36,6 @@ public sealed class SessionAuthenticationHandler : AuthenticationHandler<Authent
             new Claim(ClaimTypes.Role, session.Role)
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
-        return Task.FromResult(AuthenticateResult.Success(
-            new AuthenticationTicket(principal, Scheme.Name)));
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
 }

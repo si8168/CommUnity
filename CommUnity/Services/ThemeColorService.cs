@@ -31,7 +31,7 @@ public static class ThemeColorService
         var navigationBorder = isDarkMode ? Mix(navigation, navigationText, 0.22f) : navigation;
         var tile = Mix(navigation, navigationText, 0.1f);
         var danger = Color.FromArgb(isDarkMode ? "#FFB4AB" : "#B3261E");
-        var isNeonRainbow = theme.Name == "1";
+        var isNeonRainbow = theme.Name == "Rainbow";
         var isDefault = theme.Name == "Default";
         var isGalaxy = theme.Name == "Galaxy";
 

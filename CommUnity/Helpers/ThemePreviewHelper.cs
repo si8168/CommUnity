@@ -81,6 +81,11 @@ public static class ThemePreviewHelper
         var app = Application.Current!;
         IsDarkMode = Preferences.Default.Get(DarkModePreference, app.RequestedTheme == AppTheme.Dark);
         var savedName = Preferences.Default.Get(SelectedThemePreference, Previews[0].Name);
+        if (savedName == "1")
+        {
+            savedName = "Rainbow";
+            Preferences.Default.Set(SelectedThemePreference, savedName);
+        }
         SelectedTheme = Previews.FirstOrDefault(theme => theme.Name == savedName) ?? Previews[0];
         app.UserAppTheme = IsDarkMode ? AppTheme.Dark : AppTheme.Light;
         UpdatePreviews();
@@ -161,8 +166,8 @@ public sealed class Theme : INotifyPropertyChanged
     public Color PreviewSymbolColor => Name == "Galaxy" && !IsDarkMode
         ? Color.FromArgb("#263366") : Colors.White;
     public string AccessibilityDescription => IsSelected
-        ? $"{(Name == "1" ? "Neon Rainbow" : Name)}, selected"
-        : $"Use {(Name == "1" ? "Neon Rainbow" : Name)} theme";
+        ? $"{Name}, selected"
+        : $"Use {Name} theme";
 
     private bool _isDarkMode;
     public bool IsDarkMode
@@ -183,7 +188,7 @@ public sealed class Theme : INotifyPropertyChanged
     {
         get
         {
-            if (Name == "1")
+            if (Name == "Rainbow")
             {
                 var rainbow = new[] { "#FF4CA8", "#A668FF", "#35E6E9", "#B7F75B" };
                 var rainbowStops = new GradientStopCollection();
