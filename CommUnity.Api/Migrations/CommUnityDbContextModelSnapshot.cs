@@ -22,6 +22,32 @@ namespace CommUnity.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>
+                {
+                    b.Property<string>("TokenHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("TokenHash");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Sessions");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.CareRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -197,6 +223,14 @@ namespace CommUnity.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("VolunteerTasks");
+                });
+            modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

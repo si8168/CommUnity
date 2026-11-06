@@ -23,12 +23,24 @@ public partial class CareRequestsPage : ContentPage, ITopBarActionPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadCareRequests();
+        await TryLoadCareRequests();
+    }
+
+    private async Task TryLoadCareRequests()
+    {
+        try
+        {
+            await LoadCareRequests();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            await DisplayAlert("Can't load requests", "The server isn't responding. Check your connection and try again.", "OK");
+        }
     }
 
     private async Task LoadCareRequests()
     {
-        // Fetch all care requests from local SQLite database
+        // Fetch care requests from the server.
         var requests = await _databaseService.GetCareRequestsAsync();
 
         // Bind to the CollectionView (reversing so newest appear first)
@@ -37,9 +49,14 @@ public partial class CareRequestsPage : ContentPage, ITopBarActionPage
 
     private async void OnRefreshing(object sender, EventArgs e)
     {
-        RefreshView.IsRefreshing = true;
-        await LoadCareRequests();
-        RefreshView.IsRefreshing = false;
+        try
+        {
+            await TryLoadCareRequests();
+        }
+        finally
+        {
+            RefreshView.IsRefreshing = false;
+        }
     }
 
 }

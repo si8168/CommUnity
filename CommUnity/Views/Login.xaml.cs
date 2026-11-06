@@ -45,6 +45,10 @@ public partial class LoginPage : ContentPage
             else
                 ShowError("That email and password don't match. Please try again.");
         }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            ShowError("Can't reach the server. Check your connection and try again.");
+        }
         catch (Exception)
         {
             ShowError("There was an issue logging in, please try again.");
@@ -74,7 +78,7 @@ public partial class LoginPage : ContentPage
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)
     {
         if (_submitting) return;
-        _databaseService.SignOut();
+        await _databaseService.SignOutAsync();
         UserSession.SignOut();
         await Shell.Current.GoToAsync("//MainPage");
     }

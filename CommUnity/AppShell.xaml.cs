@@ -2,12 +2,14 @@ namespace CommUnity
 {
     public partial class AppShell : Shell
     {
+        private readonly DatabaseService _databaseService;
         private Controls.NavigationBar? _navigationBar;
         private Controls.NavigationMenu? _navigationMenu;
         private Grid? _navigationMenuOverlay;
 
-        public AppShell()
+        public AppShell(DatabaseService databaseService)
         {
+            _databaseService = databaseService;
             InitializeComponent();
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
@@ -15,8 +17,28 @@ namespace CommUnity
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
             Loaded += (_, _) => AddNavigationBar();
+            Loaded += RestoreSessionOnLaunch;
             Navigating += OnNavigating;
             Navigated += (_, _) => AddNavigationBar();
+            Helpers.ThemePreviewHelper.ThemeChanged += AddNavigationBar;
+        }
+
+        private async void RestoreSessionOnLaunch(object? sender, EventArgs e)
+        {
+            Loaded -= RestoreSessionOnLaunch;
+            try
+            {
+                var user = await _databaseService.RestoreSessionAsync();
+                if (user is null)
+                    return;
+
+                UserSession.SignIn(user);
+                await GoToAsync("//MainPage");
+            }
+            catch (Exception)
+            {
+                // A failed restore leaves the login page available.
+            }
         }
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
@@ -49,29 +71,25 @@ namespace CommUnity
             titleView.Refresh(page as Controls.ITopBarActionPage);
 
             EnsureNavigationControls();
+            NavigationHost host;
             if (page.Content is NavigationHost existingHost)
             {
-                AttachNavigationBar(existingHost);
+                host = existingHost;
             }
             else
             {
                 var content = page.Content;
                 page.Content = null;
-
-                var host = new NavigationHost
-                {
-                    RowDefinitions = new RowDefinitionCollection
-                    {
-                        new RowDefinition(GridLength.Star),
-                        new RowDefinition(GridLength.Auto)
-                    }
-                };
-                Grid.SetRow(content, 0);
+                host = new NavigationHost();
+                Grid.SetRow(content, 1);
                 host.Children.Add(content);
-                AttachNavigationBar(host);
                 page.Content = host;
             }
 
+            AttachNavigationBar(host);
+            var isGalaxy = Helpers.ThemePreviewHelper.SelectedTheme.Name == "Galaxy";
+            host.SetGalaxy(isGalaxy, page as Controls.ITopBarActionPage);
+            Shell.SetNavBarIsVisible(page, !isGalaxy);
             _navigationBar!.RefreshForNavigation();
         }
 
@@ -124,9 +142,9 @@ namespace CommUnity
                 return;
 
             DetachNavigationBar();
-            Grid.SetRow(_navigationBar, 1);
+            Grid.SetRow(_navigationBar, 2);
             host.Children.Add(_navigationBar);
-            Grid.SetRow(_navigationMenuOverlay, 0);
+            Grid.SetRow(_navigationMenuOverlay, 1);
             host.Children.Add(_navigationMenuOverlay);
         }
 
@@ -144,6 +162,59 @@ namespace CommUnity
         }
         private sealed class NavigationHost : Grid
         {
+            private readonly RowDefinition _headerRow = new(new GridLength(0));
+            private readonly Controls.ProfileTitleView _galaxyHeader = new()
+            {
+                IsVisible = false,
+                Margin = new Thickness(12, 0, 8, 0)
+            };
+
+            public NavigationHost()
+            {
+                RowDefinitions = new RowDefinitionCollection
+                {
+                    _headerRow,
+                    new RowDefinition(GridLength.Star),
+                    new RowDefinition(GridLength.Auto)
+                };
+
+                AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
+                AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
+
+                var galaxyScrim = new BoxView { InputTransparent = true };
+                galaxyScrim.SetDynamicResource(BoxView.IsVisibleProperty, "ThemeGalaxyVisible");
+                galaxyScrim.SetDynamicResource(BoxView.BackgroundColorProperty, "ThemeGalaxyScrimColor");
+                Grid.SetRowSpan(galaxyScrim, 3);
+                Children.Add(galaxyScrim);
+
+                var sparkles = new Controls.RainbowSparkleBackground();
+                Grid.SetRow(sparkles, 1);
+                Children.Add(sparkles);
+
+                Grid.SetRow(_galaxyHeader, 0);
+                Children.Add(_galaxyHeader);
+            }
+
+            public void SetGalaxy(bool isGalaxy, Controls.ITopBarActionPage? actionPage)
+            {
+                _headerRow.Height = new GridLength(isGalaxy ? 56 : 0);
+                _galaxyHeader.IsVisible = isGalaxy;
+                if (isGalaxy)
+                    _galaxyHeader.Refresh(actionPage);
+            }
+
+            private void AddGalaxyImage(string source, string visibilityResource)
+            {
+                var image = new Image
+                {
+                    Source = source,
+                    Aspect = Aspect.AspectFill,
+                    InputTransparent = true
+                };
+                image.SetDynamicResource(Image.IsVisibleProperty, visibilityResource);
+                Grid.SetRowSpan(image, 3);
+                Children.Add(image);
+            }
         }
     }
 }

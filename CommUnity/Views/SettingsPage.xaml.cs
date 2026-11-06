@@ -85,7 +85,7 @@ public partial class SettingsPage : ContentPage
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
-            _databaseService.SignOut();
+            await _databaseService.SignOutAsync();
             UserSession.SignOut();
             await Shell.Current.GoToAsync("//LoginPage");
         }

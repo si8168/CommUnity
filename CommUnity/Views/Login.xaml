@@ -1,11 +1,23 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.LoginPage"
              Title="Login" Shell.NavBarIsVisible="False"
-             BackgroundColor="{DynamicResource SettingsBackgroundColor}">
+             Background="{DynamicResource ThemePageBackgroundBrush}">
+    <Grid>
+    <Image Source="galaxy_background.png" Aspect="AspectFill" InputTransparent="True"
+           IsVisible="{DynamicResource ThemeGalaxyDarkVisible}" />
+    <Image Source="galaxy_background_light.png" Aspect="AspectFill" InputTransparent="True"
+           IsVisible="{DynamicResource ThemeGalaxyLightVisible}" />
+    <BoxView InputTransparent="True" IsVisible="{DynamicResource ThemeGalaxyVisible}"
+             BackgroundColor="{DynamicResource ThemeGalaxyScrimColor}" />
+    <controls:RainbowSparkleBackground />
     <ScrollView>
-        <VerticalStackLayout Padding="24,28" Spacing="18" MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center"> 
+        <Border Margin="12,12" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                BackgroundColor="{DynamicResource ThemeAuthPanelColor}"
+                MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+        <VerticalStackLayout Padding="12,16" Spacing="18">
             <Label Style="{StaticResource AuthLabel}" Text="CommUnity" FontSize="22" HorizontalOptions="Center" />
             <VerticalStackLayout Spacing="6">
                 <Label Style="{StaticResource AuthLabel}" Text="Slogan here?" FontSize="12" CharacterSpacing="1" TextColor="{DynamicResource SettingsAccentColor}" />
@@ -37,5 +49,7 @@
             </VerticalStackLayout>
             <Label Style="{StaticResource AuthLabel}" Text="Something something cool text here? (Please replace me)" FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
         </VerticalStackLayout>
+        </Border>
     </ScrollView>
+    </Grid>
 </ContentPage>

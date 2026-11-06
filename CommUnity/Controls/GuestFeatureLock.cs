@@ -18,7 +18,7 @@ public sealed class GuestFeatureLock : Border
     public GuestFeatureLock()
     {
         SetDynamicResource(BackgroundColorProperty, "ThemeLockOverlayColor");
-        SetDynamicResource(StrokeProperty, "ThemeBorderColor");
+        SetDynamicResource(StrokeProperty, "ThemeBorderBrush");
         StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle
         {
             CornerRadius = new CornerRadius(0)
@@ -46,7 +46,7 @@ public sealed class GuestFeatureLock : Border
             HorizontalOptions = LayoutOptions.Center
         };
         iconFrame.SetDynamicResource(BackgroundColorProperty, "ThemeLockBadgeColor");
-        iconFrame.SetDynamicResource(StrokeProperty, "ThemeBorderColor");
+        iconFrame.SetDynamicResource(StrokeProperty, "ThemeBorderBrush");
 
         var message = new Label
         {

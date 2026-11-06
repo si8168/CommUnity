@@ -12,7 +12,7 @@ var builder = WebApplication.CreateBuilder(
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
-builder.Services.AddSingleton<SessionStore>();
+builder.Services.AddScoped<SessionStore>();
 builder.Services.AddAuthentication("Session")
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SessionAuthenticationHandler>(
         "Session", _ => { });
