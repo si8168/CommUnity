@@ -34,5 +34,6 @@
     <ShellContent Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
     <ShellContent Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
     <ShellContent Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
+    <ShellContent Title="Admin Panel" ContentTemplate="{DataTemplate local:AdminPanel}" Route="AdminPanel" />
 
 </Shell>

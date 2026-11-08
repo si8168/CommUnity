@@ -7,5 +7,6 @@ public class User
     public string Email { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public string Role { get; set; } = "Standard";
+    public bool IsDisabled { get; set; }
     public DateTime DateCreated { get; set; } = DateTime.UtcNow;
 }

@@ -90,6 +90,62 @@ public class DatabaseService
         SecureStorage.Default.Remove(SessionTokenKey);
     }
 
+    public async Task<List<AdminUser>> GetAdminUsersAsync() =>
+        await _httpClient.GetFromJsonAsync<List<AdminUser>>("api/admin/users") ?? new();
+
+    public async Task SetAdminUserRoleAsync(int id, string role)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/role", new { Role = role });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task SetAdminUserUsernameAsync(int id, string username)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/username", new { Username = username });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task SetAdminUserDisabledAsync(int id, bool isDisabled)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/status", new { IsDisabled = isDisabled });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task DeleteAdminUserAsync(int id)
+    {
+        using var response = await _httpClient.DeleteAsync($"api/admin/users/{id}");
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task<string> ResetAdminUserPasswordAsync(int id)
+    {
+        using var response = await _httpClient.PutAsync($"api/admin/users/{id}/password", null);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<AdminPasswordResetResult>();
+        return result?.TemporaryPassword ?? throw new InvalidOperationException("Password reset returned no temporary password.");
+    }
+
+    private sealed record AdminPasswordResetResult(string TemporaryPassword);
+
+    public async Task<List<ContentReportItem>> GetContentReportsAsync() =>
+        await _httpClient.GetFromJsonAsync<List<ContentReportItem>>("api/admin/content-reports") ?? new();
+
+    public async Task<List<ModerationHistoryItem>> GetModerationHistoryAsync() =>
+        await _httpClient.GetFromJsonAsync<List<ModerationHistoryItem>>("api/admin/history") ?? new();
+
+    public async Task ReviewContentReportAsync(int id, string status, string note)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/admin/content-reports/{id}/review", new { Status = status, Note = note });
+        response.EnsureSuccessStatusCode();
+    }
+
+    // The report button can call this when content screens are ready to expose it.
+    public async Task SubmitContentReportAsync(string subjectType, int subjectId, string reason, string details)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("api/content-reports", new { SubjectType = subjectType, SubjectId = subjectId, Reason = reason, Details = details });
+        response.EnsureSuccessStatusCode();
+    }
+
     public async Task<List<CareRequest>> GetCareRequestsAsync() =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<CareRequest>()

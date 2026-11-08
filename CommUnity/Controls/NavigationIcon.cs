@@ -129,6 +129,16 @@ public sealed class NavigationIcon : GraphicsView
                         canvas.DrawLine(12 + x * 7, 12 + y * 7, 12 + x * 10, 12 + y * 10);
                     }
                     break;
+                case "AdminPanel":
+                    // A small terminal window with a >_ prompt for the admin shortcut.
+                    canvas.DrawRoundedRectangle(2, 3, 20, 18, 3);
+                    canvas.DrawLine(2, 8, 22, 8);
+                    canvas.FillCircle(6, 5.5f, 0.8f);
+                    canvas.FillCircle(9, 5.5f, 0.8f);
+                    canvas.DrawLine(6, 11, 10, 14);
+                    canvas.DrawLine(10, 14, 6, 17);
+                    canvas.DrawLine(12, 17, 18, 17);
+                    break;
                 default:
                     canvas.FillCircle(5, 12, 1.6f);
                     canvas.FillCircle(12, 12, 1.6f);

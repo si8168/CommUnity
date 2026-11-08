@@ -1,13 +1,145 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
+             xmlns:local="clr-namespace:CommUnity"
              x:Class="CommUnity.Views.AdminPanel"
-             Title="AdminPanel">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             Title="Admin Panel"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+    <ScrollView>
+        <VerticalStackLayout Padding="20,20,20,36" Spacing="22" MaximumWidthRequest="920" HorizontalOptions="Center">
+            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="24" Stroke="{DynamicResource ThemeBorderBrush}" StrokeShape="RoundRectangle 24">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Admin Dashboard" FontSize="11" FontAttributes="Bold" CharacterSpacing="2" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label Text="*Insert cool one liner here*" FontSize="30" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Obliterate the bad people! (Somebody replace this xd)" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <HorizontalStackLayout Margin="0,8,0,0">
+                        <Border BackgroundColor="{DynamicResource ThemeBackgroundColor}" StrokeShape="RoundRectangle 14" Padding="14,10">
+                            <VerticalStackLayout><Label x:Name="MemberCount" Text="—" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" /><Label Text="Members" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" /></VerticalStackLayout>
+                        </Border>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Moderation desk" FontSize="21" FontAttributes="Bold" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Button x:Name="ToggleReportsButton" Grid.Column="1" Text="Hide" Clicked="OnToggleReportsClicked" />
+                </Grid>
+                <VerticalStackLayout x:Name="ReportsBody" Spacing="12">
+                <Label Text="Reported content" FontSize="16" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                <Label Text="Reports show up here, deal with them swiftly and keep the app running!" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Label x:Name="ReportFeedback" Text="Checking the report queue…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <VerticalStackLayout x:Name="ReportList" Spacing="10" BindableLayout.ItemsSource="{Binding ContentReports}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:ContentReportItem">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                                <VerticalStackLayout Spacing="6">
+                                    <Grid ColumnDefinitions="*,Auto">
+                                        <Label Text="{Binding SubjectLabel}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Grid.Column="1" Text="{Binding Status}" FontAttributes="Bold" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    </Grid>
+                                    <Label Text="{Binding Reason}" FontSize="14" TextColor="{DynamicResource ThemeTextColor}" />
+                                    <Label Text="{Binding Details}" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    <Label Text="{Binding SubmittedLabel}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    <Label Text="{Binding ResolutionNote}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsOpen}">
+                                        <Button Text="Resolve" CommandParameter="{Binding .}" Clicked="OnResolveClicked" />
+                                        <Button Text="Dismiss" CommandParameter="{Binding .}" Clicked="OnDismissClicked" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Moderation history" FontSize="21" FontAttributes="Bold" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Button x:Name="ToggleHistoryButton" Grid.Column="1" Text="Hide" Clicked="OnToggleHistoryClicked" />
+                </Grid>
+                <VerticalStackLayout x:Name="HistoryBody" Spacing="12">
+                <Label Text="Audit log of all moderation actions." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Label x:Name="HistoryFeedback" Text="Gathering the recent activity…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <VerticalStackLayout x:Name="HistoryList" Spacing="10" BindableLayout.ItemsSource="{Binding ModerationHistory}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:ModerationHistoryItem">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                                <VerticalStackLayout Spacing="4">
+                                    <Label Text="{Binding Action}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                                    <Label Text="{Binding Target}" TextColor="{DynamicResource ThemeTextColor}" />
+                                    <Label Text="{Binding Details}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    <HorizontalStackLayout Spacing="8">
+                                        <Label Text="{Binding ActorName}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <Label Text="{Binding TimestampLabel}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    </HorizontalStackLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="User management" FontSize="21" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    </VerticalStackLayout>
+                    <Button x:Name="ToggleUsersButton" Grid.Column="1" Text="Hide" Clicked="OnToggleUsersClicked" VerticalOptions="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="UsersBody" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Find a member, tidy up access, or give a password a fresh start." FontSize="13" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Button Grid.Column="1" Text="Refresh" Clicked="OnRefreshClicked" VerticalOptions="Center" />
+                </Grid>
+                <SearchBar x:Name="UserSearch" Placeholder="Search by name or email" TextChanged="OnSearchChanged" BackgroundColor="{DynamicResource ThemeSurfaceColor}" />
+                <ActivityIndicator x:Name="LoadingIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
+                <Label x:Name="FeedbackLabel" IsVisible="False" TextColor="{DynamicResource ThemeTextColor}" />
+                <VerticalStackLayout x:Name="UserList" Spacing="10" BindableLayout.ItemsSource="{Binding VisibleUsers}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="local:AdminUser">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                                <VerticalStackLayout Spacing="12">
+                                    <Grid ColumnDefinitions="42,*,Auto" ColumnSpacing="12">
+                                        <Border BackgroundColor="{DynamicResource ThemeAccentColor}" StrokeShape="RoundRectangle 12" WidthRequest="42" HeightRequest="42">
+                                            <Label Text="{Binding Initial}" HorizontalOptions="Center" VerticalOptions="Center" FontAttributes="Bold" TextColor="{DynamicResource ThemeButtonTextColor}" />
+                                        </Border>
+                                        <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                            <Label Text="{Binding Username}" FontAttributes="Bold" FontSize="16" TextColor="{DynamicResource ThemeTextColor}" />
+                                            <Label Text="{Binding Email}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" LineBreakMode="TailTruncation" />
+                                        </VerticalStackLayout>
+                                        <VerticalStackLayout Grid.Column="2" HorizontalOptions="End" Spacing="2">
+                                            <Label Text="{Binding Role}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="End" TextColor="{DynamicResource ThemeTextColor}" />
+                                            <Label Text="{Binding StatusText}" FontSize="12" HorizontalTextAlignment="End" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        </VerticalStackLayout>
+                                    </Grid>
+                                    <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Center">
+                                        <Button Text="Change username" CommandParameter="{Binding .}" Clicked="OnUsernameClicked" Margin="0,0,8,8" />
+                                        <Button Text="Change role" CommandParameter="{Binding .}" Clicked="OnRoleClicked" Margin="0,0,8,8" />
+                                        <Button Text="{Binding StatusAction}" CommandParameter="{Binding .}" Clicked="OnStatusClicked" Margin="0,0,8,8" />
+                                        <Button Text="Reset password" CommandParameter="{Binding .}" Clicked="OnPasswordClicked" Margin="0,0,8,8" />
+                                        <Button Text="Delete account" IsVisible="{Binding IsDisabled}" CommandParameter="{Binding .}" Clicked="OnDeleteClicked" Margin="0,0,8,8" />
+                                    </FlexLayout>
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+                <Grid x:Name="PaginationBar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="False">
+                    <Button x:Name="PreviousPageButton" Text="Previous" Clicked="OnPreviousPageClicked" />
+                    <Label x:Name="PageLabel" Grid.Column="1" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Button x:Name="NextPageButton" Grid.Column="2" Text="Next" Clicked="OnNextPageClicked" />
+                </Grid>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

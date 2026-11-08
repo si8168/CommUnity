@@ -2,20 +2,23 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
+using CommUnity.Api.Data;
 
 namespace CommUnity.Api.Auth;
 
 public sealed class SessionAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     private readonly SessionStore _sessions;
+    private readonly CommUnityDbContext _database;
 
     public SessionAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
         ILoggerFactory logger,
         UrlEncoder encoder,
-        SessionStore sessions) : base(options, logger, encoder)
+        SessionStore sessions, CommUnityDbContext database) : base(options, logger, encoder)
     {
         _sessions = sessions;
+        _database = database;
     }
 
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
@@ -29,11 +32,16 @@ public sealed class SessionAuthenticationHandler : AuthenticationHandler<Authent
         if (session is null)
             return AuthenticateResult.Fail("Invalid session.");
 
+        var account = await _database.Users.FindAsync(session.UserId);
+        if (account is null || account.IsDisabled)
+            return AuthenticateResult.Fail("Account unavailable.");
+
         var claims = new[]
         {
             new Claim(ClaimTypes.NameIdentifier, session.UserId.ToString()),
-            new Claim(ClaimTypes.Email, session.Email),
-            new Claim(ClaimTypes.Role, session.Role)
+            new Claim(ClaimTypes.Name, account.Username),
+            new Claim(ClaimTypes.Email, account.Email),
+            new Claim(ClaimTypes.Role, account.Role)
         };
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name));
         return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));

@@ -22,6 +22,40 @@ namespace CommUnity.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CommUnity.Api.Data.ModerationHistoryEntry", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("Action").IsRequired().HasMaxLength(60).HasColumnType("nvarchar(60)");
+                    b.Property<string>("ActorName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
+                    b.Property<int>("ActorUserId").HasColumnType("int");
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Details").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Target").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+                    b.HasKey("Id");
+                    b.HasIndex("CreatedAtUtc");
+                    b.ToTable("ModerationHistory");
+                });
+
+            modelBuilder.Entity("CommUnity.Api.Data.ReportedContent", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
+                    b.Property<string>("Details").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<string>("Reason").IsRequired().HasMaxLength(120).HasColumnType("nvarchar(120)");
+                    b.Property<int>("ReporterUserId").HasColumnType("int");
+                    b.Property<DateTime?>("ReviewedAtUtc").HasColumnType("datetime2");
+                    b.Property<int?>("ReviewedByUserId").HasColumnType("int");
+                    b.Property<string>("ResolutionNote").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
+                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
+                    b.Property<int>("SubjectId").HasColumnType("int");
+                    b.Property<string>("SubjectType").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+                    b.HasKey("Id");
+                    b.HasIndex("Status", "CreatedAtUtc");
+                    b.ToTable("ReportedContent");
+                });
+
             modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>
                 {
                     b.Property<string>("TokenHash")
@@ -171,6 +205,9 @@ namespace CommUnity.Api.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsDisabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

@@ -43,9 +43,6 @@ namespace CommUnity
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
         {
-            if (!UserSession.IsGuest)
-                return;
-
             var targetRoutes = e.Target.Location.OriginalString
                 .Split(['/', '?'], StringSplitOptions.RemoveEmptyEntries);
             if (targetRoutes.Any(route => !NavigationPinService.IsAvailableToCurrentUser(route)))
