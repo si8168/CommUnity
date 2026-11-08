@@ -25,11 +25,15 @@
                 <Label Text="Care requests" VerticalTextAlignment="Center"/>
             </HorizontalStackLayout>
         </HorizontalStackLayout>
-        <Label Grid.Row="2" x:Name="MapStatusLabel" Text="Loading community pins..."
-               TextColor="Gray" FontSize="12" Padding="16,2,16,8"/>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Padding="12,0" ColumnSpacing="8">
+            <Label x:Name="MapStatusLabel" Text="Loading community pins..."
+                   TextColor="Gray" FontSize="12" VerticalTextAlignment="Center" />
+            <Button Grid.Column="1" Text="Browse reports" FontSize="12" Clicked="OnBrowseReportsClicked" />
+        </Grid>
         <WebView Grid.Row="3" x:Name="CommunityWebView"
                  Source="community-map.html"
-                 Navigated="OnMapNavigated"/>
+                 Navigated="OnMapNavigated"
+                 Navigating="OnMapNavigating"/>
         <controls:BottomNavigationBar Grid.Row="4"/>
     </Grid>
 </ContentPage>

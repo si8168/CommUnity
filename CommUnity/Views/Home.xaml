@@ -8,6 +8,7 @@
             <VerticalStackLayout Padding="20" Spacing="16">
                 <Label Text="Welcome to CommUnity" Style="{StaticResource Headline}" />
                 <Label Text="Find ways to support your local community." />
+                <Button Text="View Community Reports" Clicked="OnReportsClicked" />
                 <Button Text="Browse Volunteer Tasks" Clicked="OnVolunteerTasksClicked" />
                 <Button Text="View Care Requests" Clicked="OnCareRequestsClicked" />
             </VerticalStackLayout>

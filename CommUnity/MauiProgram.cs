@@ -37,6 +37,8 @@ namespace CommUnity
             builder.Services.AddTransient<TaskDetailsPage>();
             builder.Services.AddTransient<ChatThreadPage>();
             builder.Services.AddTransient<ReportDetailsPage>();
+            builder.Services.AddTransient<ReportsPage>();
+            builder.Services.AddTransient<CreateVolunteerTaskPage>();
             builder.Services.AddTransient<NotificationsPage>();
             builder.Services.AddTransient<AboutPage>();
 

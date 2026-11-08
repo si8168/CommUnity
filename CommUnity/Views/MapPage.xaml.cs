@@ -35,12 +35,12 @@ public partial class MapPage : ContentPage
 
             _pins = reports
                 .Where(r => GeoCoordinateHelper.IsMappable(r.Latitude, r.Longitude))
-                .Select(r => new MapPinData("Report", r.Title, r.Description, r.Category,
+                .Select(r => new MapPinData(r.Id, "Report", r.Title, r.Description, r.Category,
                     r.Status, r.Latitude, r.Longitude))
                 .Concat(requests
                     .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
                                 GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
-                    .Select(r => new MapPinData("Care request", r.Title, r.Description, r.Category,
+                    .Select(r => new MapPinData(r.Id, "Care request", r.Title, r.Description, r.Category,
                         r.Status, r.Latitude!.Value, r.Longitude!.Value)))
                 .ToList();
 
@@ -64,7 +64,7 @@ public partial class MapPage : ContentPage
         // System.Text.Json escapes user-provided strings before they enter JavaScript.
         var json = JsonSerializer.Serialize(_pins.Select(p => new
         {
-            kind = p.Kind, title = p.Title, description = p.Description,
+            id = p.Id, kind = p.Kind, title = p.Title, description = p.Description,
             category = p.Category, status = p.Status,
             latitude = p.Latitude, longitude = p.Longitude
         }));
@@ -84,6 +84,25 @@ public partial class MapPage : ContentPage
         _mapReady = true;
         await DrawPinsAsync();
     }
+
+    private async void OnMapNavigating(object sender, WebNavigatingEventArgs e)
+    {
+        // Custom local URI bridges a map marker to the native report details page.
+        if (!Uri.TryCreate(e.Url, UriKind.Absolute, out var uri) ||
+            !uri.Scheme.Equals("community", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        e.Cancel = true;
+        if (uri.Host == "report" &&
+            int.TryParse(uri.AbsolutePath.Trim('/'), out var reportId) && reportId > 0)
+        {
+            await Shell.Current.GoToAsync(nameof(ReportDetailsPage),
+                new Dictionary<string, object> { ["ReportId"] = reportId });
+        }
+    }
+
+    private async void OnBrowseReportsClicked(object sender, EventArgs e) =>
+        await Shell.Current.GoToAsync(nameof(ReportsPage));
 
     private async void OnFiltersChanged(object sender, CheckedChangedEventArgs e)
     {
@@ -124,6 +143,6 @@ public partial class MapPage : ContentPage
         }
     }
 
-    private sealed record MapPinData(string Kind, string Title, string Description,
+    private sealed record MapPinData(int Id, string Kind, string Title, string Description,
         string Category, string Status, double Latitude, double Longitude);
 }

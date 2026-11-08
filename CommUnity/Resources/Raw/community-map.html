@@ -54,6 +54,14 @@
           popup.appendChild(makeText("div", "pin-type", pin.kind + " · " + (pin.category || "General")));
           if (pin.description) popup.appendChild(makeText("div", "pin-description", pin.description));
           popup.appendChild(makeText("div", "pin-status", "Status: " + (pin.status || "Unknown")));
+          if (pin.kind === "Report" && Number.isInteger(pin.id) && pin.id > 0) {
+            var link = document.createElement("a");
+            link.href = "community://report/" + encodeURIComponent(pin.id);
+            link.textContent = "View report and vote";
+            link.style.display = "block";
+            link.style.marginTop = "8px";
+            popup.appendChild(link);
+          }
           marker.bindPopup(popup);
           bounds.push([pin.latitude, pin.longitude]);
         });

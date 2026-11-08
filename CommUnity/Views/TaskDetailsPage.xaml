@@ -15,6 +15,8 @@
             <Button x:Name="ClaimTaskButton" Text="Claim This Task" IsEnabled="False"
                     Clicked="OnClaimTaskClicked" BackgroundColor="Green" TextColor="White"
                     Margin="0,18,0,0"/>
+            <Button x:Name="CompleteTaskButton" Text="Mark Task Completed" IsVisible="False"
+                    Clicked="OnCompleteTaskClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
             <Button x:Name="SignInButton" Text="Sign in to claim" IsVisible="False"
                     Clicked="OnSignInClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
         </VerticalStackLayout>

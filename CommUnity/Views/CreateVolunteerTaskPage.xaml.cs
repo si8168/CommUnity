@@ -1,0 +1,67 @@
+using CommUnity.Services;
+
+namespace CommUnity.Views;
+
+public partial class CreateVolunteerTaskPage : ContentPage
+{
+    private readonly DatabaseService _database;
+    private readonly SessionService _session;
+    private bool _saving;
+
+    public CreateVolunteerTaskPage(DatabaseService database, SessionService session)
+    {
+        InitializeComponent();
+        _database = database;
+        _session = session;
+        TaskDatePicker.Date = DateTime.Today.AddDays(1);
+        TaskTimePicker.Time = new TimeSpan(9, 0, 0);
+    }
+
+    private async void OnPublishClicked(object sender, EventArgs e)
+    {
+        if (_saving) return;
+        if (string.IsNullOrWhiteSpace(_session.CurrentUserEmail))
+        {
+            await DisplayAlert("Sign in required", "Sign in before posting a volunteer task.", "OK");
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(TitleEntry.Text) ||
+            string.IsNullOrWhiteSpace(DescriptionEditor.Text) ||
+            string.IsNullOrWhiteSpace(LocationEntry.Text))
+        {
+            await DisplayAlert("Details required", "Enter a title, description, and meeting location.", "OK");
+            return;
+        }
+        var localDateTime = TaskDatePicker.Date.Date.Add(TaskTimePicker.Time);
+        if (localDateTime <= DateTime.Now)
+        {
+            await DisplayAlert("Invalid schedule", "Choose a future date and time.", "OK");
+            return;
+        }
+
+        _saving = true;
+        SaveTaskButton.IsEnabled = false;
+        try
+        {
+            await _database.SaveVolunteerTaskAsync(new VolunteerTask
+            {
+                Title = TitleEntry.Text.Trim(),
+                Description = DescriptionEditor.Text.Trim(),
+                Location = LocationEntry.Text.Trim(),
+                DateScheduled = localDateTime.ToUniversalTime(),
+                Status = "Pending"
+            });
+            await DisplayAlert("Task published", "Volunteers can now find this task on the board.", "OK");
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Publish failed", "The task could not be saved. Please try again.", "OK");
+        }
+        finally
+        {
+            _saving = false;
+            SaveTaskButton.IsEnabled = true;
+        }
+    }
+}

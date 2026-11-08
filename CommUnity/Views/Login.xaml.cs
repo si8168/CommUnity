@@ -33,6 +33,6 @@ public partial class LoginPage : ContentPage
 
     private async void OnGoToSignupClicked(object sender, EventArgs e)
     {
-        await Shell.Current.GoToAsync("SignupPage");
+        await Shell.Current.GoToAsync(nameof(Signup));
     }
 }
