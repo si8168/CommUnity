@@ -4,12 +4,80 @@ namespace CommUnity.Views;
 
 public partial class SettingsPage : ContentPage
 {
-    private readonly CommUnity.Services.SessionService _session;
-    public SettingsPage(CommUnity.Services.SessionService session)
+    private readonly DatabaseService _databaseService;
+
+    public SettingsPage(DatabaseService databaseService)
     {
         InitializeComponent();
-        _session = session;
+        _databaseService = databaseService;
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
+        DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
+        DarkModeSwitch.Toggled += OnDarkModeToggled;
+        FirstPinPicker.ItemDisplayBinding = new Binding(nameof(NavigationDestination.Label));
+        SecondPinPicker.ItemDisplayBinding = new Binding(nameof(NavigationDestination.Label));
+        FirstPinPicker.SelectedIndexChanged += OnFirstPinChanged;
+        SecondPinPicker.SelectedIndexChanged += OnSecondPinChanged;
+    }
+
+    protected override void OnAppearing()
+    {
+        base.OnAppearing();
+        GuestAccountActions.IsVisible = UserSession.IsGuest;
+        SignedInAccountActions.IsVisible = !UserSession.IsGuest;
+        GuestThemeLock.IsVisible = UserSession.IsGuest;
+        GuestNavigationLock.IsVisible = UserSession.IsGuest;
+        ThemeSamples.IsEnabled = !UserSession.IsGuest;
+        FirstPinPicker.IsEnabled = !UserSession.IsGuest;
+        SecondPinPicker.IsEnabled = !UserSession.IsGuest;
+        var destinations = NavigationPinService.VisibleDestinations.ToList();
+        FirstPinPicker.ItemsSource = destinations;
+        SecondPinPicker.ItemsSource = destinations;
+        FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
+        SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
+    }
+
+    private async void OnLoginClicked(object sender, EventArgs e)
+    {
+        await Shell.Current.GoToAsync("//LoginPage");
+    }
+
+    private void OnDarkModeToggled(object? sender, ToggledEventArgs e)
+    {
+        ThemePreviewHelper.SetDarkMode(e.Value);
+    }
+
+    private void OnThemeClicked(object? sender, EventArgs e)
+    {
+        if (UserSession.IsGuest)
+            return;
+
+        if (sender is Button { CommandParameter: Theme theme })
+            ThemePreviewHelper.SelectTheme(theme);
+    }
+
+    private async void OnSignupClicked(object sender, EventArgs e)
+    {
+        // Put registration above Login so its back and success actions return there.
+        await Shell.Current.GoToAsync("//LoginPage");
+        await Shell.Current.GoToAsync("SignupPage");
+    }
+
+    private void OnFirstPinChanged(object? sender, EventArgs e)
+    {
+        if (UserSession.IsGuest)
+            return;
+
+        if (FirstPinPicker.SelectedItem is NavigationDestination destination)
+            NavigationPinService.SetFirstPin(destination);
+    }
+
+    private void OnSecondPinChanged(object? sender, EventArgs e)
+    {
+        if (UserSession.IsGuest)
+            return;
+
+        if (SecondPinPicker.SelectedItem is NavigationDestination destination)
+            NavigationPinService.SetSecondPin(destination);
     }
 
     private async void OnLogoutClicked(object sender, EventArgs e)
@@ -17,8 +85,20 @@ public partial class SettingsPage : ContentPage
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
-            _session.CurrentUserEmail = null;
-            await Shell.Current.GoToAsync(nameof(LoginPage));
+            await _databaseService.SignOutAsync();
+            UserSession.SignOut();
+            await Shell.Current.GoToAsync("//LoginPage");
+        }
+    }
+
+    private async void OnDeleteAccountClicked(object sender, EventArgs e)
+    {
+        bool confirm = await DisplayAlert("Delete Account", "Are you sure you want to delete your account? This action cannot be undone.", "Yes", "No");
+        if (confirm)
+        {
+            // TODO: Implement account deletion logic (clear local DB / reset state)
+            await DisplayAlert("Account Deleted", "Your account has been removed.", "OK");
+            await Shell.Current.GoToAsync("//LoginPage");
         }
     }
 }

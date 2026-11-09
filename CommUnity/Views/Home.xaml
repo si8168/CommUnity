@@ -1,17 +1,19 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.MainPage">
-    <Grid RowDefinitions="*,Auto">
-        <ScrollView Grid.Row="0">
-            <VerticalStackLayout Padding="20" Spacing="16">
-                <Label Text="Welcome to CommUnity" Style="{StaticResource Headline}" />
-                <Label Text="Find ways to support your local community." />
-                <Button Text="Browse Volunteer Tasks" Clicked="OnVolunteerTasksClicked" />
-                <Button Text="View Care Requests" Clicked="OnCareRequestsClicked" />
-            </VerticalStackLayout>
-        </ScrollView>
-        <controls:BottomNavigationBar Grid.Row="1" />
-    </Grid>
+
+    <ScrollView>
+        <VerticalStackLayout>
+            <Label
+                Text="Headline Test"
+                Style="{StaticResource Headline}" />
+            <Label
+                Text="SubHeadline Test"
+                Style="{StaticResource SubHeadline}" />
+            <Label
+                Text="Body Test" />
+        </VerticalStackLayout>
+    </ScrollView>
+
 </ContentPage>

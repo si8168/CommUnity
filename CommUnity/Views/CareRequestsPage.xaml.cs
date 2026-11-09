@@ -1,8 +1,18 @@
+using CommUnity.Shared.Models;
+using CommUnity.Controls;
+using System.Windows.Input;
+
 namespace CommUnity.Views;
 
-public partial class CareRequestsPage : ContentPage
+public partial class CareRequestsPage : ContentPage, ITopBarActionPage
 {
     private readonly DatabaseService _databaseService;
+    public string TopBarActionText => "New Request";
+    public ICommand TopBarActionCommand { get; } = new Command(async () =>
+    {
+        if (!UserSession.IsGuest)
+            await Shell.Current.GoToAsync(nameof(CreateCareRequestPage));
+    });
 
     public CareRequestsPage(DatabaseService databaseService)
     {
@@ -13,7 +23,40 @@ public partial class CareRequestsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        var requests = await _databaseService.GetCareRequestsAsync();
-        CareRequestsCollectionView.ItemsSource = requests;
+        await TryLoadCareRequests();
     }
+
+    private async Task TryLoadCareRequests()
+    {
+        try
+        {
+            await LoadCareRequests();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            await DisplayAlert("Can't load requests", "The server isn't responding. Check your connection and try again.", "OK");
+        }
+    }
+
+    private async Task LoadCareRequests()
+    {
+        // Fetch care requests from the server.
+        var requests = await _databaseService.GetCareRequestsAsync();
+
+        // Bind to the CollectionView (reversing so newest appear first)
+        CareRequestsCollection.ItemsSource = requests.OrderByDescending(r => r.DateCreated).ToList();
+    }
+
+    private async void OnRefreshing(object sender, EventArgs e)
+    {
+        try
+        {
+            await TryLoadCareRequests();
+        }
+        finally
+        {
+            RefreshView.IsRefreshing = false;
+        }
+    }
+
 }

@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
+             x:Class="CommUnity.Controls.NavigationBar"
+             HorizontalOptions="Fill">
+    <VerticalStackLayout Spacing="0" HorizontalOptions="Fill" Padding="0">
+        <Grid HeightRequest="82"
+              RowDefinitions="16,66"
+              ColumnDefinitions="*,*,86,*,*"
+              HorizontalOptions="Fill">
+            <Border Grid.Row="1" Grid.ColumnSpan="5"
+                    HorizontalOptions="Fill"
+                    BackgroundColor="{DynamicResource NavigationBarColor}"
+                    Stroke="{DynamicResource NavigationBorderBrush}" StrokeThickness="2"
+                    StrokeShape="RoundRectangle 14,14,0,0" />
+
+            <Border x:Name="HomeTile" Grid.Row="1" Grid.Column="0" Margin="7,5,3,5"
+                    BackgroundColor="{DynamicResource NavigationSelectedTileColor}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                <Grid RowDefinitions="30,20" Padding="2,3,2,2">
+                    <controls:NavigationIcon x:Name="HomeIcon" Icon="Home"
+                                             IconColor="{DynamicResource NavigationSelectedTextColor}"
+                                             WidthRequest="24" HeightRequest="24"
+                                             HorizontalOptions="Center" VerticalOptions="Center"
+                                             InputTransparent="True" />
+                    <Label x:Name="HomeLabel" Grid.Row="1" Text="Home"
+                           TextColor="{DynamicResource NavigationSelectedTextColor}"
+                           FontFamily="OpenSansSemibold" FontSize="11"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                           InputTransparent="True" />
+                    <Button Grid.RowSpan="2" Text="" Clicked="OnHomeClicked"
+                            BackgroundColor="Transparent" BorderWidth="0" Padding="0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="FirstPinTile" Grid.Row="1" Grid.Column="1" Margin="3,5"
+                    BackgroundColor="{DynamicResource NavigationTileColor}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                <Grid RowDefinitions="30,20" Padding="2,3,2,2">
+                    <controls:NavigationIcon x:Name="FirstPinIcon" Icon="Map"
+                                             IconColor="{DynamicResource NavigationTextColor}"
+                                             WidthRequest="24" HeightRequest="24"
+                                             HorizontalOptions="Center" VerticalOptions="Center"
+                                             InputTransparent="True" />
+                    <Label x:Name="FirstPinLabel" Grid.Row="1" Text="Map"
+                           TextColor="{DynamicResource NavigationTextColor}"
+                           FontSize="11" HorizontalTextAlignment="Center"
+                           VerticalTextAlignment="Center" LineBreakMode="TailTruncation"
+                           InputTransparent="True" />
+                    <Button x:Name="FirstPinnedButton" Grid.RowSpan="2" Text=""
+                            Clicked="OnFirstPinClicked"
+                            BackgroundColor="Transparent" BorderWidth="0" Padding="0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="SecondPinTile" Grid.Row="1" Grid.Column="3" Margin="3,5"
+                    BackgroundColor="{DynamicResource NavigationTileColor}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                <Grid RowDefinitions="30,20" Padding="2,3,2,2">
+                    <controls:NavigationIcon x:Name="SecondPinIcon" Icon="Messages"
+                                             IconColor="{DynamicResource NavigationTextColor}"
+                                             WidthRequest="24" HeightRequest="24"
+                                             HorizontalOptions="Center" VerticalOptions="Center"
+                                             InputTransparent="True" />
+                    <Label x:Name="SecondPinLabel" Grid.Row="1" Text="Messages"
+                           TextColor="{DynamicResource NavigationTextColor}"
+                           FontSize="11" HorizontalTextAlignment="Center"
+                           VerticalTextAlignment="Center" LineBreakMode="TailTruncation"
+                           InputTransparent="True" />
+                    <Button x:Name="SecondPinnedButton" Grid.RowSpan="2" Text=""
+                            Clicked="OnSecondPinClicked"
+                            BackgroundColor="Transparent" BorderWidth="0" Padding="0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="MoreTile" Grid.Row="1" Grid.Column="4" Margin="3,5,7,5"
+                    BackgroundColor="{DynamicResource NavigationTileColor}"
+                    StrokeThickness="0" StrokeShape="RoundRectangle 12">
+                <Grid RowDefinitions="30,20" Padding="2,3,2,2">
+                    <controls:NavigationIcon x:Name="MoreIcon" Icon="More"
+                                             IconColor="{DynamicResource NavigationTextColor}"
+                                             WidthRequest="24" HeightRequest="24"
+                                             HorizontalOptions="Center" VerticalOptions="Center"
+                                             InputTransparent="True" />
+                    <Label x:Name="MoreLabel" Grid.Row="1" Text="More"
+                           TextColor="{DynamicResource NavigationTextColor}"
+                           FontSize="11" HorizontalTextAlignment="Center"
+                           VerticalTextAlignment="Center" InputTransparent="True" />
+                    <Button Grid.RowSpan="2" Text="" Clicked="OnMoreClicked"
+                            BackgroundColor="Transparent" BorderWidth="0" Padding="0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="ReportTile" Grid.RowSpan="2" Grid.Column="2"
+                    WidthRequest="78" HeightRequest="78"
+                    HorizontalOptions="Center" VerticalOptions="Start"
+                    Background="{DynamicResource NavigationReportBrush}"
+                    Stroke="{DynamicResource NavigationBorderBrush}" StrokeThickness="2"
+                    StrokeShape="RoundRectangle 39">
+                <Grid>
+                    <Border Margin="4" Stroke="{DynamicResource NavigationReportTextColor}"
+                            StrokeThickness="1" StrokeShape="RoundRectangle 34"
+                            BackgroundColor="Transparent" InputTransparent="True" />
+                    <Label x:Name="ReportLabel" Text="Report" InputTransparent="True"
+                           FontSize="14" FontFamily="OpenSansSemibold"
+                           TextColor="{DynamicResource NavigationReportTextColor}"
+                           HorizontalOptions="Center" VerticalOptions="Center" />
+                    <Border x:Name="ReportLockOverlay" IsVisible="False"
+                            BackgroundColor="{DynamicResource ThemeLockOverlayColor}"
+                            StrokeThickness="0" StrokeShape="RoundRectangle 39" />
+                    <VerticalStackLayout x:Name="ReportGuestSymbol" IsVisible="False"
+                                         Spacing="1" HorizontalOptions="Center"
+                                         VerticalOptions="Center" InputTransparent="True">
+                        <controls:NavigationIcon Icon="Lock"
+                                                 IconColor="{DynamicResource ThemeTextColor}"
+                                                 WidthRequest="22" HeightRequest="22"
+                                                 HorizontalOptions="Center" InputTransparent="True" />
+                        <Label Text="Report" FontSize="11" FontFamily="OpenSansSemibold"
+                               TextColor="{DynamicResource ThemeTextColor}"
+                               HorizontalOptions="Center" InputTransparent="True" />
+                    </VerticalStackLayout>
+                    <Button x:Name="ReportButton" Clicked="OnReportClicked" Text=""
+                            Padding="0" BackgroundColor="Transparent" BorderWidth="0" />
+                </Grid>
+            </Border>
+        </Grid>
+    </VerticalStackLayout>
+</ContentView>

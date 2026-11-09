@@ -25,6 +25,7 @@ public static class SettingsColorService
             if (IsValidHex(hex))
                 Application.Current!.Resources[key] = Color.FromArgb(hex);
         }
+        UpdatePlaceholderColor();
     }
 
     public static bool TryApplyColors(IReadOnlyDictionary<string, string> values)
@@ -39,7 +40,15 @@ public static class SettingsColorService
             Preferences.Default.Set(PreferencePrefix + key, hex);
         }
 
+        UpdatePlaceholderColor();
         return true;
+    }
+
+    private static void UpdatePlaceholderColor()
+    {
+        var resources = Application.Current!.Resources;
+        var textColor = (Color)resources["SettingsTextColor"];
+        resources["SettingsPlaceholderColor"] = textColor.WithAlpha(0.5f);
     }
 
     private static bool IsValidHex(string? value) =>

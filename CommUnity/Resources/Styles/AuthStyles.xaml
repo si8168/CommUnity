@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+    <Style x:Key="AuthLabel" TargetType="Label" BasedOn="{StaticResource DefaultLabelStyle}">
+        <Setter Property="TextColor" Value="{DynamicResource SettingsTextColor}" />
+    </Style>
+    <Style x:Key="AuthEntry" TargetType="Entry" BasedOn="{StaticResource DefaultEntryStyle}">
+        <Setter Property="TextColor" Value="{DynamicResource SettingsTextColor}" />
+        <Setter Property="PlaceholderColor" Value="{DynamicResource SettingsPlaceholderColor}" />
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinimumHeightRequest" Value="48" />
+    </Style>
+    <Style x:Key="AuthField" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeAuthFieldColor}" />
+        <Setter Property="Stroke" Value="{DynamicResource SettingsTextColor}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 14" />
+        <Setter Property="Padding" Value="14,0" />
+    </Style>
+    <Style x:Key="AuthPrimary" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeAccentColor}" />
+        <Setter Property="TextColor" Value="{DynamicResource ThemeButtonTextColor}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="MinimumHeightRequest" Value="52" />
+    </Style>
+    <Style x:Key="AuthSecondary" TargetType="Button" BasedOn="{StaticResource AuthPrimary}">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{DynamicResource SettingsTextColor}" />
+        <Setter Property="BorderColor" Value="{DynamicResource SettingsTextColor}" />
+        <Setter Property="BorderWidth" Value="1" />
+    </Style>
+    <Style x:Key="AuthLink" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="BackgroundColor" Value="Transparent" />
+        <Setter Property="TextColor" Value="{DynamicResource SettingsAccentColor}" />
+        <Setter Property="MinimumHeightRequest" Value="44" />
+        <Setter Property="Padding" Value="8" />
+    </Style>
+</ResourceDictionary>

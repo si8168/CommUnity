@@ -1,0 +1,137 @@
+using Microsoft.EntityFrameworkCore;
+using CommUnity.Api.Data; // Ensure this matches your namespace for CommUnityDbContext
+using CommUnity.Api.Auth;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
+
+var migrateOnly = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
+var builder = WebApplication.CreateBuilder(
+    args.Where(arg => !string.Equals(arg, "--migrate", StringComparison.OrdinalIgnoreCase)).ToArray());
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddRazorPages();
+builder.Services.AddScoped<SessionStore>();
+builder.Services.AddAuthentication("Session")
+    .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SessionAuthenticationHandler>(
+        "Session", _ => { });
+builder.Services.AddAuthorization();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddFixedWindowLimiter("auth", limiter =>
+    {
+        limiter.PermitLimit = 30;
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.QueueLimit = 0;
+    });
+});
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+
+// Read the database connection string from a private local file on the Pi.
+// A URL remains available for local development; a configured source must succeed.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var secretFile = builder.Configuration["DatabaseSecretFile"];
+var secretUrl = builder.Configuration["DatabaseSecretUrl"];
+
+if (!string.IsNullOrWhiteSpace(secretFile))
+{
+    connectionString = (await File.ReadAllTextAsync(secretFile)).TrimEnd('\r', '\n');
+}
+else if (!string.IsNullOrWhiteSpace(secretUrl))
+{
+    if (!Uri.TryCreate(secretUrl, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+        throw new InvalidOperationException("DatabaseSecretUrl must be an HTTPS URL.");
+
+    using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
+    connectionString = (await http.GetStringAsync(uri)).TrimEnd('\r', '\n');
+}
+
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("No database connection string is configured.");
+
+builder.Services.AddDbContext<CommUnityDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+var app = builder.Build();
+
+if (migrateOnly)
+{
+    using var scope = app.Services.CreateScope();
+    var database = scope.ServiceProvider.GetRequiredService<CommUnityDbContext>();
+    var connection = database.Database.GetDbConnection();
+    await connection.OpenAsync();
+
+    if (!string.Equals(connection.Database, "CommUnityDb", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException(
+            $"Migration stopped: connected to '{connection.Database}', expected 'CommUnityDb'.");
+
+    static async Task<List<string>> GetProjectTablesAsync(System.Data.Common.DbConnection connection)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT t.name
+            FROM sys.tables AS t
+            INNER JOIN sys.schemas AS s ON s.schema_id = t.schema_id
+            WHERE s.name = N'dbo'
+              AND t.name IN (N'CareRequests', N'Messages', N'Reports', N'Users', N'VolunteerTasks')
+            ORDER BY t.name
+            """;
+        var tables = new List<string>();
+        await using var reader = await command.ExecuteReaderAsync();
+        while (await reader.ReadAsync())
+            tables.Add(reader.GetString(0));
+        return tables;
+    }
+
+    var existingTables = await GetProjectTablesAsync(connection);
+    var appliedMigrations = (await database.Database.GetAppliedMigrationsAsync()).ToArray();
+    if (existingTables.Count > 0 && appliedMigrations.Length == 0)
+        throw new InvalidOperationException(
+            "Migration stopped: project tables already exist without EF migration history (" +
+            string.Join(", ", existingTables) + "). Ask the database owner to review the schema.");
+
+    Console.WriteLine($"Applying CommUnity migrations to {connection.Database}...");
+    await database.Database.MigrateAsync();
+
+    if (connection.State != System.Data.ConnectionState.Open)
+        await connection.OpenAsync();
+
+    var expectedTables = new[] { "CareRequests", "Messages", "Reports", "Users", "VolunteerTasks" };
+    var actualTables = await GetProjectTablesAsync(connection);
+    var missingTables = expectedTables.Except(actualTables, StringComparer.OrdinalIgnoreCase).ToArray();
+    if (missingTables.Length > 0)
+        throw new InvalidOperationException(
+            "Migrations finished, but these tables are still missing: " + string.Join(", ", missingTables));
+
+    Console.WriteLine("Migration complete. All five project tables are present.");
+    return;
+}
+
+app.UseForwardedHeaders();
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseExceptionHandler("/Error");
+    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+
+app.UseRouting();
+
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+// Map API controllers and static assets
+app.MapControllers();
+app.MapStaticAssets();
+app.MapRazorPages()
+   .WithStaticAssets();
+
+app.Run();

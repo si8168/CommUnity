@@ -4,40 +4,60 @@
              xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.SettingsPage">
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="20">
-            <Label Text="App Preferences" Style="{StaticResource Headline}" />
-            <HorizontalStackLayout Spacing="20" VerticalOptions="Center">
+        <VerticalStackLayout Padding="0,20" Spacing="20">
+            <Label Text="App Preferences" Style="{StaticResource Headline}" Margin="20,0" />
+            <HorizontalStackLayout Spacing="20" VerticalOptions="Center" Margin="20,0">
                 <Label Text="Enable Push Notifications" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
-                <Switch x:Name="NotificationsSwitch" IsToggled="True" />
+                <controls:RoundedTileToggle x:Name="NotificationsSwitch" IsToggled="True"
+                                            AccessibilityLabel="Enable push notifications" />
             </HorizontalStackLayout>
-            <Label Text="Color Theme" Style="{StaticResource Headline}" />
-            <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                <HorizontalStackLayout x:Name="ThemeSamples" Spacing="14">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate>
-                            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
-                                <Border WidthRequest="64" HeightRequest="64"
-                                        Background="{Binding Gradient}"
-                                        Stroke="{DynamicResource SettingsTextColor}"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 12" />
-                                <Label Text="{Binding Name}" Style="{StaticResource SettingsLabelStyle}"
-                                       HorizontalTextAlignment="Center" />
-                            </VerticalStackLayout>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </HorizontalStackLayout>
-            </ScrollView>
-            <Label Text="Navigation Bar" Style="{StaticResource Headline}" />
-            <Label Text="Pin your most used options to the navbar" />
-            <HorizontalStackLayout>
-
+            <Grid RowDefinitions="Auto,Auto" RowSpacing="12" HorizontalOptions="Fill">
+                <Label Text="Color Theme" Style="{StaticResource Headline}" Margin="20,16,20,0" />
+                <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="20,0,20,20">
+                    <HorizontalStackLayout x:Name="ThemeSamples" Spacing="14">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate>
+                                <Button WidthRequest="64" HeightRequest="64" Padding="0"
+                                        Text="{Binding PreviewSymbol}" TextColor="{Binding PreviewSymbolColor}" FontSize="24"
+                                        Style="{StaticResource ThemePreviewButtonStyle}"
+                                        Background="{Binding Gradient}" CornerRadius="12"
+                                        BorderColor="{DynamicResource ThemeTextColor}"
+                                        BorderWidth="{Binding SelectionBorderWidth}"
+                                        AutomationProperties.Name="{Binding AccessibilityDescription}"
+                                        CommandParameter="{Binding .}" Clicked="OnThemeClicked" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
+                <controls:GuestFeatureLock x:Name="GuestThemeLock" Grid.RowSpan="2"
+                                           ZIndex="1" IsVisible="False"
+                                           HorizontalOptions="Fill" MinimumHeightRequest="116"
+                                           DetailText="Choose a color theme after logging in" />
+            </Grid>
+            <HorizontalStackLayout Spacing="20" VerticalOptions="Center" Margin="20,0">
+                <Label Text="Dark mode" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
+                <controls:RoundedTileToggle x:Name="DarkModeSwitch" AccessibilityLabel="Dark mode" />
             </HorizontalStackLayout>
-            <VerticalStackLayout Spacing="20">
-                <Button Text="Log Out" Clicked="OnLogoutClicked"
-                    Style="{StaticResource SettingsDangerButtonStyle}" Margin="0,20,0,0" />
-                <Button Text="Delete Account" IsEnabled="False"
-                    Style="{StaticResource SettingsDangerButtonStyle}" />
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="20" HorizontalOptions="Fill">
+                <Label Text="Navigation Bar" Style="{StaticResource Headline}" Margin="20,16,20,0" />
+                <Label Grid.Row="1" Text="Pin your most used options to the navbar" Margin="20,0" />
+                <VerticalStackLayout Grid.Row="2" Spacing="8" Margin="20,0,20,20">
+                    <Label Text="First pin" />
+                    <Picker x:Name="FirstPinPicker" Title="Choose first pin" />
+                    <Label Text="Second pin" />
+                    <Picker x:Name="SecondPinPicker" Title="Choose second pin" />
+                </VerticalStackLayout>
+                <controls:GuestFeatureLock x:Name="GuestNavigationLock" Grid.RowSpan="3"
+                                           ZIndex="1" IsVisible="False" HorizontalOptions="Fill"
+                                           DetailText="Customize your navigation shortcuts" />
+            </Grid>
+            <VerticalStackLayout x:Name="GuestAccountActions" Spacing="20" IsVisible="False" Margin="20,0">
+                <Button Text="Login" Clicked="OnLoginClicked" Margin="0,20,0,0" />
+                <Button Text="Signup" Clicked="OnSignupClicked" />
+            </VerticalStackLayout>
+            <VerticalStackLayout x:Name="SignedInAccountActions" Spacing="20" IsVisible="False" Margin="20,0">
+                <Button Text="Log Out" Clicked="OnLogoutClicked" Margin="0,20,0,0" />
+                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked" />
             </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
