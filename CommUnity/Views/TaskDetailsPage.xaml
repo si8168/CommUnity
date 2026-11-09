@@ -1,14 +1,24 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.TaskDetailsPage"
              Title="Task Details">
-    <VerticalStackLayout Padding="20" Spacing="20">
-        <Label x:Name="TaskTitleLabel" FontSize="24" FontAttributes="Bold"/>
-        <Label x:Name="TaskDescriptionLabel" FontSize="16"/>
-        <Label x:Name="TaskLocationLabel" TextColor="{DynamicResource ThemeMutedTextColor}" FontSize="14"/>
-
-        <Button Text="Claim This Task" Clicked="OnClaimTaskClicked" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" Margin="0,20,0,0"/>
-    </VerticalStackLayout>
+    <ScrollView>
+        <VerticalStackLayout Padding="22" Spacing="12">
+            <Label x:Name="TaskTitleLabel" Text="Loading task..." FontSize="25" FontAttributes="Bold"/>
+            <Label Text="About this opportunity" FontAttributes="Bold" FontSize="16" Margin="0,10,0,0"/>
+            <Label x:Name="TaskDescriptionLabel" FontSize="15"/>
+            <Label x:Name="TaskLocationLabel" TextColor="Gray" FontSize="14"/>
+            <Label x:Name="TaskDateLabel" TextColor="Gray" FontSize="14"/>
+            <Label x:Name="TaskStatusLabel" FontSize="15" FontAttributes="Bold"/>
+            <Label x:Name="ClaimInfoLabel" FontSize="13" TextColor="Gray"/>
+            <Button x:Name="ClaimTaskButton" Text="Claim This Task" IsEnabled="False"
+                    Clicked="OnClaimTaskClicked" BackgroundColor="Green" TextColor="White"
+                    Margin="0,18,0,0"/>
+            <Button x:Name="CompleteTaskButton" Text="Mark Task Completed" IsVisible="False"
+                    Clicked="OnCompleteTaskClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Button x:Name="SignInButton" Text="Sign in to claim" IsVisible="False"
+                    Clicked="OnSignInClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

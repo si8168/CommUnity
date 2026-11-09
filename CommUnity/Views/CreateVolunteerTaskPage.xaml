@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Views.CreateVolunteerTaskPage"
+             Title="Post Volunteer Task">
+    <ScrollView>
+        <VerticalStackLayout Padding="22" Spacing="12">
+            <Label Text="Post a Volunteer Opportunity" FontSize="24" FontAttributes="Bold"/>
+            <Label Text="Give volunteers a clear description of the work and when help is needed."
+                   FontSize="13" TextColor="Gray"/>
+            <Entry x:Name="TitleEntry" Placeholder="Task title"/>
+            <Editor x:Name="DescriptionEditor" HeightRequest="120" Placeholder="What needs to be done?"/>
+            <Entry x:Name="LocationEntry" Placeholder="Meeting point / approximate location"/>
+            <Label Text="Scheduled date" FontAttributes="Bold"/>
+            <DatePicker x:Name="TaskDatePicker"/>
+            <Label Text="Scheduled time" FontAttributes="Bold"/>
+            <TimePicker x:Name="TaskTimePicker"/>
+            <Button x:Name="SaveTaskButton" Text="Publish Volunteer Task" Clicked="OnPublishClicked"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White" Margin="0,12,0,0"/>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

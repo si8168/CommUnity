@@ -4,17 +4,36 @@
              xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.MapPage"
              Title="Community Map">
-    <VerticalStackLayout Padding="20" Spacing="15" VerticalOptions="Center" HorizontalOptions="Center">
-        <Label Text="Interactive Map View" 
-               FontSize="24" 
-               FontAttributes="Bold" 
-               HorizontalOptions="Center" />
-
-        <Label Text="Pinned infrastructure reports &amp; care requests will appear here." 
-               TextColor="{DynamicResource ThemeMutedTextColor}" 
-               HorizontalOptions="Center" />
-
-        <!-- Placeholder for MAUI Community Toolkit / Maps integration -->
-        <BoxView Color="{DynamicResource ThemeSurfaceColor}" HeightRequest="300" WidthRequest="300" CornerRadius="10"/>
-    </VerticalStackLayout>
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" BackgroundColor="{AppThemeBinding Light=#F8F9FC, Dark=#171717}">
+        <Grid Grid.Row="0" Padding="16,14,16,4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <VerticalStackLayout>
+                <Label Text="Community Map" FontSize="24" FontAttributes="Bold"/>
+                <Label Text="Red: reports  ·  Blue: care requests" FontSize="12" TextColor="Gray"/>
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="Locate me" Clicked="OnLocateClicked" FontSize="12"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White" />
+            <Button Grid.Column="2" Text="Refresh" Clicked="OnRefreshClicked"
+                    FontSize="12" />
+        </Grid>
+        <HorizontalStackLayout Grid.Row="1" Padding="14,0" Spacing="16" VerticalOptions="Center">
+            <HorizontalStackLayout Spacing="2">
+                <CheckBox x:Name="ShowReports" IsChecked="True" CheckedChanged="OnFiltersChanged"/>
+                <Label Text="Reports" VerticalTextAlignment="Center"/>
+            </HorizontalStackLayout>
+            <HorizontalStackLayout Spacing="2">
+                <CheckBox x:Name="ShowCareRequests" IsChecked="True" CheckedChanged="OnFiltersChanged"/>
+                <Label Text="Care requests" VerticalTextAlignment="Center"/>
+            </HorizontalStackLayout>
+        </HorizontalStackLayout>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Padding="12,0" ColumnSpacing="8">
+            <Label x:Name="MapStatusLabel" Text="Loading community pins..."
+                   TextColor="Gray" FontSize="12" VerticalTextAlignment="Center" />
+            <Button Grid.Column="1" Text="Browse reports" FontSize="12" Clicked="OnBrowseReportsClicked" />
+        </Grid>
+        <WebView Grid.Row="3" x:Name="CommunityWebView"
+                 Source="community-map.html"
+                 Navigated="OnMapNavigated"
+                 Navigating="OnMapNavigating"/>
+        <controls:BottomNavigationBar Grid.Row="4"/>
+    </Grid>
 </ContentPage>

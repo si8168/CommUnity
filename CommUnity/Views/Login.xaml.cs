@@ -5,10 +5,11 @@ public partial class LoginPage : ContentPage
     private readonly DatabaseService _databaseService;
     private bool _submitting;
 
-    public LoginPage(DatabaseService databaseService)
+    public LoginPage(DatabaseService databaseService, CommUnity.Services.SessionService session)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _session = session;
     }
 
     protected override void OnAppearing()
@@ -33,7 +34,7 @@ public partial class LoginPage : ContentPage
         }
         _submitting = true;
         AuthForm.IsEnabled = false;
-        SubmitButton.Text = "Logging in…";
+        SubmitButton.Text = "Logging in�";
         try
         {
             var user = await _databaseService.LoginAsync(email, password);

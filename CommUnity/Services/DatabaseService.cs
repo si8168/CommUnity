@@ -175,11 +175,21 @@ public class DatabaseService
             ? new List<Report>()
             : await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports") ?? new List<Report>();
 
-    public async Task<int> SaveReportAsync(Report report)
+    public async Task<bool> TryRemoveReportVoteAsync(int reportId, string email)
     {
-        using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
-        response.EnsureSuccessStatusCode();
-        return 1;
+        var voter = NormaliseEmail(email);
+        if (reportId <= 0 || voter.Length == 0) return false;
+        await Init();
+        var removed = false;
+        await _database.RunInTransactionAsync(db =>
+        {
+            if (db.Execute("DELETE FROM ReportVote WHERE ReportId = ? AND VoterEmail = ?", reportId, voter) == 1)
+            {
+                db.Execute("UPDATE Report SET Votes = MAX(0, Votes - 1) WHERE Id = ?", reportId);
+                removed = true;
+            }
+        });
+        return removed;
     }
 
     public async Task<List<Message>> GetMessagesAsync() =>
@@ -188,9 +198,10 @@ public class DatabaseService
             : await _httpClient.GetFromJsonAsync<List<Message>>("api/Messages") ?? new List<Message>();
 
     public async Task<int> SaveMessageAsync(Message message)
-    {
+    private async Task<T> InitAndReturn<T>(Func<Task<T>> action)
         using var response = await _httpClient.PostAsJsonAsync("api/Messages", message);
         response.EnsureSuccessStatusCode();
         return 1;
-    }
+        return await action();
 }
+}}}
