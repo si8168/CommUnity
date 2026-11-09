@@ -62,6 +62,9 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         var signedIn = !string.IsNullOrWhiteSpace(_session.CurrentUserEmail);
         ClaimTaskButton.IsEnabled = available && signedIn;
         SignInButton.IsVisible = available && !signedIn;
+        CompleteTaskButton.IsVisible = signedIn &&
+            string.Equals(_task.AssignedVolunteerEmail, _session.CurrentUserEmail, StringComparison.OrdinalIgnoreCase) &&
+            _task.Status == "In Progress";
 
         ClaimInfoLabel.Text = available
             ? (signedIn ? "Claiming will assign this task to your signed-in account."
@@ -98,6 +101,28 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         {
             await DisplayAlert("Claim failed", "We couldn't save the claim. Please try again.", "OK");
             await LoadTaskAsync();
+        }
+    }
+
+    private async void OnCompleteTaskClicked(object sender, EventArgs e)
+    {
+        if (_task is null || string.IsNullOrWhiteSpace(_session.CurrentUserEmail)) return;
+        CompleteTaskButton.IsEnabled = false;
+        try
+        {
+            var completed = await _databaseService.TryCompleteVolunteerTaskAsync(_task.Id, _session.CurrentUserEmail);
+            await LoadTaskAsync();
+            await DisplayAlert(completed ? "Task completed" : "Task unchanged",
+                completed ? "Thank you! Your task is now marked completed." :
+                    "Only the assigned volunteer can complete an in-progress task.", "OK");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Unable to complete task", "Could not save the change.", "OK");
+        }
+        finally
+        {
+            CompleteTaskButton.IsEnabled = true;
         }
     }
 

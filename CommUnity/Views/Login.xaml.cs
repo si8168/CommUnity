@@ -34,7 +34,7 @@ public partial class LoginPage : ContentPage
         }
         _submitting = true;
         AuthForm.IsEnabled = false;
-        SubmitButton.Text = "Logging in…";
+        SubmitButton.Text = "Logging in�";
         try
         {
             var user = await _databaseService.LoginAsync(email, password);

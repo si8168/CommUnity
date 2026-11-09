@@ -175,17 +175,21 @@ public class DatabaseService
             ? new List<Report>()
             : await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports") ?? new List<Report>();
 
-    // --- Volunteer Task Operations ---
-    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync() => await InitAndReturn(async () => await _database.Table<VolunteerTask>().ToListAsync());
-    public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task) => await InitAndReturn(async () => task.Id != 0 ? await _database.UpdateAsync(task) : await _database.InsertAsync(task));
-    public async Task<VolunteerTask?> GetVolunteerTaskAsync(int id) => await InitAndReturn(async () => await _database.Table<VolunteerTask>().Where(t => t.Id == id).FirstOrDefaultAsync());
-    public async Task<bool> TryClaimVolunteerTaskAsync(int id, string email)
+    public async Task<bool> TryRemoveReportVoteAsync(int reportId, string email)
     {
-        if (string.IsNullOrWhiteSpace(email)) return false;
+        var voter = NormaliseEmail(email);
+        if (reportId <= 0 || voter.Length == 0) return false;
         await Init();
-        // Atomic conditional update prevents double claiming even when two views race.
-        var changed = await _database.ExecuteAsync("UPDATE VolunteerTask SET Status = ?, AssignedVolunteerEmail = ? WHERE Id = ? AND Status = ? AND (AssignedVolunteerEmail IS NULL OR AssignedVolunteerEmail = '')", "In Progress", email, id, "Pending");
-        return changed == 1;
+        var removed = false;
+        await _database.RunInTransactionAsync(db =>
+        {
+            if (db.Execute("DELETE FROM ReportVote WHERE ReportId = ? AND VoterEmail = ?", reportId, voter) == 1)
+            {
+                db.Execute("UPDATE Report SET Votes = MAX(0, Votes - 1) WHERE Id = ?", reportId);
+                removed = true;
+            }
+        });
+        return removed;
     }
 
     public async Task<List<Message>> GetMessagesAsync() =>
@@ -194,9 +198,10 @@ public class DatabaseService
             : await _httpClient.GetFromJsonAsync<List<Message>>("api/Messages") ?? new List<Message>();
 
     public async Task<int> SaveMessageAsync(Message message)
-    {
+    private async Task<T> InitAndReturn<T>(Func<Task<T>> action)
         using var response = await _httpClient.PostAsJsonAsync("api/Messages", message);
         response.EnsureSuccessStatusCode();
         return 1;
-    }
+        return await action();
 }
+}}}

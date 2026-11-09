@@ -1,0 +1,58 @@
+namespace CommUnity.Views;
+
+public partial class ReportsPage : ContentPage
+{
+    private readonly DatabaseService _database;
+    private List<Report> _reports = new();
+
+    public ReportsPage(DatabaseService database)
+    {
+        InitializeComponent();
+        _database = database;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await LoadReportsAsync();
+    }
+
+    private async Task LoadReportsAsync()
+    {
+        try
+        {
+            _reports = await _database.GetReportsAsync();
+            ApplyFilter();
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Reports unavailable", "Could not load reports from local storage.", "OK");
+        }
+    }
+
+    private void ApplyFilter()
+    {
+        if (ReportsCollectionView is null || StatusFilterPicker is null) return;
+        var status = StatusFilterPicker.SelectedItem?.ToString();
+        ReportsCollectionView.ItemsSource = _reports
+            .Where(r => status is null or "All" ||
+                        string.Equals(r.Status, status, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(r => r.Votes)
+            .ThenByDescending(r => r.DateSubmitted)
+            .ToList();
+    }
+
+    private void OnFilterChanged(object sender, EventArgs e) => ApplyFilter();
+
+    private async void OnRefreshClicked(object sender, EventArgs e) => await LoadReportsAsync();
+
+    private async void OnNewReportClicked(object sender, EventArgs e) =>
+        await Shell.Current.GoToAsync(nameof(ReportIssuePage));
+
+    private async void OnDetailsClicked(object sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: int id })
+            await Shell.Current.GoToAsync(nameof(ReportDetailsPage),
+                new Dictionary<string, object> { ["ReportId"] = id });
+    }
+}
