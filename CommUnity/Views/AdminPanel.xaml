@@ -31,10 +31,10 @@
                 <Label Text="Reported content" FontSize="16" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
                 <Label Text="Reports show up here, deal with them swiftly and keep the app running!" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
                 <Label x:Name="ReportFeedback" Text="Checking the report queue…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
-                <VerticalStackLayout x:Name="ReportList" Spacing="10" BindableLayout.ItemsSource="{Binding ContentReports}">
-                    <BindableLayout.ItemTemplate>
+                <CollectionView x:Name="ReportList" HeightRequest="360" IsVisible="False" SelectionMode="None">
+                    <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:ContentReportItem">
-                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
                                 <VerticalStackLayout Spacing="6">
                                     <Grid ColumnDefinitions="*,Auto">
                                         <Label Text="{Binding SubjectLabel}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
@@ -51,8 +51,8 @@
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
@@ -66,10 +66,10 @@
                 <VerticalStackLayout x:Name="HistoryBody" Spacing="12">
                 <Label Text="Audit log of all moderation actions." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
                 <Label x:Name="HistoryFeedback" Text="Gathering the recent activity…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
-                <VerticalStackLayout x:Name="HistoryList" Spacing="10" BindableLayout.ItemsSource="{Binding ModerationHistory}">
-                    <BindableLayout.ItemTemplate>
+                <CollectionView x:Name="HistoryList" HeightRequest="360" IsVisible="False" SelectionMode="None">
+                    <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:ModerationHistoryItem">
-                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
                                 <VerticalStackLayout Spacing="4">
                                     <Label Text="{Binding Action}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
                                     <Label Text="{Binding Target}" TextColor="{DynamicResource ThemeTextColor}" />
@@ -81,8 +81,8 @@
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
                 </VerticalStackLayout>
             </VerticalStackLayout>
 
@@ -103,10 +103,10 @@
                 <SearchBar x:Name="UserSearch" Placeholder="Search by name or email" TextChanged="OnSearchChanged" BackgroundColor="{DynamicResource ThemeSurfaceColor}" />
                 <ActivityIndicator x:Name="LoadingIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
                 <Label x:Name="FeedbackLabel" IsVisible="False" TextColor="{DynamicResource ThemeTextColor}" />
-                <VerticalStackLayout x:Name="UserList" Spacing="10" BindableLayout.ItemsSource="{Binding VisibleUsers}">
-                    <BindableLayout.ItemTemplate>
+                <CollectionView x:Name="UserList" HeightRequest="440" IsVisible="False" SelectionMode="None">
+                    <CollectionView.ItemTemplate>
                         <DataTemplate x:DataType="local:AdminUser">
-                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" StrokeShape="RoundRectangle 18">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
                                 <VerticalStackLayout Spacing="12">
                                     <Grid ColumnDefinitions="42,*,Auto" ColumnSpacing="12">
                                         <Border BackgroundColor="{DynamicResource ThemeAccentColor}" StrokeShape="RoundRectangle 12" WidthRequest="42" HeightRequest="42">
@@ -131,8 +131,8 @@
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>
-                    </BindableLayout.ItemTemplate>
-                </VerticalStackLayout>
+                    </CollectionView.ItemTemplate>
+                </CollectionView>
                 <Grid x:Name="PaginationBar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="False">
                     <Button x:Name="PreviousPageButton" Text="Previous" Clicked="OnPreviousPageClicked" />
                     <Label x:Name="PageLabel" Grid.Column="1" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />

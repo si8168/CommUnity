@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.MapPage"
              Title="Community Map">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" BackgroundColor="{AppThemeBinding Light=#F8F9FC, Dark=#171717}">
+    <Grid RowDefinitions="Auto,Auto,Auto,*" BackgroundColor="{AppThemeBinding Light=#F8F9FC, Dark=#171717}">
         <Grid Grid.Row="0" Padding="16,14,16,4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <VerticalStackLayout>
                 <Label Text="Community Map" FontSize="24" FontAttributes="Bold"/>
@@ -34,6 +33,5 @@
                  Source="community-map.html"
                  Navigated="OnMapNavigated"
                  Navigating="OnMapNavigating"/>
-        <controls:NavigationBar Grid.Row="4"/>
     </Grid>
 </ContentPage>

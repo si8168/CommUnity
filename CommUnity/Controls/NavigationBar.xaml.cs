@@ -8,6 +8,7 @@ public partial class NavigationBar : ContentView
     private bool? _firstPinSelected;
     private bool? _secondPinSelected;
     private bool? _moreSelected;
+    private bool _navigating;
 
     public NavigationBar()
     {
@@ -38,8 +39,13 @@ public partial class NavigationBar : ContentView
 
         var currentRoute = Shell.Current?.CurrentState?.Location.OriginalString
             .Split('/').LastOrDefault()?.Split('?')[0];
-        var firstPinSelected = currentRoute == firstPin.Route;
-        var secondPinSelected = !firstPinSelected && currentRoute == secondPin.Route;
+        SelectRoute(currentRoute);
+    }
+
+    private void SelectRoute(string? currentRoute)
+    {
+        var firstPinSelected = currentRoute == NavigationPinService.FirstPin.Route;
+        var secondPinSelected = !firstPinSelected && currentRoute == NavigationPinService.SecondPin.Route;
         SetTileSelected(HomeTile, HomeLabel, HomeIcon, currentRoute == "MainPage", ref _homeSelected);
         SetTileSelected(FirstPinTile, FirstPinLabel, FirstPinIcon, firstPinSelected, ref _firstPinSelected);
         SetTileSelected(SecondPinTile, SecondPinLabel, SecondPinIcon, secondPinSelected, ref _secondPinSelected);
@@ -63,23 +69,44 @@ public partial class NavigationBar : ContentView
             selected ? "NavigationSelectedTextColor" : "NavigationTextColor");
     }
 
+    private async Task NavigateToAsync(string route)
+    {
+        if (_navigating) return;
+        var currentRoute = Shell.Current.CurrentState.Location.OriginalString
+            .Split('/').LastOrDefault()?.Split('?')[0];
+        if (currentRoute == route) return;
+
+        _navigating = true;
+        SelectRoute(route);
+        try { await Shell.Current.GoToAsync($"//{route}", false); }
+        finally
+        {
+            _navigating = false;
+            UpdatePinnedButtons();
+        }
+    }
+
     private async void OnHomeClicked(object sender, EventArgs e) =>
-        await Shell.Current.GoToAsync("//MainPage");
+        await NavigateToAsync("MainPage");
 
     private async void OnFirstPinClicked(object sender, EventArgs e) =>
-        await Shell.Current.GoToAsync($"//{NavigationPinService.FirstPin.Route}");
+        await NavigateToAsync(NavigationPinService.FirstPin.Route);
 
     private async void OnReportClicked(object sender, EventArgs e)
     {
-        if (UserSession.IsGuest)
+        if (UserSession.IsGuest || _navigating)
             return;
 
         if (Shell.Current.CurrentPage is not Views.ReportIssuePage)
-            await Shell.Current.GoToAsync(nameof(Views.ReportIssuePage));
+        {
+            _navigating = true;
+            try { await Shell.Current.GoToAsync(nameof(Views.ReportIssuePage), false); }
+            finally { _navigating = false; }
+        }
     }
 
     private async void OnSecondPinClicked(object sender, EventArgs e) =>
-        await Shell.Current.GoToAsync($"//{NavigationPinService.SecondPin.Route}");
+        await NavigateToAsync(NavigationPinService.SecondPin.Route);
 
     private void OnMoreClicked(object sender, EventArgs e) =>
         MoreRequested?.Invoke(this, EventArgs.Empty);

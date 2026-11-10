@@ -40,6 +40,7 @@ public partial class LoginPage : ContentPage
             if (user != null)
             {
                 UserSession.SignIn(user);
+                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
                 await Shell.Current.GoToAsync("//MainPage");
             }
             else

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace CommUnity
 {
     public partial class AppShell : Shell
@@ -7,10 +9,21 @@ namespace CommUnity
         private Controls.NavigationMenu? _navigationMenu;
         private Grid? _navigationMenuOverlay;
 
-        public AppShell(DatabaseService databaseService)
+        public AppShell(DatabaseService databaseService, IServiceProvider services)
         {
             _databaseService = databaseService;
             InitializeComponent();
+            CachePage<Views.LoginPage>(LoginContent, services);
+            CachePage<Views.MainPage>(HomeContent, services);
+            CachePage<Views.MapPage>(MapContent, services);
+            CachePage<Views.MessagesPage>(MessagesContent, services);
+            CachePage<Views.SettingsPage>(SettingsContent, services);
+            CachePage<Views.ProfilePage>(ProfileContent, services);
+            CachePage<Views.NotificationsPage>(NotificationsContent, services);
+            CachePage<Views.CareRequestsPage>(CareRequestsContent, services);
+            CachePage<Views.VolunteerTasksPage>(VolunteerTasksContent, services);
+            CachePage<Views.AboutPage>(AboutContent, services);
+            CachePage<Views.AdminPanel>(AdminPanelContent, services);
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.CareRequestsPage), typeof(Views.CareRequestsPage));
@@ -23,6 +36,22 @@ namespace CommUnity
             Helpers.ThemePreviewHelper.ThemeChanged += AddNavigationBar;
         }
 
+        private static void CachePage<TPage>(ShellContent content, IServiceProvider services)
+            where TPage : ContentPage
+        {
+            TPage? page = null;
+            var generation = -1;
+            content.ContentTemplate = new DataTemplate(() =>
+            {
+                if (page is null || generation != UserSession.Generation)
+                {
+                    page = services.GetRequiredService<TPage>();
+                    generation = UserSession.Generation;
+                }
+                return page;
+            });
+        }
+
         private async void RestoreSessionOnLaunch(object? sender, EventArgs e)
         {
             Loaded -= RestoreSessionOnLaunch;
@@ -33,6 +62,7 @@ namespace CommUnity
                     return;
 
                 UserSession.SignIn(user);
+                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
                 await GoToAsync("//MainPage");
             }
             catch (Exception)
@@ -129,7 +159,7 @@ namespace CommUnity
             if (_navigationMenuOverlay is not null)
                 _navigationMenuOverlay.IsVisible = false;
 
-            await GoToAsync($"//{route}");
+            await GoToAsync($"//{route}", false);
         }
 
         private void AttachNavigationBar(NavigationHost host)

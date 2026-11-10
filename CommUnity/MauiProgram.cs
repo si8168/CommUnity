@@ -23,6 +23,7 @@ namespace CommUnity
             builder.Services.AddSingleton<SessionService>();
 
             // Register all Pages for DI
+            builder.Services.AddTransient<MainPage>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<Signup>();
             builder.Services.AddTransient<ProfilePage>();

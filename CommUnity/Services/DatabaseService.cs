@@ -9,9 +9,11 @@ public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
     private const string SessionTokenKey = "session_token";
-    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(1);
     private readonly object _listCacheLock = new();
     private readonly Dictionary<string, (Task<object> Result, DateTimeOffset ExpiresAt)> _listCache = new();
+    private int _dataVersion;
+    public int DataVersion => Volatile.Read(ref _dataVersion);
     private readonly HttpClient _httpClient = new()
     {
         BaseAddress = new Uri(ApiBaseUrl),
@@ -99,9 +101,29 @@ public class DatabaseService
     private void ClearListCache()
     {
         lock (_listCacheLock) _listCache.Clear();
+        Interlocked.Increment(ref _dataVersion);
     }
 
-    private async Task<List<T>> GetCachedListAsync<T>(string route, bool forceRefresh = false)
+    public void PrefetchNavigationData(bool isAdmin) =>
+        _ = Task.Run(() => PrefetchNavigationDataAsync(isAdmin));
+
+    private async Task PrefetchNavigationDataAsync(bool isAdmin)
+    {
+        var requests = new List<Task>
+        {
+            GetCareRequestsAsync(), GetVolunteerTasksAsync(), GetReportsAsync(), GetMessagesAsync()
+        };
+        if (isAdmin)
+        {
+            requests.Add(GetAdminUsersAsync());
+            requests.Add(GetContentReportsAsync());
+            requests.Add(GetModerationHistoryAsync());
+        }
+        try { await Task.WhenAll(requests); }
+        catch { /* A page can retry or the user can refresh after a network failure. */ }
+    }
+
+    private async Task<List<T>> GetCachedListAsync<T>(string route, bool forceRefresh = false, TimeSpan? duration = null)
     {
         Task<object> result;
         lock (_listCacheLock)
@@ -110,7 +132,7 @@ public class DatabaseService
                 entry.ExpiresAt <= DateTimeOffset.UtcNow)
             {
                 result = FetchListAsync<T>(route);
-                _listCache[route] = (result, DateTimeOffset.UtcNow + ListCacheDuration);
+                _listCache[route] = (result, DateTimeOffset.UtcNow + (duration ?? ListCacheDuration));
             }
             else result = entry.Result;
         }
@@ -128,53 +150,59 @@ public class DatabaseService
     private async Task<object> FetchListAsync<T>(string route) =>
         await _httpClient.GetFromJsonAsync<List<T>>(route) ?? new List<T>();
 
-    public async Task<List<AdminUser>> GetAdminUsersAsync() =>
-        await _httpClient.GetFromJsonAsync<List<AdminUser>>("api/admin/users") ?? new();
+    public Task<List<AdminUser>> GetAdminUsersAsync(bool forceRefresh = false) =>
+        GetCachedListAsync<AdminUser>("api/admin/users", forceRefresh);
 
     public async Task SetAdminUserRoleAsync(int id, string role)
     {
         using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/role", new { Role = role });
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task SetAdminUserUsernameAsync(int id, string username)
     {
         using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/username", new { Username = username });
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task SetAdminUserDisabledAsync(int id, bool isDisabled)
     {
         using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/status", new { IsDisabled = isDisabled });
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task DeleteAdminUserAsync(int id)
     {
         using var response = await _httpClient.DeleteAsync($"api/admin/users/{id}");
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task<string> ResetAdminUserPasswordAsync(int id)
     {
         using var response = await _httpClient.PutAsync($"api/admin/users/{id}/password", null);
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         var result = await response.Content.ReadFromJsonAsync<AdminPasswordResetResult>();
         return result?.TemporaryPassword ?? throw new InvalidOperationException("Password reset returned no temporary password.");
     }
 
     private sealed record AdminPasswordResetResult(string TemporaryPassword);
 
-    public async Task<List<ContentReportItem>> GetContentReportsAsync() =>
-        await _httpClient.GetFromJsonAsync<List<ContentReportItem>>("api/admin/content-reports") ?? new();
+    public Task<List<ContentReportItem>> GetContentReportsAsync(bool forceRefresh = false) =>
+        GetCachedListAsync<ContentReportItem>("api/admin/content-reports", forceRefresh);
 
-    public async Task<List<ModerationHistoryItem>> GetModerationHistoryAsync() =>
-        await _httpClient.GetFromJsonAsync<List<ModerationHistoryItem>>("api/admin/history") ?? new();
+    public Task<List<ModerationHistoryItem>> GetModerationHistoryAsync(bool forceRefresh = false) =>
+        GetCachedListAsync<ModerationHistoryItem>("api/admin/history", forceRefresh);
 
     public async Task ReviewContentReportAsync(int id, string status, string note)
     {
         using var response = await _httpClient.PutAsJsonAsync($"api/admin/content-reports/{id}/review", new { Status = status, Note = note });
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     // The report button can call this when content screens are ready to expose it.
@@ -182,6 +210,7 @@ public class DatabaseService
     {
         using var response = await _httpClient.PostAsJsonAsync("api/content-reports", new { SubjectType = subjectType, SubjectId = subjectId, Reason = reason, Details = details });
         response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task<List<CareRequest>> GetCareRequestsAsync(bool forceRefresh = false) =>
@@ -279,7 +308,7 @@ public class DatabaseService
     public async Task<List<Message>> GetMessagesAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Message>()
-            : await GetCachedListAsync<Message>("api/Messages", forceRefresh);
+            : await GetCachedListAsync<Message>("api/Messages", forceRefresh, TimeSpan.FromSeconds(10));
 
     public async Task<int> SaveMessageAsync(Message message)
     {
