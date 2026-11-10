@@ -5,11 +5,10 @@ public partial class LoginPage : ContentPage
     private readonly DatabaseService _databaseService;
     private bool _submitting;
 
-    public LoginPage(DatabaseService databaseService, CommUnity.Services.SessionService session)
+    public LoginPage(DatabaseService databaseService)
     {
         InitializeComponent();
         _databaseService = databaseService;
-        _session = session;
     }
 
     protected override void OnAppearing()

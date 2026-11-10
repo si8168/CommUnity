@@ -146,6 +146,32 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("Messages");
                 });
 
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<long>("ChangedAtUtcTicks").HasColumnType("bigint");
+                    b.Property<string>("ChangedByEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
+                    b.Property<string>("NewStatus").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<string>("PreviousStatus").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
+                    b.Property<int>("ReportId").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("ReportId");
+                    b.ToTable("ReportStatusChanges");
+                });
+
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportVote", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<long>("DateVotedUtcTicks").HasColumnType("bigint");
+                    b.Property<int>("ReportId").HasColumnType("int");
+                    b.Property<string>("VoterEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
+                    b.HasKey("Id");
+                    b.HasIndex("ReportId", "VoterEmail").IsUnique();
+                    b.ToTable("ReportVotes");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.Report", b =>
                 {
                     b.Property<int>("Id")
@@ -268,6 +294,18 @@ namespace CommUnity.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.Report", null)
+                        .WithMany().HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                });
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportVote", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.Report", null)
+                        .WithMany().HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
 #pragma warning restore 612, 618
         }

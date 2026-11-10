@@ -107,7 +107,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
         }
         catch (Exception)
         {
-            await DisplayAlert("Voting failed", "Unable to save your vote locally.", "OK");
+            await DisplayAlert("Voting failed", "Unable to save your vote. Please try again.", "OK");
         }
         finally
         {

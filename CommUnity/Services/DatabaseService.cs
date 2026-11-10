@@ -175,21 +175,61 @@ public class DatabaseService
             ? new List<Report>()
             : await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports") ?? new List<Report>();
 
-    public async Task<bool> TryRemoveReportVoteAsync(int reportId, string email)
+    public Task<Report?> GetReportAsync(int id) =>
+        _httpClient.GetFromJsonAsync<Report>($"api/Reports/{id}");
+
+    public async Task<int> SaveReportAsync(Report report)
     {
-        var voter = NormaliseEmail(email);
-        if (reportId <= 0 || voter.Length == 0) return false;
-        await Init();
-        var removed = false;
-        await _database.RunInTransactionAsync(db =>
-        {
-            if (db.Execute("DELETE FROM ReportVote WHERE ReportId = ? AND VoterEmail = ?", reportId, voter) == 1)
-            {
-                db.Execute("UPDATE Report SET Votes = MAX(0, Votes - 1) WHERE Id = ?", reportId);
-                removed = true;
-            }
-        });
-        return removed;
+        using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
+        response.EnsureSuccessStatusCode();
+        return 1;
+    }
+
+    public async Task<bool> HasVotedForReportAsync(int reportId, string email) =>
+        await _httpClient.GetFromJsonAsync<bool>($"api/Reports/{reportId}/vote");
+
+    public Task<bool> TryAddReportVoteAsync(int reportId, string email) =>
+        ChangeReportVoteAsync(reportId, HttpMethod.Post);
+
+    public Task<bool> TryRemoveReportVoteAsync(int reportId, string email) =>
+        ChangeReportVoteAsync(reportId, HttpMethod.Delete);
+
+    private async Task<bool> ChangeReportVoteAsync(int reportId, HttpMethod method)
+    {
+        using var response = await _httpClient.SendAsync(new HttpRequestMessage(method, $"api/Reports/{reportId}/vote"));
+        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public Task<bool> IsAdminAsync(string email) => Task.FromResult(UserSession.IsAdmin);
+
+    public async Task<List<ReportStatusChange>> GetReportStatusHistoryAsync(int reportId) =>
+        await _httpClient.GetFromJsonAsync<List<ReportStatusChange>>($"api/Reports/{reportId}/history") ?? new();
+
+    public async Task<bool> TryUpdateReportStatusAsync(int reportId, string status, string email)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/Reports/{reportId}/status", new { Status = status });
+        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
+    }
+
+    public Task<VolunteerTask?> GetVolunteerTaskAsync(int id) =>
+        _httpClient.GetFromJsonAsync<VolunteerTask>($"api/VolunteerTasks/{id}");
+
+    public async Task<bool> TryClaimVolunteerTaskAsync(int id, string email) =>
+        await ChangeVolunteerTaskAsync(id, "claim");
+
+    public async Task<bool> TryCompleteVolunteerTaskAsync(int id, string email) =>
+        await ChangeVolunteerTaskAsync(id, "complete");
+
+    private async Task<bool> ChangeVolunteerTaskAsync(int id, string action)
+    {
+        using var response = await _httpClient.PostAsync($"api/VolunteerTasks/{id}/{action}", null);
+        if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound) return false;
+        response.EnsureSuccessStatusCode();
+        return true;
     }
 
     public async Task<List<Message>> GetMessagesAsync() =>
@@ -198,10 +238,9 @@ public class DatabaseService
             : await _httpClient.GetFromJsonAsync<List<Message>>("api/Messages") ?? new List<Message>();
 
     public async Task<int> SaveMessageAsync(Message message)
-    private async Task<T> InitAndReturn<T>(Func<Task<T>> action)
+    {
         using var response = await _httpClient.PostAsJsonAsync("api/Messages", message);
         response.EnsureSuccessStatusCode();
         return 1;
-        return await action();
+    }
 }
-}}}

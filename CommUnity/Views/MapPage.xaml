@@ -34,6 +34,6 @@
                  Source="community-map.html"
                  Navigated="OnMapNavigated"
                  Navigating="OnMapNavigating"/>
-        <controls:BottomNavigationBar Grid.Row="4"/>
+        <controls:NavigationBar Grid.Row="4"/>
     </Grid>
 </ContentPage>

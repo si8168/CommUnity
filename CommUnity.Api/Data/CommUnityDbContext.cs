@@ -12,6 +12,8 @@ namespace CommUnity.Api.Data
         public DbSet<CareRequest> CareRequests { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<Report> Reports { get; set; }
+        public DbSet<ReportVote> ReportVotes { get; set; }
+        public DbSet<ReportStatusChange> ReportStatusChanges { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<UserSessionRecord> Sessions { get; set; }
         public DbSet<ReportedContent> ReportedContent { get; set; }
@@ -20,6 +22,20 @@ namespace CommUnity.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<ReportVote>(entity =>
+            {
+                entity.HasIndex(vote => new { vote.ReportId, vote.VoterEmail }).IsUnique();
+                entity.Property(vote => vote.VoterEmail).HasMaxLength(256);
+                entity.HasOne<Report>().WithMany().HasForeignKey(vote => vote.ReportId).OnDelete(DeleteBehavior.Cascade);
+            });
+            modelBuilder.Entity<ReportStatusChange>(entity =>
+            {
+                entity.HasIndex(change => change.ReportId);
+                entity.Property(change => change.PreviousStatus).HasMaxLength(30);
+                entity.Property(change => change.NewStatus).HasMaxLength(30);
+                entity.Property(change => change.ChangedByEmail).HasMaxLength(256);
+                entity.HasOne<Report>().WithMany().HasForeignKey(change => change.ReportId).OnDelete(DeleteBehavior.Cascade);
+            });
             modelBuilder.Entity<UserSessionRecord>(entity =>
             {
                 entity.HasKey(session => session.TokenHash);
