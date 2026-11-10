@@ -33,6 +33,7 @@
     <ShellContent Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
     <ShellContent Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
     <ShellContent Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
+    <ShellContent Title="Report Issue" ContentTemplate="{DataTemplate local:ReportIssuePage}" Route="ReportIssuePage" />
     <ShellContent Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
 
 </Shell>

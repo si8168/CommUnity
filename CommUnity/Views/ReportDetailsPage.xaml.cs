@@ -1,3 +1,5 @@
+using CommUnity.Services;
+
 namespace CommUnity.Views;
 
 public partial class ReportDetailsPage : ContentPage

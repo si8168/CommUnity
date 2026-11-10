@@ -1,4 +1,7 @@
-﻿using CommUnity.Views;
+﻿using CommUnity.Services;
+using CommUnity.ViewModels;
+using CommUnity.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CommUnity
@@ -16,10 +19,15 @@ namespace CommUnity
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
-            // Register Local Database Service for Dependency Injection
+            // 1. Register Core Services & HttpClient
+            builder.Services.AddHttpClient();
             builder.Services.AddSingleton<DatabaseService>();
+            builder.Services.AddSingleton<ReportService>();
 
-            // Register all Pages for DI
+            // 2. Register ViewModels
+            builder.Services.AddTransient<ReportIssueViewModel>();
+
+            // 3. Register Views & Pages
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<Signup>();
             builder.Services.AddTransient<ProfilePage>();
@@ -36,6 +44,9 @@ namespace CommUnity
             builder.Services.AddTransient<ReportDetailsPage>();
             builder.Services.AddTransient<NotificationsPage>();
             builder.Services.AddTransient<AboutPage>();
+            builder.Services.AddSingleton<ReportService>();
+            builder.Services.AddTransient<ReportIssueViewModel>();
+            builder.Services.AddTransient<ReportIssuePage>();
 
 #if DEBUG
             builder.Logging.AddDebug();

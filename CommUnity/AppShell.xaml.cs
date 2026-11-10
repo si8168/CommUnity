@@ -11,11 +11,12 @@ namespace CommUnity
         {
             _databaseService = databaseService;
             InitializeComponent();
+
+            // Register detail/modal routes not declared as top-level ShellContent
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
-            Routing.RegisterRoute(nameof(Views.CareRequestsPage), typeof(Views.CareRequestsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
-            Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
+
             Loaded += (_, _) => AddNavigationBar();
             Loaded += RestoreSessionOnLaunch;
             Navigating += OnNavigating;
@@ -132,7 +133,28 @@ namespace CommUnity
             if (_navigationMenuOverlay is not null)
                 _navigationMenuOverlay.IsVisible = false;
 
-            await GoToAsync($"//{route}");
+            try
+            {
+                if (route.StartsWith("//"))
+                {
+                    await GoToAsync(route);
+                }
+                else
+                {
+                    try
+                    {
+                        await GoToAsync($"//{route}");
+                    }
+                    catch
+                    {
+                        await GoToAsync(route);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Navigation Error]: {ex.Message}");
+            }
         }
 
         private void AttachNavigationBar(NavigationHost host)
@@ -160,6 +182,7 @@ namespace CommUnity
             if (_navigationBar?.Parent is Grid previousHost)
                 previousHost.Children.Remove(_navigationBar);
         }
+
         private sealed class NavigationHost : Grid
         {
             private readonly RowDefinition _headerRow = new(new GridLength(0));

@@ -1,37 +1,22 @@
-using CommUnity.Shared.Models;
+using CommUnity.ViewModels;
 
 namespace CommUnity.Views;
 
 public partial class ReportIssuePage : ContentPage
 {
-    private readonly DatabaseService _databaseService;
-
-    public ReportIssuePage(DatabaseService databaseService)
+    public ReportIssuePage(ReportIssueViewModel viewModel)
     {
         InitializeComponent();
-        _databaseService = databaseService;
+        BindingContext = viewModel;
     }
 
-    private async void OnTakePhotoClicked(object sender, EventArgs e)
+    protected override async void OnAppearing()
     {
-        // Placeholder for Task 2.4 Camera Integration
-        await DisplayAlert("Camera", "Camera integration ready for Sprint 2!", "OK");
-    }
+        base.OnAppearing();
 
-    private async void OnSubmitReportClicked(object sender, EventArgs e)
-    {
-        var report = new Report
+        if (BindingContext is ReportIssueViewModel vm)
         {
-            Title = TitleEntry.Text,
-            Description = DescriptionEditor.Text,
-            Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
-            Latitude = -36.8485, // Default Auckland placeholder until GPS spike
-            Longitude = 174.7633,
-            DateSubmitted = DateTime.UtcNow
-        };
-
-        await _databaseService.SaveReportAsync(report);
-        await DisplayAlert("Success", "Issue reported successfully to local database!", "OK");
-        await Shell.Current.GoToAsync("..");
+            await vm.LoadReportsAsync();
+        }
     }
 }
