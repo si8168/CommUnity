@@ -184,7 +184,7 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<DateTime>("DateSubmitted")
+                    b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
@@ -192,14 +192,11 @@ namespace CommUnity.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("ImageUrl")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<double>("Latitude")
-                        .HasColumnType("float");
-
-                    b.Property<double>("Longitude")
-                        .HasColumnType("float");
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -209,7 +206,7 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Votes")
+                    b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -287,6 +284,7 @@ namespace CommUnity.Api.Migrations
 
                     b.ToTable("VolunteerTasks");
                 });
+
             modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>
                 {
                     b.HasOne("CommUnity.Shared.Models.User", null)

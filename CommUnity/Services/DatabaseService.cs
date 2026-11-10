@@ -59,7 +59,8 @@ public class DatabaseService
         {
             return null;
         }
-        catch (TaskCanceledException)
+ 
+         catch (TaskCanceledException)
         {
             return null;
         }

@@ -10,7 +10,6 @@ namespace CommUnity.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize]
 public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
@@ -21,21 +20,43 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
         return await _context.Reports.AsNoTracking().ToListAsync();
     }
 
+    [HttpGet("{id}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<Report>> GetReport(int id)
+    {
+        var report = await _context.Reports.FindAsync(id);
+        if (report == null)
+        {
+            return NotFound();
+        }
+        return report;
+    }
+
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Report>> PostReport(Report report)
     {
-        report.Id = 0;
-        report.Votes = 0;
-        report.DateSubmitted = DateTime.UtcNow;
-        _context.Reports.Add(report);
-        await _context.SaveChangesAsync();
+        try
+        {
+            report.Id = 0;
+            report.Votes = 0;
+            report.DateCreated = DateTime.UtcNow;
 
-        return CreatedAtAction(nameof(GetReports), new { id = report.Id }, report);
+            _context.Reports.Add(report);
+            await _context.SaveChangesAsync();
+
+            return CreatedAtAction(nameof(GetReport), new { id = report.Id }, report);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Database error: {ex.Message}");
+        }
     }
 
     [HttpGet("{id:int}")]

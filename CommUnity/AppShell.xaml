@@ -32,13 +32,14 @@
     <ShellContent 
         x:Name="SettingsContent"
         Title="Settings" 
-        ContentTemplate="{DataTemplate local:SettingsPage}" 
-        Route="Settings" />
-    <ShellContent x:Name="ProfileContent" Title="Profile" ContentTemplate="{DataTemplate local:ProfilePage}" Route="Profile" />
-    <ShellContent x:Name="NotificationsContent" Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
-    <ShellContent x:Name="CareRequestsContent" Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
-    <ShellContent x:Name="VolunteerTasksContent" Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
-    <ShellContent x:Name="AboutContent" Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
-    <ShellContent x:Name="AdminPanelContent" Title="Admin Panel" ContentTemplate="{DataTemplate local:AdminPanel}" Route="AdminPanel" />
+        ContentTemplate="{DataTemplate local:SettingsPage}" Route="Settings" />
+    
+    <ShellContent Title="Admin Panel" ContentTemplate="{DataTemplate local:AdminPanel}" Route="AdminPanel" />
+    <ShellContent Title="Profile" ContentTemplate="{DataTemplate local:ProfilePage}" Route="Profile" />
+    <ShellContent Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
+    <ShellContent Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
+    <ShellContent Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
+    <ShellContent Title="Report Issue" ContentTemplate="{DataTemplate local:ReportIssuePage}" Route="ReportIssuePage" />
+    <ShellContent Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
 
 </Shell>
