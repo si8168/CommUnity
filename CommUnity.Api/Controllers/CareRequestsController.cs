@@ -22,7 +22,7 @@ public class CareRequestsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CareRequest>>> GetCareRequests()
     {
-        return await _context.CareRequests.ToListAsync();
+        return await _context.CareRequests.AsNoTracking().ToListAsync();
     }
 
     [HttpPost]

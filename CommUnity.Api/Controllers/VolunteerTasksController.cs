@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace CommUnity.Api.Controllers;
 
@@ -21,7 +22,7 @@ public class VolunteerTasksController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VolunteerTask>>> GetVolunteerTasks()
     {
-        return await _context.VolunteerTasks.ToListAsync();
+        return await _context.VolunteerTasks.AsNoTracking().ToListAsync();
     }
 
     [HttpPost]
@@ -32,5 +33,36 @@ public class VolunteerTasksController : ControllerBase
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetVolunteerTasks), new { id = volunteerTask.Id }, volunteerTask);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<VolunteerTask>> GetVolunteerTask(int id)
+    {
+        var task = await _context.VolunteerTasks.FindAsync(id);
+        return task is null ? NotFound() : task;
+    }
+
+    [HttpPost("{id:int}/claim")]
+    public async Task<IActionResult> Claim(int id)
+    {
+        var email = User.FindFirstValue(ClaimTypes.Email)!;
+        var changed = await _context.VolunteerTasks
+            .Where(task => task.Id == id && task.Status == "Pending" && task.AssignedVolunteerEmail == "")
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(task => task.AssignedVolunteerEmail, email)
+                .SetProperty(task => task.Status, "In Progress"));
+        return changed == 1 ? NoContent() :
+            await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
+    }
+
+    [HttpPost("{id:int}/complete")]
+    public async Task<IActionResult> Complete(int id)
+    {
+        var email = User.FindFirstValue(ClaimTypes.Email)!;
+        var changed = await _context.VolunteerTasks
+            .Where(task => task.Id == id && task.Status == "In Progress" && task.AssignedVolunteerEmail == email)
+            .ExecuteUpdateAsync(update => update.SetProperty(task => task.Status, "Completed"));
+        return changed == 1 ? NoContent() :
+            await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
     }
 }

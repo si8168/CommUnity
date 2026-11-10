@@ -33,13 +33,14 @@ public partial class LoginPage : ContentPage
         }
         _submitting = true;
         AuthForm.IsEnabled = false;
-        SubmitButton.Text = "Logging in…";
+        SubmitButton.Text = "Logging in�";
         try
         {
             var user = await _databaseService.LoginAsync(email, password);
             if (user != null)
             {
                 UserSession.SignIn(user);
+                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
                 await Shell.Current.GoToAsync("//MainPage");
             }
             else

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+
 namespace CommUnity
 {
     public partial class AppShell : Shell
@@ -7,12 +9,21 @@ namespace CommUnity
         private Controls.NavigationMenu? _navigationMenu;
         private Grid? _navigationMenuOverlay;
 
-        public AppShell(DatabaseService databaseService)
+        public AppShell(DatabaseService databaseService, IServiceProvider services)
         {
             _databaseService = databaseService;
             InitializeComponent();
-
-            // Register detail/modal routes not declared as top-level ShellContent
+            CachePage<Views.LoginPage>(LoginContent, services);
+            CachePage<Views.MainPage>(HomeContent, services);
+            CachePage<Views.MapPage>(MapContent, services);
+            CachePage<Views.MessagesPage>(MessagesContent, services);
+            CachePage<Views.SettingsPage>(SettingsContent, services);
+            CachePage<Views.ProfilePage>(ProfileContent, services);
+            CachePage<Views.NotificationsPage>(NotificationsContent, services);
+            CachePage<Views.CareRequestsPage>(CareRequestsContent, services);
+            CachePage<Views.VolunteerTasksPage>(VolunteerTasksContent, services);
+            CachePage<Views.AboutPage>(AboutContent, services);
+            CachePage<Views.AdminPanel>(AdminPanelContent, services);
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
@@ -22,6 +33,22 @@ namespace CommUnity
             Navigating += OnNavigating;
             Navigated += (_, _) => AddNavigationBar();
             Helpers.ThemePreviewHelper.ThemeChanged += AddNavigationBar;
+        }
+
+        private static void CachePage<TPage>(ShellContent content, IServiceProvider services)
+            where TPage : ContentPage
+        {
+            TPage? page = null;
+            var generation = -1;
+            content.ContentTemplate = new DataTemplate(() =>
+            {
+                if (page is null || generation != UserSession.Generation)
+                {
+                    page = services.GetRequiredService<TPage>();
+                    generation = UserSession.Generation;
+                }
+                return page;
+            });
         }
 
         private async void RestoreSessionOnLaunch(object? sender, EventArgs e)
@@ -34,6 +61,7 @@ namespace CommUnity
                     return;
 
                 UserSession.SignIn(user);
+                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
                 await GoToAsync("//MainPage");
             }
             catch (Exception)
@@ -44,9 +72,6 @@ namespace CommUnity
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
         {
-            if (!UserSession.IsGuest)
-                return;
-
             var targetRoutes = e.Target.Location.OriginalString
                 .Split(['/', '?'], StringSplitOptions.RemoveEmptyEntries);
             if (targetRoutes.Any(route => !NavigationPinService.IsAvailableToCurrentUser(route)))
@@ -186,6 +211,7 @@ namespace CommUnity
         private sealed class NavigationHost : Grid
         {
             private readonly RowDefinition _headerRow = new(new GridLength(0));
+            private bool _galaxyImagesAdded;
             private readonly Controls.ProfileTitleView _galaxyHeader = new()
             {
                 IsVisible = false,
@@ -200,9 +226,6 @@ namespace CommUnity
                     new RowDefinition(GridLength.Star),
                     new RowDefinition(GridLength.Auto)
                 };
-
-                AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
-                AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
 
                 var galaxyScrim = new BoxView { InputTransparent = true };
                 galaxyScrim.SetDynamicResource(BoxView.IsVisibleProperty, "ThemeGalaxyVisible");
@@ -220,6 +243,12 @@ namespace CommUnity
 
             public void SetGalaxy(bool isGalaxy, Controls.ITopBarActionPage? actionPage)
             {
+                if (isGalaxy && !_galaxyImagesAdded)
+                {
+                    AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
+                    AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
+                    _galaxyImagesAdded = true;
+                }
                 _headerRow.Height = new GridLength(isGalaxy ? 56 : 0);
                 _galaxyHeader.IsVisible = isGalaxy;
                 if (isGalaxy)
@@ -236,7 +265,7 @@ namespace CommUnity
                 };
                 image.SetDynamicResource(Image.IsVisibleProperty, visibilityResource);
                 Grid.SetRowSpan(image, 3);
-                Children.Add(image);
+                Children.Insert(0, image);
             }
         }
     }

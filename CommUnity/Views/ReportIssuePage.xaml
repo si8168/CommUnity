@@ -70,3 +70,31 @@
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
+             Title="Report Issue">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Report Community Issue" FontSize="22" FontAttributes="Bold"/>
+            <Entry x:Name="TitleEntry" Placeholder="Issue Title (e.g., Pothole on Main St)" />
+            <Editor x:Name="DescriptionEditor" Placeholder="Detailed description..." HeightRequest="110"/>
+            <Picker x:Name="CategoryPicker" Title="Select Category">
+                <Picker.Items>
+                    <x:String>Pothole</x:String>
+                    <x:String>Graffiti</x:String>
+                    <x:String>Streetlight Fault</x:String>
+                    <x:String>Illegal Dumping</x:String>
+                </Picker.Items>
+            </Picker>
+            <Label Text="Location (optional)" FontAttributes="Bold"/>
+            <Label Text="Location is only requested if you tap the button. Without coordinates, the report will not appear as a map pin."
+                   TextColor="Gray" FontSize="12"/>
+            <Button Text="Use my current location" Clicked="OnUseLocationClicked"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Entry Grid.Column="0" x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"/>
+                <Entry Grid.Column="1" x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"/>
+            </Grid>
+            <Button Text="Submit Report" Clicked="OnSubmitReportClicked"
+                    BackgroundColor="Green" TextColor="White" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

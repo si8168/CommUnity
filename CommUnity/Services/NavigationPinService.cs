@@ -16,6 +16,7 @@ public static class NavigationPinService
         new("Care Requests", "CareRequests", "Care"),
         new("Volunteer Tasks", "VolunteerTasks", "Tasks"),
         new("About", "About", "About"),
+        new("Admin Panel", "AdminPanel", "Admin"),
         new("Settings", "Settings", "Settings")
     ];
 
@@ -30,7 +31,8 @@ public static class NavigationPinService
         Destinations.Where(destination => IsAvailableToCurrentUser(destination.Route));
 
     public static bool IsAvailableToCurrentUser(string route) =>
-        !UserSession.IsGuest || !GuestHiddenRoutes.Contains(route);
+        (route != "AdminPanel" || UserSession.IsAdmin) &&
+        (!UserSession.IsGuest || !GuestHiddenRoutes.Contains(route));
 
     public static event EventHandler? PinsChanged;
 

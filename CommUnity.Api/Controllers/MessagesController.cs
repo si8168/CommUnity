@@ -24,6 +24,7 @@ public class MessagesController : ControllerBase
     {
         var email = User.FindFirstValue(ClaimTypes.Email)!;
         return await _context.Messages
+            .AsNoTracking()
             .Where(message => message.SenderEmail == email || message.ReceiverEmail == email)
             .ToListAsync();
     }

@@ -9,26 +9,32 @@
     Shell.TabBarIsVisible="False">
 
     <ShellContent
+        x:Name="LoginContent"
         Title="Login"
         ContentTemplate="{DataTemplate local:LoginPage}"
         Route="LoginPage" />
 
     <ShellContent
+        x:Name="HomeContent"
         Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
     <ShellContent 
+        x:Name="MapContent"
         Title="Map" 
         ContentTemplate="{DataTemplate local:MapPage}" 
         Route="Map" />
     <ShellContent 
+        x:Name="MessagesContent"
         Title="Messages" 
         ContentTemplate="{DataTemplate local:MessagesPage}" 
         Route="Messages" />
     <ShellContent 
+        x:Name="SettingsContent"
         Title="Settings" 
-        ContentTemplate="{DataTemplate local:SettingsPage}" 
-        Route="Settings" />
+        ContentTemplate="{DataTemplate local:SettingsPage}" Route="Settings" />
+    
+    <ShellContent Title="Admin Panel" ContentTemplate="{DataTemplate local:AdminPanel}" Route="AdminPanel" />
     <ShellContent Title="Profile" ContentTemplate="{DataTemplate local:ProfilePage}" Route="Profile" />
     <ShellContent Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
     <ShellContent Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />

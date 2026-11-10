@@ -5,40 +5,30 @@
              x:Class="CommUnity.Views.ReportDetailsPage"
              x:DataType="models:Report"
              Title="Report Details">
-
-    <ScrollView Padding="16">
-        <VerticalStackLayout Spacing="16">
-
-            <Label Text="{Binding Title}" FontSize="22" FontAttributes="Bold" />
-
-            <HorizontalStackLayout Spacing="8">
-                <Label Text="Category:" FontAttributes="Bold" FontSize="14" />
-                <Label Text="{Binding Category}" TextColor="{StaticResource Primary}" FontSize="14" />
-            </HorizontalStackLayout>
-
-            <HorizontalStackLayout Spacing="8">
-                <Label Text="Location:" FontAttributes="Bold" FontSize="14" />
-                <Label Text="{Binding Location}" FontSize="14" />
-            </HorizontalStackLayout>
-
-            <HorizontalStackLayout Spacing="8">
-                <Label Text="Status:" FontAttributes="Bold" FontSize="14" />
-                <Label Text="{Binding Status}" FontSize="14" TextColor="DarkOrange" />
-            </HorizontalStackLayout>
-
-            <HorizontalStackLayout Spacing="8">
-                <Label Text="Submitted:" FontAttributes="Bold" FontSize="14" />
-                <!-- Updated DateSubmitted to DateCreated -->
-                <Label Text="{Binding DateCreated, StringFormat='{0:f}'}" FontSize="14" TextColor="Gray" />
-            </HorizontalStackLayout>
-
-            <Border Padding="12" Margin="0,10,0,0" StrokeShape="RoundRectangle 8">
-                <VerticalStackLayout Spacing="6">
-                    <Label Text="Description" FontAttributes="Bold" FontSize="16" />
-                    <Label Text="{Binding Description}" FontSize="14" LineBreakMode="WordWrap" />
-                </VerticalStackLayout>
-            </Border>
-
+    <ScrollView>
+        <VerticalStackLayout Padding="22" Spacing="12">
+            <Label x:Name="ReportTitleLabel" Text="Loading report..." FontSize="24" FontAttributes="Bold"/>
+            <Label x:Name="ReportCategoryLabel" FontSize="13" TextColor="Gray"/>
+            <Label x:Name="ReportDescriptionLabel" FontSize="16"/>
+            <Label x:Name="ReportSubmittedLabel" FontSize="13" TextColor="Gray"/>
+            <Label x:Name="ReportStatusLabel" Text="Status" FontAttributes="Bold" FontSize="16"/>
+            <Label x:Name="ReportVotesLabel" FontSize="16"/>
+            <Button x:Name="VoteButton" Text="Support this report"
+                    Clicked="OnVoteClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Label Text="Status history" FontSize="18" FontAttributes="Bold" Margin="0,12,0,0"/>
+            <Label x:Name="HistoryLabel" FontSize="14" TextColor="Gray"/>
+            <VerticalStackLayout x:Name="AdminControls" IsVisible="False" Spacing="10" Margin="0,14,0,0">
+                <Label Text="Administrator: change report status" FontAttributes="Bold"/>
+                <Picker x:Name="StatusPicker" Title="Select status">
+                    <Picker.Items>
+                        <x:String>Active</x:String>
+                        <x:String>In Progress</x:String>
+                        <x:String>Resolved</x:String>
+                    </Picker.Items>
+                </Picker>
+                <Button Text="Save Status" Clicked="OnUpdateStatusClicked"
+                        BackgroundColor="Green" TextColor="White"/>
+            </VerticalStackLayout>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

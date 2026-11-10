@@ -50,7 +50,7 @@ public sealed class AuthController(CommUnityDbContext database, SessionStore ses
 
         var email = request.Email.Trim();
         var user = await database.Users.FirstOrDefaultAsync(item => item.Email == email);
-        if (user is null || !PasswordHashing.Verify(request.Password, user.PasswordHash, out var needsUpgrade))
+        if (user is null || user.IsDisabled || !PasswordHashing.Verify(request.Password, user.PasswordHash, out var needsUpgrade))
             return Unauthorized();
 
         if (needsUpgrade)
