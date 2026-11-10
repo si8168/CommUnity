@@ -10,7 +10,9 @@ public partial class MapPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
     private readonly LocationService _locationService;
-    private bool _mapReady;
+    private bool _mapDocumentLoaded;
+    private bool _mapNavigationFailed;
+    private bool _refreshingPins;
     private List<MapPinData> _pins = new();
 
     public MapPage(DatabaseService databaseService, LocationService locationService)
@@ -23,11 +25,52 @@ public partial class MapPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        ThemePreviewHelper.ThemeChanged += OnThemeChanged;
+        await ApplyMapThemeAsync();
         await RefreshPinsAsync();
+    }
+
+    protected override void OnDisappearing()
+    {
+        ThemePreviewHelper.ThemeChanged -= OnThemeChanged;
+        base.OnDisappearing();
+    }
+
+    private async void OnThemeChanged() => await ApplyMapThemeAsync();
+
+    private Task ApplyMapThemeAsync()
+    {
+        var resources = Application.Current!.Resources;
+        string ColorHex(string key)
+        {
+            var color = (Color)resources[key];
+            return $"#{(byte)Math.Round(color.Red * 255):X2}{(byte)Math.Round(color.Green * 255):X2}{(byte)Math.Round(color.Blue * 255):X2}";
+        }
+
+        var palette = JsonSerializer.Serialize(new
+        {
+            dark = ThemePreviewHelper.IsDarkMode,
+            background = ColorHex("ThemeBackgroundColor"),
+            surface = ColorHex("ThemeSurfaceColor"),
+            text = ColorHex("ThemeTextColor"),
+            muted = ColorHex("ThemeMutedTextColor"),
+            border = ColorHex("ThemeBorderColor"),
+            accent = ColorHex("ThemeAccentColor"),
+            link = ColorHex("ThemeLinkColor"),
+            report = ColorHex("MapReportColor"),
+            care = ColorHex("MapCareRequestColor"),
+            location = ColorHex("MapLocationColor")
+        });
+        return EvaluateMapScriptAsync($"setCommunityTheme({palette})");
     }
 
     private async Task RefreshPinsAsync(bool forceRefresh = false)
     {
+        if (_refreshingPins)
+            return;
+
+        _refreshingPins = true;
+        RefreshMapButton.IsEnabled = false;
         try
         {
             var reportsTask = _databaseService.GetReportsAsync(forceRefresh);
@@ -37,9 +80,10 @@ public partial class MapPage : ContentPage
             var requests = await requestsTask;
 
             _pins = reports
-                .Where(r => GeoCoordinateHelper.IsMappable(r.Latitude, r.Longitude))
+                .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
+                            GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
                 .Select(r => new MapPinData(r.Id, "Report", r.Title, r.Description, r.Category,
-                    r.Status, r.Latitude, r.Longitude))
+                    r.Status, r.Latitude!.Value, r.Longitude!.Value))
                 .Concat(requests
                     .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
                                 GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
@@ -48,8 +92,9 @@ public partial class MapPage : ContentPage
                 .ToList();
 
             var missing = reports.Count + requests.Count - _pins.Count;
-            MapStatusLabel.Text = $"{_pins.Count} mapped item(s)" +
-                (missing > 0 ? $" · {missing} item(s) have no valid coordinates" : "");
+            MapStatusLabel.Text = _pins.Count == 1 ? "1 item on the map" : $"{_pins.Count} items on the map";
+            if (missing > 0)
+                MapStatusLabel.Text += $" · {missing} without a map pin";
             await DrawPinsAsync();
         }
         catch (Exception ex)
@@ -57,14 +102,15 @@ public partial class MapPage : ContentPage
             MapStatusLabel.Text = "Unable to load map pins.";
             await DisplayAlert("Map error", ex.Message, "OK");
         }
+        finally
+        {
+            _refreshingPins = false;
+            RefreshMapButton.IsEnabled = true;
+        }
     }
 
-    private async Task DrawPinsAsync()
+    private Task DrawPinsAsync()
     {
-        if (!_mapReady)
-            return;
-
-        // System.Text.Json escapes user-provided strings before they enter JavaScript.
         var json = JsonSerializer.Serialize(_pins.Select(p => new
         {
             id = p.Id, kind = p.Kind, title = p.Title, description = p.Description,
@@ -74,25 +120,57 @@ public partial class MapPage : ContentPage
         var script = $"renderCommunityPins({json}, " +
             $"{(ShowReports.IsChecked ? "true" : "false")}, " +
             $"{(ShowCareRequests.IsChecked ? "true" : "false")})";
-        await CommunityWebView.EvaluateJavaScriptAsync(script);
+        return EvaluateMapScriptAsync(script);
+    }
+
+    private async Task EvaluateMapScriptAsync(string script)
+    {
+        if (!_mapDocumentLoaded)
+            return;
+
+        try
+        {
+            await CommunityWebView.EvaluateJavaScriptAsync(script);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Community map] {ex}");
+        }
     }
 
     private async void OnMapNavigated(object sender, WebNavigatedEventArgs e)
     {
-        if (e.Result != WebNavigationResult.Success)
+        _mapDocumentLoaded = e.Result == WebNavigationResult.Success;
+        _mapNavigationFailed = !_mapDocumentLoaded;
+        if (_mapNavigationFailed)
         {
             MapStatusLabel.Text = "Map could not load. Check internet connectivity.";
             return;
         }
-        _mapReady = true;
+        await ApplyMapThemeAsync();
         await DrawPinsAsync();
     }
 
     private async void OnMapNavigating(object sender, WebNavigatingEventArgs e)
     {
-        // Custom local URI bridges a map marker to the native report details page.
-        if (!Uri.TryCreate(e.Url, UriKind.Absolute, out var uri) ||
-            !uri.Scheme.Equals("community", StringComparison.OrdinalIgnoreCase))
+        if (!Uri.TryCreate(e.Url, UriKind.Absolute, out var uri))
+            return;
+
+        if (_mapDocumentLoaded && uri.Scheme is "http" or "https")
+        {
+            e.Cancel = true;
+            try
+            {
+                await Launcher.Default.OpenAsync(uri);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Map attribution link] {ex}");
+            }
+            return;
+        }
+
+        if (!uri.Scheme.Equals("community", StringComparison.OrdinalIgnoreCase))
             return;
 
         e.Cancel = true;
@@ -113,8 +191,19 @@ public partial class MapPage : ContentPage
             await DrawPinsAsync();
     }
 
-    private async void OnRefreshClicked(object sender, EventArgs e) =>
+    private async void OnRefreshClicked(object sender, EventArgs e)
+    {
+        if (_mapNavigationFailed)
+        {
+            _mapNavigationFailed = false;
+            CommunityWebView.Source = new UrlWebViewSource { Url = "community-map.html" };
+        }
+        else
+        {
+            await EvaluateMapScriptAsync("retryCommunityMap()");
+        }
         await RefreshPinsAsync(true);
+    }
 
     private async void OnLocateClicked(object sender, EventArgs e)
     {
@@ -128,13 +217,9 @@ public partial class MapPage : ContentPage
                 return;
             }
 
-            if (_mapReady)
-            {
-                var latitude = location.Latitude.ToString(CultureInfo.InvariantCulture);
-                var longitude = location.Longitude.ToString(CultureInfo.InvariantCulture);
-                await CommunityWebView.EvaluateJavaScriptAsync(
-                    $"showCommunityLocation({latitude}, {longitude})");
-            }
+            var latitude = location.Latitude.ToString(CultureInfo.InvariantCulture);
+            var longitude = location.Longitude.ToString(CultureInfo.InvariantCulture);
+            await EvaluateMapScriptAsync($"showCommunityLocation({latitude}, {longitude})");
         }
         catch (Exception ex) when (ex is PermissionException or FeatureNotSupportedException)
         {

@@ -22,10 +22,13 @@ namespace CommUnity
             CachePage<Views.NotificationsPage>(NotificationsContent, services);
             CachePage<Views.CareRequestsPage>(CareRequestsContent, services);
             CachePage<Views.VolunteerTasksPage>(VolunteerTasksContent, services);
+            CachePage<Views.ReportIssuePage>(ReportIssueContent, services);
             CachePage<Views.AboutPage>(AboutContent, services);
             CachePage<Views.AdminPanel>(AdminPanelContent, services);
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
+            Routing.RegisterRoute(nameof(Views.ReportsPage), typeof(Views.ReportsPage));
+            Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
 
             Loaded += (_, _) => AddNavigationBar();

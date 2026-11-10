@@ -59,13 +59,6 @@ public class ReportsController : ControllerBase
         }
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<Report>> GetReport(int id)
-    {
-        var report = await _context.Reports.FindAsync(id);
-        return report is null ? NotFound() : report;
-    }
-
     [HttpGet("{id:int}/vote")]
     public async Task<ActionResult<bool>> HasVoted(int id)
     {

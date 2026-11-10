@@ -38,7 +38,7 @@ public partial class ReportsPage : ContentPage
             .Where(r => status is null or "All" ||
                         string.Equals(r.Status, status, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(r => r.Votes)
-            .ThenByDescending(r => r.DateSubmitted)
+            .ThenByDescending(r => r.DateCreated)
             .ToList();
     }
 

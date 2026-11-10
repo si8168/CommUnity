@@ -56,7 +56,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             ReportTitleLabel.Text = _report.Title;
             ReportDescriptionLabel.Text = _report.Description;
             ReportCategoryLabel.Text = _report.Category;
-            ReportSubmittedLabel.Text = "Submitted: " + _report.DateSubmitted.ToLocalTime().ToString("dd MMM yyyy");
+            ReportSubmittedLabel.Text = "Submitted: " + _report.DateCreated.ToLocalTime().ToString("dd MMM yyyy");
             ReportStatusLabel.Text = "Status: " + _report.Status;
             ReportVotesLabel.Text = $"Community votes: {_report.Votes}";
 

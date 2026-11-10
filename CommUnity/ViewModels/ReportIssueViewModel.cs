@@ -1,34 +1,29 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
-using CommUnity.Services;
+using CommUnity.Helpers;
 using CommUnity.Shared.Models;
 
 namespace CommUnity.ViewModels;
 
 public class ReportIssueViewModel : BindableObject
 {
-    private readonly ReportService _reportService;
-    private bool _isBusy;
+    private readonly DatabaseService _databaseService;
+    private bool _isLoadingReports;
+    private bool _isSubmitting;
+    private Task? _reportsLoadTask;
     private string _title = string.Empty;
     private string _description = string.Empty;
     private string _category = string.Empty;
     private string _location = string.Empty;
+    private string _latitude = string.Empty;
+    private string _longitude = string.Empty;
     private string? _selectedPhotoPath;
 
     public ObservableCollection<Report> Reports { get; } = new();
 
-    public bool IsBusy
-    {
-        get => _isBusy;
-        set
-        {
-            _isBusy = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(IsNotBusy));
-        }
-    }
+    public bool IsBusy => _isLoadingReports || _isSubmitting;
 
-    public bool IsNotBusy => !IsBusy;
+    public bool IsNotBusy => !_isSubmitting;
 
     public string Title
     {
@@ -54,6 +49,18 @@ public class ReportIssueViewModel : BindableObject
         set { _location = value; OnPropertyChanged(); }
     }
 
+    public string Latitude
+    {
+        get => _latitude;
+        set { _latitude = value; OnPropertyChanged(); }
+    }
+
+    public string Longitude
+    {
+        get => _longitude;
+        set { _longitude = value; OnPropertyChanged(); }
+    }
+
     public string? SelectedPhotoPath
     {
         get => _selectedPhotoPath;
@@ -71,32 +78,46 @@ public class ReportIssueViewModel : BindableObject
     public ICommand SubmitReportCommand { get; }
     public ICommand TakePhotoCommand { get; }
 
-    public ReportIssueViewModel(ReportService reportService)
+    public ReportIssueViewModel(DatabaseService databaseService)
     {
-        _reportService = reportService;
+        _databaseService = databaseService;
 
         LoadReportsCommand = new Command(async () => await LoadReportsAsync());
         SubmitReportCommand = new Command(async () => await SubmitReportAsync());
         TakePhotoCommand = new Command(async () => await TakePhotoAsync());
     }
 
-    public async Task LoadReportsAsync()
+    public Task LoadReportsAsync()
     {
-        if (IsBusy) return;
-        IsBusy = true;
+        if (_reportsLoadTask is { IsCompleted: false })
+            return _reportsLoadTask;
+
+        _reportsLoadTask = LoadReportsCoreAsync();
+        return _reportsLoadTask;
+    }
+
+    private async Task LoadReportsCoreAsync()
+    {
+        _isLoadingReports = true;
+        OnPropertyChanged(nameof(IsBusy));
 
         try
         {
-            var reportsList = await _reportService.GetReportsAsync();
+            var reportsList = await _databaseService.GetReportsAsync();
             Reports.Clear();
             foreach (var report in reportsList)
             {
                 Reports.Add(report);
             }
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Report list error]: {ex.Message}");
+        }
         finally
         {
-            IsBusy = false;
+            _isLoadingReports = false;
+            OnPropertyChanged(nameof(IsBusy));
         }
     }
 
@@ -160,7 +181,7 @@ public class ReportIssueViewModel : BindableObject
 
     private async Task SubmitReportAsync()
     {
-        if (IsBusy) return;
+        if (_isSubmitting) return;
 
         // 1. Validate required fields with user feedback
         if (string.IsNullOrWhiteSpace(Title) || string.IsNullOrWhiteSpace(Description))
@@ -172,11 +193,22 @@ public class ReportIssueViewModel : BindableObject
             return;
         }
 
-        IsBusy = true;
+        if (!GeoCoordinateHelper.TryParse(Latitude, Longitude,
+                out var latitude, out var longitude, out var locationError))
+        {
+            if (Shell.Current != null)
+                await Shell.Current.DisplayAlert("Invalid location", locationError, "OK");
+            return;
+        }
+
+        _isSubmitting = true;
+        OnPropertyChanged(nameof(IsBusy));
+        OnPropertyChanged(nameof(IsNotBusy));
+        var reportSaved = false;
 
         try
         {
-            // 2. Convert local photo to Base64 data string for Azure SQL storage
+            // 2. Convert local photo to Base64 data string for storage
             string imageBase64Data = string.Empty;
             if (!string.IsNullOrWhiteSpace(SelectedPhotoPath) && File.Exists(SelectedPhotoPath))
             {
@@ -191,34 +223,29 @@ public class ReportIssueViewModel : BindableObject
                 Description = Description.Trim(),
                 Category = string.IsNullOrWhiteSpace(Category) ? "General" : Category.Trim(),
                 Location = string.IsNullOrWhiteSpace(Location) ? "Unspecified" : Location.Trim(),
+                Latitude = latitude,
+                Longitude = longitude,
                 ImageUrl = imageBase64Data,
                 DateCreated = DateTime.UtcNow
             };
 
-            // 4. Post to Azure API
-            var (success, errorDetails) = await _reportService.CreateReportAsync(newReport);
+            // 4. Save through the same service used by reports and the map.
+            await _databaseService.SaveReportAsync(newReport);
+            reportSaved = true;
+            Title = string.Empty;
+            Description = string.Empty;
+            Category = string.Empty;
+            Location = string.Empty;
+            Latitude = string.Empty;
+            Longitude = string.Empty;
+            SelectedPhotoPath = null;
 
-            if (success)
+            if (Shell.Current != null)
             {
-                Title = string.Empty;
-                Description = string.Empty;
-                Category = string.Empty;
-                Location = string.Empty;
-                SelectedPhotoPath = null;
-
-                if (Shell.Current != null)
-                {
-                    await Shell.Current.DisplayAlert("Success", "Your community report has been submitted!", "OK");
-                }
-
-                await LoadReportsAsync();
-            }
-            else
-            {
-                if (Shell.Current != null)
-                {
-                    await Shell.Current.DisplayAlert("Submission Failed", $"Server Response:\n{errorDetails}", "OK");
-                }
+                await Shell.Current.DisplayAlert("Success",
+                    latitude.HasValue
+                        ? "Your community report has been submitted and can appear on the map."
+                        : "Your community report has been submitted without a map pin.", "OK");
             }
         }
         catch (Exception ex)
@@ -230,7 +257,16 @@ public class ReportIssueViewModel : BindableObject
         }
         finally
         {
-            IsBusy = false;
+            _isSubmitting = false;
+            OnPropertyChanged(nameof(IsBusy));
+            OnPropertyChanged(nameof(IsNotBusy));
+        }
+
+        if (reportSaved)
+        {
+            if (_reportsLoadTask is { IsCompleted: false })
+                await _reportsLoadTask;
+            await LoadReportsAsync();
         }
     }
 }
