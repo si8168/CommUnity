@@ -23,7 +23,7 @@ public class ReportsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
-        return await _context.Reports.ToListAsync();
+        return await _context.Reports.AsNoTracking().ToListAsync();
     }
 
     [HttpPost]

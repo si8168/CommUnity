@@ -9,6 +9,9 @@ public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
     private const string SessionTokenKey = "session_token";
+    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromSeconds(15);
+    private readonly object _listCacheLock = new();
+    private readonly Dictionary<string, (Task<object> Result, DateTimeOffset ExpiresAt)> _listCache = new();
     private readonly HttpClient _httpClient = new()
     {
         BaseAddress = new Uri(ApiBaseUrl),
@@ -26,6 +29,7 @@ public class DatabaseService
         var login = await response.Content.ReadFromJsonAsync<LoginResponse>()
             ?? throw new InvalidOperationException("The API returned an empty login response.");
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.Token);
+        ClearListCache();
         await SecureStorage.Default.SetAsync(SessionTokenKey, login.Token);
         return login.User;
     }
@@ -37,6 +41,7 @@ public class DatabaseService
             return null;
 
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        ClearListCache();
         try
         {
             using var response = await _httpClient.GetAsync("api/Users/me");
@@ -87,8 +92,41 @@ public class DatabaseService
     public void SignOut()
     {
         _httpClient.DefaultRequestHeaders.Authorization = null;
+        ClearListCache();
         SecureStorage.Default.Remove(SessionTokenKey);
     }
+
+    private void ClearListCache()
+    {
+        lock (_listCacheLock) _listCache.Clear();
+    }
+
+    private async Task<List<T>> GetCachedListAsync<T>(string route, bool forceRefresh = false)
+    {
+        Task<object> result;
+        lock (_listCacheLock)
+        {
+            if (forceRefresh || !_listCache.TryGetValue(route, out var entry) ||
+                entry.ExpiresAt <= DateTimeOffset.UtcNow)
+            {
+                result = FetchListAsync<T>(route);
+                _listCache[route] = (result, DateTimeOffset.UtcNow + ListCacheDuration);
+            }
+            else result = entry.Result;
+        }
+
+        try { return (List<T>)await result; }
+        catch
+        {
+            lock (_listCacheLock)
+                if (_listCache.TryGetValue(route, out var current) && ReferenceEquals(current.Result, result))
+                    _listCache.Remove(route);
+            throw;
+        }
+    }
+
+    private async Task<object> FetchListAsync<T>(string route) =>
+        await _httpClient.GetFromJsonAsync<List<T>>(route) ?? new List<T>();
 
     public async Task<List<AdminUser>> GetAdminUsersAsync() =>
         await _httpClient.GetFromJsonAsync<List<AdminUser>>("api/admin/users") ?? new();
@@ -146,34 +184,36 @@ public class DatabaseService
         response.EnsureSuccessStatusCode();
     }
 
-    public async Task<List<CareRequest>> GetCareRequestsAsync() =>
+    public async Task<List<CareRequest>> GetCareRequestsAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<CareRequest>()
-            : await _httpClient.GetFromJsonAsync<List<CareRequest>>("api/CareRequests") ?? new List<CareRequest>();
+            : await GetCachedListAsync<CareRequest>("api/CareRequests", forceRefresh);
 
     public async Task<int> SaveCareRequestAsync(CareRequest careRequest)
     {
         using var response = await _httpClient.PostAsJsonAsync("api/CareRequests", careRequest);
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return 1;
     }
 
-    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync() =>
+    public async Task<List<VolunteerTask>> GetVolunteerTasksAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<VolunteerTask>()
-            : await _httpClient.GetFromJsonAsync<List<VolunteerTask>>("api/VolunteerTasks") ?? new List<VolunteerTask>();
+            : await GetCachedListAsync<VolunteerTask>("api/VolunteerTasks", forceRefresh);
 
     public async Task<int> SaveVolunteerTaskAsync(VolunteerTask task)
     {
         using var response = await _httpClient.PostAsJsonAsync("api/VolunteerTasks", task);
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return 1;
     }
 
-    public async Task<List<Report>> GetReportsAsync() =>
+    public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Report>()
-            : await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports") ?? new List<Report>();
+            : await GetCachedListAsync<Report>("api/Reports", forceRefresh);
 
     public Task<Report?> GetReportAsync(int id) =>
         _httpClient.GetFromJsonAsync<Report>($"api/Reports/{id}");
@@ -182,6 +222,7 @@ public class DatabaseService
     {
         using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return 1;
     }
 
@@ -199,6 +240,7 @@ public class DatabaseService
         using var response = await _httpClient.SendAsync(new HttpRequestMessage(method, $"api/Reports/{reportId}/vote"));
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound) return false;
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return true;
     }
 
@@ -212,6 +254,7 @@ public class DatabaseService
         using var response = await _httpClient.PutAsJsonAsync($"api/Reports/{reportId}/status", new { Status = status });
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return false;
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return true;
     }
 
@@ -229,18 +272,20 @@ public class DatabaseService
         using var response = await _httpClient.PostAsync($"api/VolunteerTasks/{id}/{action}", null);
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound) return false;
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return true;
     }
 
-    public async Task<List<Message>> GetMessagesAsync() =>
+    public async Task<List<Message>> GetMessagesAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Message>()
-            : await _httpClient.GetFromJsonAsync<List<Message>>("api/Messages") ?? new List<Message>();
+            : await GetCachedListAsync<Message>("api/Messages", forceRefresh);
 
     public async Task<int> SaveMessageAsync(Message message)
     {
         using var response = await _httpClient.PostAsJsonAsync("api/Messages", message);
         response.EnsureSuccessStatusCode();
+        ClearListCache();
         return 1;
     }
 }

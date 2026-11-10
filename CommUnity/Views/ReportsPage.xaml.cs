@@ -17,11 +17,11 @@ public partial class ReportsPage : ContentPage
         await LoadReportsAsync();
     }
 
-    private async Task LoadReportsAsync()
+    private async Task LoadReportsAsync(bool forceRefresh = false)
     {
         try
         {
-            _reports = await _database.GetReportsAsync();
+            _reports = await _database.GetReportsAsync(forceRefresh);
             ApplyFilter();
         }
         catch (Exception)
@@ -44,7 +44,7 @@ public partial class ReportsPage : ContentPage
 
     private void OnFilterChanged(object sender, EventArgs e) => ApplyFilter();
 
-    private async void OnRefreshClicked(object sender, EventArgs e) => await LoadReportsAsync();
+    private async void OnRefreshClicked(object sender, EventArgs e) => await LoadReportsAsync(true);
 
     private async void OnNewReportClicked(object sender, EventArgs e) =>
         await Shell.Current.GoToAsync(nameof(ReportIssuePage));

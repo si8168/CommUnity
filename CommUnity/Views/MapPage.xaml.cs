@@ -26,12 +26,15 @@ public partial class MapPage : ContentPage
         await RefreshPinsAsync();
     }
 
-    private async Task RefreshPinsAsync()
+    private async Task RefreshPinsAsync(bool forceRefresh = false)
     {
         try
         {
-            var reports = await _databaseService.GetReportsAsync();
-            var requests = await _databaseService.GetCareRequestsAsync();
+            var reportsTask = _databaseService.GetReportsAsync(forceRefresh);
+            var requestsTask = _databaseService.GetCareRequestsAsync(forceRefresh);
+            await Task.WhenAll(reportsTask, requestsTask);
+            var reports = await reportsTask;
+            var requests = await requestsTask;
 
             _pins = reports
                 .Where(r => GeoCoordinateHelper.IsMappable(r.Latitude, r.Longitude))
@@ -111,7 +114,7 @@ public partial class MapPage : ContentPage
     }
 
     private async void OnRefreshClicked(object sender, EventArgs e) =>
-        await RefreshPinsAsync();
+        await RefreshPinsAsync(true);
 
     private async void OnLocateClicked(object sender, EventArgs e)
     {

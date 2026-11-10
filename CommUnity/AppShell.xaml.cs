@@ -160,6 +160,7 @@ namespace CommUnity
         private sealed class NavigationHost : Grid
         {
             private readonly RowDefinition _headerRow = new(new GridLength(0));
+            private bool _galaxyImagesAdded;
             private readonly Controls.ProfileTitleView _galaxyHeader = new()
             {
                 IsVisible = false,
@@ -174,9 +175,6 @@ namespace CommUnity
                     new RowDefinition(GridLength.Star),
                     new RowDefinition(GridLength.Auto)
                 };
-
-                AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
-                AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
 
                 var galaxyScrim = new BoxView { InputTransparent = true };
                 galaxyScrim.SetDynamicResource(BoxView.IsVisibleProperty, "ThemeGalaxyVisible");
@@ -194,6 +192,12 @@ namespace CommUnity
 
             public void SetGalaxy(bool isGalaxy, Controls.ITopBarActionPage? actionPage)
             {
+                if (isGalaxy && !_galaxyImagesAdded)
+                {
+                    AddGalaxyImage("galaxy_background.png", "ThemeGalaxyDarkVisible");
+                    AddGalaxyImage("galaxy_background_light.png", "ThemeGalaxyLightVisible");
+                    _galaxyImagesAdded = true;
+                }
                 _headerRow.Height = new GridLength(isGalaxy ? 56 : 0);
                 _galaxyHeader.IsVisible = isGalaxy;
                 if (isGalaxy)
@@ -210,7 +214,7 @@ namespace CommUnity
                 };
                 image.SetDynamicResource(Image.IsVisibleProperty, visibilityResource);
                 Grid.SetRowSpan(image, 3);
-                Children.Add(image);
+                Children.Insert(0, image);
             }
         }
     }

@@ -22,7 +22,7 @@ public class VolunteerTasksController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VolunteerTask>>> GetVolunteerTasks()
     {
-        return await _context.VolunteerTasks.ToListAsync();
+        return await _context.VolunteerTasks.AsNoTracking().ToListAsync();
     }
 
     [HttpPost]

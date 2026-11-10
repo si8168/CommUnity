@@ -61,18 +61,22 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             ReportVotesLabel.Text = $"Community votes: {_report.Votes}";
 
             var email = _session.CurrentUserEmail;
-            _hasVoted = !string.IsNullOrWhiteSpace(email) &&
-                        await _database.HasVotedForReportAsync(_reportId, email);
+            VoteButton.IsEnabled = false;
+            var voteTask = string.IsNullOrWhiteSpace(email)
+                ? Task.FromResult(false)
+                : _database.HasVotedForReportAsync(_reportId, email);
+            var historyTask = _database.GetReportStatusHistoryAsync(_reportId);
+            await Task.WhenAll(voteTask, historyTask);
+            _hasVoted = await voteTask;
             VoteButton.IsEnabled = !_busy;
             VoteButton.Text = string.IsNullOrWhiteSpace(email) ? "Sign in to vote" :
                 _hasVoted ? "Remove my vote" : "Support this report";
 
-            var isAdmin = !string.IsNullOrWhiteSpace(email) &&
-                          await _database.IsAdminAsync(email);
+            var isAdmin = UserSession.IsAdmin;
             AdminControls.IsVisible = isAdmin;
             if (isAdmin) StatusPicker.SelectedItem = _report.Status;
 
-            var history = await _database.GetReportStatusHistoryAsync(_reportId);
+            var history = await historyTask;
             HistoryLabel.Text = history.Count == 0
                 ? "No status changes recorded yet."
                 : string.Join("\n", history.Take(15).Select(c =>

@@ -21,11 +21,11 @@ public partial class VolunteerTasksPage : ContentPage
         await RefreshTasksAsync();
     }
 
-    private async Task RefreshTasksAsync()
+    private async Task RefreshTasksAsync(bool forceRefresh = false)
     {
         try
         {
-            _tasks = await _databaseService.GetVolunteerTasksAsync();
+            _tasks = await _databaseService.GetVolunteerTasksAsync(forceRefresh);
             ApplyFilter();
         }
         catch (Exception)
@@ -59,7 +59,7 @@ public partial class VolunteerTasksPage : ContentPage
 
     private void OnFilterChanged(object sender, EventArgs e) => ApplyFilter();
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
-    private async void OnRefreshClicked(object sender, EventArgs e) => await RefreshTasksAsync();
+    private async void OnRefreshClicked(object sender, EventArgs e) => await RefreshTasksAsync(true);
 
     private async void OnCreateTaskClicked(object sender, EventArgs e)
     {

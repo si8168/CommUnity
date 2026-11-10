@@ -29,8 +29,7 @@ public partial class AdminPanel : ContentPage
             await Shell.Current.GoToAsync("//MainPage");
             return;
         }
-        await LoadUsersAsync();
-        await LoadModerationAsync();
+        await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
     }
 
     private async Task LoadUsersAsync()
@@ -134,9 +133,11 @@ public partial class AdminPanel : ContentPage
 
     private async Task LoadModerationAsync()
     {
+        var reportsTask = _databaseService.GetContentReportsAsync();
+        var historyTask = _databaseService.GetModerationHistoryAsync();
         try
         {
-            var reports = await _databaseService.GetContentReportsAsync();
+            var reports = await reportsTask;
             ContentReports.Clear();
             foreach (var report in reports) ContentReports.Add(report);
             ReportFeedback.Text = reports.Count == 0 ? "All quiet here—no content reports yet." : string.Empty;
@@ -155,7 +156,7 @@ public partial class AdminPanel : ContentPage
 
         try
         {
-            var history = await _databaseService.GetModerationHistoryAsync();
+            var history = await historyTask;
             ModerationHistory.Clear();
             foreach (var entry in history) ModerationHistory.Add(entry);
             HistoryFeedback.Text = history.Count == 0 ? "A clean slate—no moderation actions yet." : string.Empty;

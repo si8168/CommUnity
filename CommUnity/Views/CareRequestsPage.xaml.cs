@@ -26,11 +26,11 @@ public partial class CareRequestsPage : ContentPage, ITopBarActionPage
         await TryLoadCareRequests();
     }
 
-    private async Task TryLoadCareRequests()
+    private async Task TryLoadCareRequests(bool forceRefresh = false)
     {
         try
         {
-            await LoadCareRequests();
+            await LoadCareRequests(forceRefresh);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
@@ -38,10 +38,10 @@ public partial class CareRequestsPage : ContentPage, ITopBarActionPage
         }
     }
 
-    private async Task LoadCareRequests()
+    private async Task LoadCareRequests(bool forceRefresh)
     {
         // Fetch care requests from the server.
-        var requests = await _databaseService.GetCareRequestsAsync();
+        var requests = await _databaseService.GetCareRequestsAsync(forceRefresh);
 
         // Bind to the CollectionView (reversing so newest appear first)
         CareRequestsCollection.ItemsSource = requests.OrderByDescending(r => r.DateCreated).ToList();
@@ -51,7 +51,7 @@ public partial class CareRequestsPage : ContentPage, ITopBarActionPage
     {
         try
         {
-            await TryLoadCareRequests();
+            await TryLoadCareRequests(true);
         }
         finally
         {
