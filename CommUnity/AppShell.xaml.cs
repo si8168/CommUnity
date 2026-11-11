@@ -31,6 +31,7 @@ namespace CommUnity
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
+            Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
 
             Loaded += (_, _) => AddNavigationBar();
             Loaded += RestoreSessionOnLaunch;

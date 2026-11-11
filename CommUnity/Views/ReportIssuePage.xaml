@@ -7,8 +7,9 @@
         <VerticalStackLayout Padding="20" Spacing="12">
             <Label Text="Report Community Issue" FontSize="22" FontAttributes="Bold"/>
 
+            <!-- Issue Inputs -->
             <Entry x:Name="TitleEntry" Placeholder="Issue Title (e.g., Pothole on Main St)" />
-            <Editor x:Name="DescriptionEditor" Placeholder="Detailed description..." HeightRequest="110"/>
+            <Editor x:Name="DescriptionEditor" Placeholder="Detailed description..." HeightRequest="100"/>
 
             <Picker x:Name="CategoryPicker" Title="Select Category">
                 <Picker.Items>
@@ -18,23 +19,40 @@
                     <x:String>Illegal Dumping</x:String>
                     <x:String>Maintenance</x:String>
                     <x:String>Safety</x:String>
+                    <x:String>Food</x:String>
+                    <x:String>Care</x:String>
                 </Picker.Items>
             </Picker>
 
-            <Label Text="Location (optional)" FontAttributes="Bold"/>
-            <Label Text="Location is only requested if you tap the button. Without coordinates, the report will not appear as a map pin."
+            <!-- Camera Section -->
+            <Label Text="Photo (optional)" FontAttributes="Bold" Margin="0,6,0,0"/>
+            <Button Text="📷 Take Photo of Issue" 
+                    Clicked="OnTakePhotoClicked"
+                    BackgroundColor="{StaticResource Primary}" 
+                    TextColor="White" />
+
+            <Image x:Name="PhotoPreview" 
+                   IsVisible="False" 
+                   HeightRequest="180" 
+                   Aspect="AspectFit" 
+                   Margin="0,5" />
+
+            <!-- Location Section -->
+            <Label Text="Location (optional)" FontAttributes="Bold" Margin="0,6,0,0"/>
+            <Label Text="Location coordinates allow your issue to appear as a pin on the Community Map."
                    TextColor="Gray" FontSize="12"/>
 
             <Button Text="Use my current location" Clicked="OnUseLocationClicked"
-                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+                    BackgroundColor="#3B82F6" TextColor="White"/>
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                 <Entry Grid.Column="0" x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"/>
                 <Entry Grid.Column="1" x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"/>
             </Grid>
 
+            <!-- Submit Button -->
             <Button Text="Submit Report" Clicked="OnSubmitReportClicked"
-                    BackgroundColor="Green" TextColor="White" />
+                    BackgroundColor="Green" TextColor="White" Margin="0,12,0,0" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

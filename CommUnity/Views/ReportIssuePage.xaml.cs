@@ -9,12 +9,47 @@ public partial class ReportIssuePage : ContentPage
 {
     private readonly DatabaseService _databaseService;
     private readonly LocationService _locationService;
+    private string? _capturedPhotoPath;
 
     public ReportIssuePage(DatabaseService databaseService, LocationService locationService)
     {
         InitializeComponent();
         _databaseService = databaseService;
         _locationService = locationService;
+    }
+
+    private async void OnTakePhotoClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            if (MediaPicker.Default.IsCaptureSupported)
+            {
+                FileResult photo = await MediaPicker.Default.CapturePhotoAsync();
+                if (photo != null)
+                {
+                    string localFilePath = Path.Combine(FileSystem.CacheDirectory, photo.FileName);
+                    using Stream sourceStream = await photo.OpenReadAsync();
+                    using FileStream localStream = File.OpenWrite(localFilePath);
+                    await sourceStream.CopyToAsync(localStream);
+
+                    _capturedPhotoPath = localFilePath;
+                    PhotoPreview.Source = ImageSource.FromFile(localFilePath);
+                    PhotoPreview.IsVisible = true;
+                }
+            }
+            else
+            {
+                await DisplayAlert("Camera unavailable", "Camera capture is not supported on this device.", "OK");
+            }
+        }
+        catch (PermissionException)
+        {
+            await DisplayAlert("Permission denied", "Camera permissions are required to take photos.", "OK");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Camera error", $"Could not capture photo: {ex.Message}", "OK");
+        }
     }
 
     private async void OnUseLocationClicked(object sender, EventArgs e)
@@ -32,7 +67,7 @@ public partial class ReportIssuePage : ContentPage
         }
         catch (Exception)
         {
-            await DisplayAlert("Location unavailable", "Location permission was denied or location is unavailable. You can enter coordinates manually.", "OK");
+            await DisplayAlert("Location unavailable", "Location permission was denied or unavailable.", "OK");
         }
     }
 
@@ -43,6 +78,7 @@ public partial class ReportIssuePage : ContentPage
             await DisplayAlert("Title required", "Enter a title before submitting the report.", "OK");
             return;
         }
+
         if (!GeoCoordinateHelper.TryParse(LatitudeEntry.Text, LongitudeEntry.Text,
                 out var latitude, out var longitude, out var error))
         {
@@ -55,17 +91,14 @@ public partial class ReportIssuePage : ContentPage
             Title = TitleEntry.Text.Trim(),
             Description = DescriptionEditor.Text?.Trim() ?? string.Empty,
             Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
+            ImageUrl = _capturedPhotoPath,
             Latitude = latitude ?? 0,
             Longitude = longitude ?? 0,
             DateSubmitted = DateTime.UtcNow
         };
 
         await _databaseService.SaveReportAsync(report);
-        await DisplayAlert("Report saved",
-            latitude.HasValue ? "Your report can now appear on the community feed and map."
-                              : "Your report was saved without a location and will appear on the feed.", "OK");
-
-        // Return to the main Reports list page
+        await DisplayAlert("Report saved", "Your issue report has been successfully created.", "OK");
         await Shell.Current.GoToAsync("..");
     }
 }
