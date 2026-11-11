@@ -1,7 +1,7 @@
 using System.Globalization;
 using CommUnity.Helpers;
 using CommUnity.Services;
-using CommUnity.ViewModels;
+using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
 
@@ -55,14 +55,17 @@ public partial class ReportIssuePage : ContentPage
             Title = TitleEntry.Text.Trim(),
             Description = DescriptionEditor.Text?.Trim() ?? string.Empty,
             Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
-            Latitude = latitude ?? 0,  // 0,0 is the existing Report model's unlocated sentinel.
+            Latitude = latitude ?? 0,
             Longitude = longitude ?? 0,
             DateSubmitted = DateTime.UtcNow
         };
+
         await _databaseService.SaveReportAsync(report);
         await DisplayAlert("Report saved",
-            latitude.HasValue ? "Your report can now appear on the community map."
-                              : "Your report was saved without a location and will not be shown on the map.", "OK");
+            latitude.HasValue ? "Your report can now appear on the community feed and map."
+                              : "Your report was saved without a location and will appear on the feed.", "OK");
+
+        // Return to the main Reports list page
         await Shell.Current.GoToAsync("..");
     }
 }

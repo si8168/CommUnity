@@ -53,6 +53,7 @@ namespace CommUnity
             builder.Services.AddSingleton<ReportService>();
             builder.Services.AddTransient<ReportIssueViewModel>();
             builder.Services.AddTransient<ReportIssuePage>();
+            builder.Services.AddTransient<ReportsPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();

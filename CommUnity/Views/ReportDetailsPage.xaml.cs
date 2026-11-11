@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommUnity.Services;
+using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
 

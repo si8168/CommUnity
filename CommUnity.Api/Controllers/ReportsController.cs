@@ -26,16 +26,12 @@ public class ReportsController : ControllerBase
         return await _context.Reports.AsNoTracking().ToListAsync();
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<Report>> GetReport(int id)
     {
         var report = await _context.Reports.FindAsync(id);
-        if (report == null)
-        {
-            return NotFound();
-        }
-        return report;
+        return report is null ? NotFound() : report;
     }
 
     [HttpPost]
@@ -46,7 +42,7 @@ public class ReportsController : ControllerBase
         {
             report.Id = 0;
             report.Votes = 0;
-            report.DateCreated = DateTime.UtcNow;
+            report.DateSubmitted = DateTime.UtcNow;
 
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
@@ -57,13 +53,6 @@ public class ReportsController : ControllerBase
         {
             return StatusCode(500, $"Database error: {ex.Message}");
         }
-    }
-
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<Report>> GetReport(int id)
-    {
-        var report = await _context.Reports.FindAsync(id);
-        return report is null ? NotFound() : report;
     }
 
     [HttpGet("{id:int}/vote")]
