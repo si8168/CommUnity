@@ -9,6 +9,7 @@ public partial class ReportsPage : ContentPage
     private readonly LocationService _locationService;
     private readonly BackgroundDataSyncService _backgroundSync;
     private List<Report> _reports = new();
+    private bool _loadingReports;
 
     public ReportsPage(DatabaseService database, LocationService locationService,
         BackgroundDataSyncService backgroundSync)
@@ -23,7 +24,7 @@ public partial class ReportsPage : ContentPage
     {
         base.OnAppearing();
         _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
-        await LoadReportsAsync(forceRefresh: false);
+        await LoadReportsAsync(forceRefresh: true);
     }
 
     protected override void OnDisappearing()
@@ -35,15 +36,16 @@ public partial class ReportsPage : ContentPage
     private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
         MainThread.BeginInvokeOnMainThread(async () =>
         {
-            if (Shell.Current?.CurrentPage != this) return;
+            if (Shell.Current?.CurrentPage != this || _loadingReports) return;
             try
             {
                 _reports = await _database.GetCachedReportsAsync();
                 ApplyFilter();
-                ReportsSyncStatusLabel.IsVisible =
-                    await _locationService.GetRecentLocationForCacheAsync() is null;
-                if (ReportsSyncStatusLabel.IsVisible)
-                    ReportsSyncStatusLabel.Text = "Save nearby keeps reports within 20 km on this device.";
+                ReportsCollectionView.IsVisible = true;
+                ReportsSyncStatusLabel.Text = $"{_reports.Count} reports loaded from API.";
+                if (await _locationService.GetRecentLocationForCacheAsync() is null)
+                    ReportsSyncStatusLabel.Text += " Save nearby keeps reports within 20 km on this device.";
+                ReportsSyncStatusLabel.IsVisible = true;
             }
             catch (Exception ex)
             {
@@ -53,36 +55,35 @@ public partial class ReportsPage : ContentPage
 
     private async Task LoadReportsAsync(bool forceRefresh = false)
     {
+        if (_loadingReports) return;
+        _loadingReports = true;
+        RefreshReportsButton.IsEnabled = false;
+        _reports = new List<Report>();
+        ApplyFilter();
+        ReportsCollectionView.IsVisible = false;
+        ReportsSyncStatusLabel.Text = "Loading all reports from the API...";
+        ReportsSyncStatusLabel.IsVisible = true;
         try
         {
-            var cached = await _database.GetCachedReportsAsync();
-            _reports = cached;
+            _reports = await _database.GetReportsAsync(forceRefresh, requireServerData: true);
             ApplyFilter();
-            ReportsSyncStatusLabel.Text = cached.Count > 0
-                ? "Showing saved reports · checking for updates..."
-                : "Loading reports...";
+            ReportsCollectionView.IsVisible = true;
+            ReportsSyncStatusLabel.Text = $"{_reports.Count} reports loaded from API.";
+            if (await _locationService.GetRecentLocationForCacheAsync() is null)
+                ReportsSyncStatusLabel.Text += " Save nearby keeps reports within 20 km on this device.";
             ReportsSyncStatusLabel.IsVisible = true;
-
-            _reports = await _database.GetReportsAsync(forceRefresh);
-            ApplyFilter();
-            ReportsSyncStatusLabel.IsVisible = _database.ReportsRefreshFailed;
-            if (_database.ReportsRefreshFailed)
-                ReportsSyncStatusLabel.Text = _reports.Count > 0
-                    ? "Showing saved reports · updates unavailable."
-                    : "Reports could not be loaded.";
-            else if (await _locationService.GetRecentLocationForCacheAsync() is null)
-            {
-                ReportsSyncStatusLabel.Text = "Save nearby keeps reports within 20 km on this device.";
-                ReportsSyncStatusLabel.IsVisible = true;
-            }
         }
         catch (Exception ex)
         {
-            ReportsSyncStatusLabel.Text = _reports.Count > 0
-                ? "Showing saved reports · updates unavailable."
-                : "Reports could not be loaded.";
+            ReportsSyncStatusLabel.Text = "Could not load the full report list from the API.";
+            ReportsSyncStatusLabel.IsVisible = true;
             if (Shell.Current?.CurrentPage == this)
                 await DisplayAlert("Reports unavailable", $"Could not load reports: {ex.Message}", "OK");
+        }
+        finally
+        {
+            _loadingReports = false;
+            RefreshReportsButton.IsEnabled = true;
         }
     }
 

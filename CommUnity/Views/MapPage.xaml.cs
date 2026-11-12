@@ -47,7 +47,7 @@ public partial class MapPage : ContentPage
         MainThread.BeginInvokeOnMainThread(async () =>
         {
             if (Shell.Current?.CurrentPage != this) return;
-            try { await RefreshPinsAsync(); }
+            try { await RefreshPinsAsync(showCachedFirst: false); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Map reports refresh] {ex}"); }
         });
 
@@ -85,7 +85,7 @@ public partial class MapPage : ContentPage
         return EvaluateMapScriptAsync($"setCommunityTheme({palette})");
     }
 
-    private async Task RefreshPinsAsync(bool forceRefresh = false)
+    private async Task RefreshPinsAsync(bool forceRefresh = false, bool showCachedFirst = true)
     {
         if (_refreshingPins)
             return;
@@ -99,28 +99,34 @@ public partial class MapPage : ContentPage
             List<Report> reports = new();
             List<CareRequest> requests = new();
             string? warning = null;
+            var reportsFromApi = false;
 
-            var cachedReports = await _databaseService.GetCachedReportsAsync();
-            if (cachedReports.Count > 0)
+            var cachedReports = await _databaseService.GetNearbyCachedReportsAsync();
+            reports = cachedReports;
+            if (showCachedFirst && cachedReports.Count > 0)
             {
-                reports = cachedReports;
                 _pins = ReportPins(cachedReports).ToList();
                 MapStatusLabel.Text = $"{_pins.Count} saved report pin(s) · checking for updates...";
                 await DrawPinsAsync();
             }
 
-            var reportsTask = _databaseService.GetReportsAsync(forceRefresh);
+            var reportsTask = _databaseService.GetReportsAsync(forceRefresh,
+                requireServerData: true);
             var requestsTask = _databaseService.GetCareRequestsAsync(forceRefresh);
 
             try
             {
                 reports = await reportsTask;
+                reportsFromApi = true;
                 if (_databaseService.ReportsRefreshFailed)
                     warning = reports.Count > 0 ? "Reports: showing saved data" : "Reports unavailable";
             }
             catch (Exception ex)
             {
-                warning = $"Reports: {ex.Message}";
+                System.Diagnostics.Debug.WriteLine($"[Map reports API] {ex}");
+                warning = cachedReports.Count > 0
+                    ? "Reports: showing nearby saved pins; API unavailable"
+                    : "Reports unavailable";
             }
 
             try
@@ -144,6 +150,8 @@ public partial class MapPage : ContentPage
             MapStatusLabel.Text = _pins.Count == 1 ? "1 item on the map" : $"{_pins.Count} items on the map";
             if (missing > 0)
                 MapStatusLabel.Text += $" · {missing} without a map pin";
+            if (reportsFromApi)
+                MapStatusLabel.Text += " · reports from API";
             if (warning is not null)
                 MapStatusLabel.Text += $" ({warning})";
 

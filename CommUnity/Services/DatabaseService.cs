@@ -26,7 +26,9 @@ public class DatabaseService
     private readonly SemaphoreSlim _reportsLoadGate = new(1, 1);
     private readonly SemaphoreSlim _reportsSyncGate = new(1, 1);
     private volatile ReportsCacheDocument? _reportsCache;
+    private volatile bool _reportsLoadedFromServerThisSession;
     private DateTimeOffset _reportsLastChecked;
+    private DateTimeOffset _reportsLastAttemptFinishedAt;
     private int _reportsMutationVersion;
     private int _reportsVersion;
     public int ReportsVersion => Volatile.Read(ref _reportsVersion);
@@ -288,6 +290,15 @@ public class DatabaseService
         return _reportsCache!.Reports.ToList();
     }
 
+    public async Task<List<Report>> GetNearbyCachedReportsAsync()
+    {
+        await EnsureReportsCacheLoadedAsync();
+        var location = await _locationService.GetRecentLocationForCacheAsync();
+        return location is null
+            ? new List<Report>()
+            : BuildNearbyCacheDocument(_reportsCache!, location).Reports;
+    }
+
     public async Task<int?> SaveNearbyReportsAsync()
     {
         await EnsureReportsCacheLoadedAsync();
@@ -303,13 +314,24 @@ public class DatabaseService
     }
 
     public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool requireServerData = false)
     {
+        var requestedAt = DateTimeOffset.UtcNow;
         await EnsureReportsCacheLoadedAsync();
         await _reportsSyncGate.WaitAsync(cancellationToken);
         try
         {
-            if (!forceRefresh &&
+            if (requireServerData && ReportsRefreshFailed &&
+                _reportsLastAttemptFinishedAt >= requestedAt)
+                throw new HttpRequestException("The reports API is unavailable.");
+
+            if (requireServerData && _reportsLoadedFromServerThisSession &&
+                !ReportsRefreshFailed &&
+                ((!forceRefresh && DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration) ||
+                 _reportsLastChecked >= requestedAt))
+                return _reportsCache!.Reports.ToList();
+
+            if (!forceRefresh && !requireServerData &&
                 (!ReportsRefreshFailed || _reportsCache!.Reports.Count > 0) &&
                 DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration)
                 return _reportsCache!.Reports.ToList();
@@ -360,9 +382,11 @@ public class DatabaseService
 
             cancellationToken.ThrowIfCancellationRequested();
             _reportsCache = updated;
+            _reportsLoadedFromServerThisSession = true;
             if (reportsChanged)
                 Interlocked.Increment(ref _reportsVersion);
             _reportsLastChecked = DateTimeOffset.UtcNow;
+            _reportsLastAttemptFinishedAt = _reportsLastChecked;
             if (mutationVersion != Volatile.Read(ref _reportsMutationVersion))
                 _reportsLastChecked = DateTimeOffset.MinValue;
             ReportsRefreshFailed = false;
@@ -377,8 +401,9 @@ public class DatabaseService
         {
             System.Diagnostics.Debug.WriteLine($"[Reports sync error]: {ex.Message}");
             ReportsRefreshFailed = true;
+            _reportsLastAttemptFinishedAt = DateTimeOffset.UtcNow;
             _reportsLastChecked = DateTimeOffset.UtcNow - ListCacheDuration + TimeSpan.FromSeconds(30);
-            if (_reportsCache!.Reports.Count > 0)
+            if (!requireServerData && _reportsCache!.Reports.Count > 0)
                 return _reportsCache.Reports.ToList();
             throw;
         }

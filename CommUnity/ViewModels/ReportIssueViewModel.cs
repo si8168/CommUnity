@@ -104,10 +104,8 @@ public class ReportIssueViewModel : BindableObject
 
         try
         {
-            var cached = await _databaseService.GetCachedReportsAsync();
-            ShowRecentReports(cached);
-
-            var reportsList = await _databaseService.GetReportsAsync();
+            Reports.Clear();
+            var reportsList = await _databaseService.GetReportsAsync(requireServerData: true);
             ShowRecentReports(reportsList);
         }
         catch (Exception ex)
