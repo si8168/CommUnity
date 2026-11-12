@@ -34,10 +34,10 @@ public static class ThemePreviewHelper
         new Theme
         {
             Name = "2",
-            MainText = "#6A0572",
-            Background = "#F6BD60",
-            Accent = "#AB83A1",
-            Secondary = "#F28482",
+            MainText = "#3F2846",
+            Background = "#FAF7FB",
+            Accent = "#80518A",
+            Secondary = "#E9DDEB",
             DarkMainText = "#F6BD60",
             DarkBackground = "#2A1730",
             DarkAccent = "#AB83A1",

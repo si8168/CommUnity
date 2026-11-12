@@ -34,6 +34,20 @@ public static class ThemeColorService
         var isNeonRainbow = theme.Name == "Rainbow";
         var isDefault = theme.Name == "Default";
         var isGalaxy = theme.Name == "Galaxy";
+        var isThemeTwoLight = theme.Name == "2" && !isDarkMode;
+
+        if (isThemeTwoLight)
+        {
+            surface = Color.FromArgb("#F1EAF3");
+            border = Color.FromArgb("#BA9FC2");
+            muted = Color.FromArgb("#775D7B");
+            buttonText = Colors.White;
+            link = Color.FromArgb("#63336F");
+            navigation = Color.FromArgb("#E9DDEB");
+            navigationText = Color.FromArgb("#3F2846");
+            navigationBorder = Color.FromArgb("#BA9FC2");
+            tile = Color.FromArgb("#F8F2F8");
+        }
 
         if (isDefault)
         {
@@ -78,7 +92,8 @@ public static class ThemeColorService
         var navigationBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(navigationBorder);
         var reportColor = isNeonRainbow ? Color.FromArgb("#B98CFA")
             : isDefault ? Color.FromArgb(isDarkMode ? "#E58D7E" : "#D96C5F")
-            : isGalaxy ? Color.FromArgb("#E07AC7") : tile;
+            : isGalaxy ? Color.FromArgb("#E07AC7")
+            : isThemeTwoLight ? Color.FromArgb("#DCA3BC") : tile;
         var reportBrush = isNeonRainbow ? RainbowReportBrush()
             : isGalaxy ? GalaxyReportBrush(isDarkMode) : new SolidColorBrush(reportColor);
 
@@ -116,7 +131,8 @@ public static class ThemeColorService
             ["ToggleOnColor"] = isDarkMode ? accent : Color.FromArgb(theme.MainText),
             ["ToggleOffColor"] = Mix(background, text, 0.18f),
             ["ToggleThumbColor"] = Color.FromArgb("#FDFDFD"),
-            ["ToggleGripColor"] = Color.FromArgb(theme.MainText),
+            ["ToggleGripColor"] = Color.FromArgb(theme.Name == "2" && isDarkMode
+                ? "#6A0572" : theme.MainText),
             ["SettingsBackgroundColor"] = background,
             ["SettingsTextColor"] = text,
             ["SettingsAccentColor"] = link,
@@ -130,15 +146,18 @@ public static class ThemeColorService
             ["NavigationSelectedTileColor"] = isNeonRainbow
                 ? Color.FromArgb(isDarkMode ? "#35E6E9" : "#C5F5F4")
                 : isDefault ? Color.FromArgb(isDarkMode ? "#77B8E8" : "#326FA8")
-                : isGalaxy ? Color.FromArgb(isDarkMode ? "#9AA8FF" : "#5B5BB6") : accent,
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#9AA8FF" : "#5B5BB6")
+                : isThemeTwoLight ? Color.FromArgb("#80518A") : accent,
             ["NavigationSelectedTextColor"] = isNeonRainbow ? Color.FromArgb("#171331")
                 : isDefault ? Color.FromArgb(isDarkMode ? "#122033" : "#FFFFFF")
-                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF") : buttonText,
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF")
+                : isThemeTwoLight ? Colors.White : buttonText,
             ["NavigationReportColor"] = reportColor,
             ["NavigationReportBrush"] = reportBrush,
             ["NavigationReportTextColor"] = isNeonRainbow ? Color.FromArgb("#171331")
                 : isDefault ? Color.FromArgb("#172332")
-                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF") : navigationText
+                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF")
+                : isThemeTwoLight ? Color.FromArgb("#3F2846") : navigationText
         };
     }
 
