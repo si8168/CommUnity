@@ -3,12 +3,14 @@
 public partial class LoginPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly Services.BackgroundDataSyncService _backgroundSync;
     private bool _submitting;
 
-    public LoginPage(DatabaseService databaseService)
+    public LoginPage(DatabaseService databaseService, Services.BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _backgroundSync = backgroundSync;
     }
 
     protected override void OnAppearing()
@@ -40,7 +42,7 @@ public partial class LoginPage : ContentPage
             if (user != null)
             {
                 UserSession.SignIn(user);
-                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
+                _backgroundSync.RequestSync();
                 await Shell.Current.GoToAsync("//MainPage");
             }
             else

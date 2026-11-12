@@ -15,7 +15,7 @@ public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
     private const string SessionTokenKey = "session_token";
-    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(5);
     private const double ReportsCacheRadiusKilometers = 20;
     private const int MaxCachedReports = 250;
     private const int MaxReportsCacheBytes = 2 * 1024 * 1024;
@@ -28,6 +28,8 @@ public class DatabaseService
     private volatile ReportsCacheDocument? _reportsCache;
     private DateTimeOffset _reportsLastChecked;
     private int _reportsMutationVersion;
+    private int _reportsVersion;
+    public int ReportsVersion => Volatile.Read(ref _reportsVersion);
     public bool ReportsRefreshFailed { get; private set; }
     private int _dataVersion;
     public int DataVersion => Volatile.Read(ref _dataVersion);
@@ -60,6 +62,8 @@ public class DatabaseService
     };
 
     private sealed record LoginResponse(string Token, User User);
+
+    public bool HasAuthenticatedSession => _httpClient.DefaultRequestHeaders.Authorization is not null;
 
     public DatabaseService(LocationService locationService)
     {
@@ -146,25 +150,6 @@ public class DatabaseService
     {
         lock (_listCacheLock) _listCache.Clear();
         Interlocked.Increment(ref _dataVersion);
-    }
-
-    public void PrefetchNavigationData(bool isAdmin) =>
-        _ = Task.Run(() => PrefetchNavigationDataAsync(isAdmin));
-
-    private async Task PrefetchNavigationDataAsync(bool isAdmin)
-    {
-        var requests = new List<Task>
-        {
-            GetCareRequestsAsync(), GetVolunteerTasksAsync(), GetReportsAsync(), GetMessagesAsync()
-        };
-        if (isAdmin)
-        {
-            requests.Add(GetAdminUsersAsync());
-            requests.Add(GetContentReportsAsync());
-            requests.Add(GetModerationHistoryAsync());
-        }
-        try { await Task.WhenAll(requests); }
-        catch { /* Pages can retry or fall back to local cache. */ }
     }
 
     private async Task<List<T>> GetCachedListAsync<T>(string route, bool forceRefresh = false, TimeSpan? duration = null)
@@ -317,13 +302,16 @@ public class DatabaseService
         }
     }
 
-    public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false)
+    public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false,
+        CancellationToken cancellationToken = default)
     {
         await EnsureReportsCacheLoadedAsync();
-        await _reportsSyncGate.WaitAsync();
+        await _reportsSyncGate.WaitAsync(cancellationToken);
         try
         {
-            if (!forceRefresh && DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration)
+            if (!forceRefresh &&
+                (!ReportsRefreshFailed || _reportsCache!.Reports.Count > 0) &&
+                DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration)
                 return _reportsCache!.Reports.ToList();
 
             var mutationVersion = Volatile.Read(ref _reportsMutationVersion);
@@ -333,20 +321,25 @@ public class DatabaseService
                 DateTime.UtcNow.Ticks - previous.LastFullRefreshUtcTicks >= TimeSpan.FromDays(1).Ticks;
 
             ReportsCacheDocument updated;
+            bool reportsChanged;
             using (var response = await _httpClient.GetAsync(needsFullSnapshot
                 ? "api/Reports/sync"
-                : $"api/Reports/sync?since={previous.CursorUtcTicks.ToString(CultureInfo.InvariantCulture)}"))
+                : $"api/Reports/sync?since={previous.CursorUtcTicks.ToString(CultureInfo.InvariantCulture)}",
+                cancellationToken))
             {
                 if (response.StatusCode == HttpStatusCode.NotFound)
                 {
                     // Older servers have no sync endpoint. Keep the device cache useful until deployment.
-                    var reports = await _httpClient.GetFromJsonAsync<List<Report>>("api/Reports", _jsonOptions) ?? new();
+                    var reports = await _httpClient.GetFromJsonAsync<List<Report>>(
+                        "api/Reports", _jsonOptions, cancellationToken) ?? new();
                     updated = new ReportsCacheDocument { Reports = reports };
+                    reportsChanged = true;
                 }
                 else
                 {
                     response.EnsureSuccessStatusCode();
-                    var sync = await response.Content.ReadFromJsonAsync<ReportSyncResponse>(_jsonOptions)
+                    var sync = await response.Content.ReadFromJsonAsync<ReportSyncResponse>(
+                        _jsonOptions, cancellationToken)
                         ?? throw new InvalidDataException("The reports sync response was empty.");
                     if (sync.CursorUtcTicks <= 0 || sync.Reports is null)
                         throw new InvalidDataException("The reports sync response was invalid.");
@@ -361,16 +354,24 @@ public class DatabaseService
                         LastFullRefreshUtcTicks = sync.IsFullSnapshot
                             ? sync.CursorUtcTicks : previous.LastFullRefreshUtcTicks
                     };
+                    reportsChanged = sync.IsFullSnapshot || sync.Reports.Count > 0;
                 }
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             _reportsCache = updated;
+            if (reportsChanged)
+                Interlocked.Increment(ref _reportsVersion);
             _reportsLastChecked = DateTimeOffset.UtcNow;
             if (mutationVersion != Volatile.Read(ref _reportsMutationVersion))
                 _reportsLastChecked = DateTimeOffset.MinValue;
             ReportsRefreshFailed = false;
             await SaveReportsCacheAsync(updated);
             return updated.Reports.ToList();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -648,7 +649,7 @@ public class DatabaseService
     public async Task<List<Message>> GetMessagesAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Message>()
-            : await GetCachedListAsync<Message>("api/Messages", forceRefresh, TimeSpan.FromSeconds(10));
+            : await GetCachedListAsync<Message>("api/Messages", forceRefresh);
 
     public async Task<int> SaveMessageAsync(Message message)
     {

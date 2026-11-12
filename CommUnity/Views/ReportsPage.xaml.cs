@@ -7,20 +7,49 @@ public partial class ReportsPage : ContentPage
 {
     private readonly DatabaseService _database;
     private readonly LocationService _locationService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private List<Report> _reports = new();
 
-    public ReportsPage(DatabaseService database, LocationService locationService)
+    public ReportsPage(DatabaseService database, LocationService locationService,
+        BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _database = database;
         _locationService = locationService;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
         await LoadReportsAsync(forceRefresh: false);
     }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.ReportsUpdated -= OnBackgroundReportsUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage != this) return;
+            try
+            {
+                _reports = await _database.GetCachedReportsAsync();
+                ApplyFilter();
+                ReportsSyncStatusLabel.IsVisible =
+                    await _locationService.GetRecentLocationForCacheAsync() is null;
+                if (ReportsSyncStatusLabel.IsVisible)
+                    ReportsSyncStatusLabel.Text = "Save nearby keeps reports within 20 km on this device.";
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Reports view refresh] {ex}");
+            }
+        });
 
     private async Task LoadReportsAsync(bool forceRefresh = false)
     {
@@ -38,7 +67,9 @@ public partial class ReportsPage : ContentPage
             ApplyFilter();
             ReportsSyncStatusLabel.IsVisible = _database.ReportsRefreshFailed;
             if (_database.ReportsRefreshFailed)
-                ReportsSyncStatusLabel.Text = "Showing saved reports · updates unavailable.";
+                ReportsSyncStatusLabel.Text = _reports.Count > 0
+                    ? "Showing saved reports · updates unavailable."
+                    : "Reports could not be loaded.";
             else if (await _locationService.GetRecentLocationForCacheAsync() is null)
             {
                 ReportsSyncStatusLabel.Text = "Save nearby keeps reports within 20 km on this device.";

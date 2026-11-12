@@ -1,17 +1,21 @@
 using Microsoft.Extensions.DependencyInjection;
+using CommUnity.Services;
 
 namespace CommUnity
 {
     public partial class AppShell : Shell
     {
         private readonly DatabaseService _databaseService;
+        private readonly BackgroundDataSyncService _backgroundSync;
         private Controls.NavigationBar? _navigationBar;
         private Controls.NavigationMenu? _navigationMenu;
         private Grid? _navigationMenuOverlay;
 
-        public AppShell(DatabaseService databaseService, IServiceProvider services)
+        public AppShell(DatabaseService databaseService, BackgroundDataSyncService backgroundSync,
+            IServiceProvider services)
         {
             _databaseService = databaseService;
+            _backgroundSync = backgroundSync;
             InitializeComponent();
             CachePage<Views.LoginPage>(LoginContent, services);
             CachePage<Views.MainPage>(HomeContent, services);
@@ -66,7 +70,7 @@ namespace CommUnity
                     return;
 
                 UserSession.SignIn(user);
-                _databaseService.PrefetchNavigationData(UserSession.IsAdmin);
+                _backgroundSync.RequestSync();
                 await GoToAsync("//MainPage");
             }
             catch (Exception)

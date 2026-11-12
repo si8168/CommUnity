@@ -5,20 +5,40 @@ namespace CommUnity.Views;
 public partial class VolunteerTasksPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private readonly SessionService _session;
     private List<VolunteerTask> _tasks = new();
 
-    public VolunteerTasksPage(DatabaseService databaseService, SessionService session)
+    public VolunteerTasksPage(DatabaseService databaseService, SessionService session,
+        BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
         _session = session;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
         await RefreshTasksAsync();
+    }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.DataUpdated -= OnBackgroundDataUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundDataUpdated(BackgroundDataKind kind)
+    {
+        if (kind != BackgroundDataKind.VolunteerTasks) return;
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage == this)
+                await RefreshTasksAsync();
+        });
     }
 
     private async Task RefreshTasksAsync(bool forceRefresh = false)

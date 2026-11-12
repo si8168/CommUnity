@@ -10,22 +10,27 @@ public partial class MapPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
     private readonly LocationService _locationService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private bool _mapDocumentLoaded;
     private bool _mapNavigationFailed;
     private bool _refreshingPins;
     private List<MapPinData> _pins = new();
 
-    public MapPage(DatabaseService databaseService, LocationService locationService)
+    public MapPage(DatabaseService databaseService, LocationService locationService,
+        BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
         _locationService = locationService;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         ThemePreviewHelper.ThemeChanged += OnThemeChanged;
+        _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
+        _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
         await ApplyMapThemeAsync();
         await RefreshPinsAsync();
     }
@@ -33,7 +38,23 @@ public partial class MapPage : ContentPage
     protected override void OnDisappearing()
     {
         ThemePreviewHelper.ThemeChanged -= OnThemeChanged;
+        _backgroundSync.ReportsUpdated -= OnBackgroundReportsUpdated;
+        _backgroundSync.DataUpdated -= OnBackgroundDataUpdated;
         base.OnDisappearing();
+    }
+
+    private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage != this) return;
+            try { await RefreshPinsAsync(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Map reports refresh] {ex}"); }
+        });
+
+    private void OnBackgroundDataUpdated(BackgroundDataKind kind)
+    {
+        if (kind != BackgroundDataKind.CareRequests) return;
+        OnBackgroundReportsUpdated(this, EventArgs.Empty);
     }
 
     private async void OnThemeChanged() => await ApplyMapThemeAsync();
@@ -95,7 +116,7 @@ public partial class MapPage : ContentPage
             {
                 reports = await reportsTask;
                 if (_databaseService.ReportsRefreshFailed)
-                    warning = "Reports: showing saved data";
+                    warning = reports.Count > 0 ? "Reports: showing saved data" : "Reports unavailable";
             }
             catch (Exception ex)
             {

@@ -7,21 +7,38 @@ namespace CommUnity.Views;
 public partial class ReportIssuePage : ContentPage
 {
     private readonly LocationService _locationService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private readonly ReportIssueViewModel _viewModel;
 
-    public ReportIssuePage(ReportIssueViewModel viewModel, LocationService locationService)
+    public ReportIssuePage(ReportIssueViewModel viewModel, LocationService locationService,
+        BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _viewModel = viewModel;
         _locationService = locationService;
+        _backgroundSync = backgroundSync;
         BindingContext = viewModel;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
         await _viewModel.LoadReportsAsync();
     }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.ReportsUpdated -= OnBackgroundReportsUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage == this)
+                await _viewModel.LoadReportsAsync();
+        });
 
     private async void OnUseLocationClicked(object sender, EventArgs e)
     {
