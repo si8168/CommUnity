@@ -25,9 +25,11 @@ namespace CommUnity
             CachePage<Views.ReportIssuePage>(ReportIssueContent, services);
             CachePage<Views.AboutPage>(AboutContent, services);
             CachePage<Views.AdminPanel>(AdminPanelContent, services);
+
+            // Shell route registrations for app-wide navigation
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
-            Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.ReportsPage), typeof(Views.ReportsPage));
+            Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
 

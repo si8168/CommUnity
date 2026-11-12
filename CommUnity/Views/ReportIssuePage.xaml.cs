@@ -39,7 +39,7 @@ public partial class ReportIssuePage : ContentPage
         }
         catch (Exception)
         {
-            await DisplayAlert("Location unavailable", "Location permission was denied or location is unavailable. You can enter coordinates manually.", "OK");
+            await DisplayAlert("Location unavailable", "Location permission was denied or unavailable.", "OK");
         }
         finally
         {

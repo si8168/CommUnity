@@ -46,7 +46,7 @@
         </Border>
 
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Label x:Name="MapStatusLabel" Text="Loading community pins…"
+            <Label x:Name="MapStatusLabel" Text="Loading community pins..."
                    Style="{StaticResource HelpTextStyle}" VerticalOptions="Center" />
             <Button Grid.Column="1" Text="Browse reports" Style="{StaticResource SecondaryButtonStyle}"
                     Clicked="OnBrowseReportsClicked" />

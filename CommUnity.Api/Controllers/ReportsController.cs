@@ -23,19 +23,33 @@ public class ReportsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
-        return await _context.Reports.AsNoTracking().ToListAsync();
+        return await _context.Reports
+            .AsNoTracking()
+            .Select(r => new Report
+            {
+                Id = r.Id,
+                Title = r.Title,
+                Description = r.Description,
+                Category = r.Category,
+                Location = r.Location,
+                ImageUrl = r.ImageUrl != null && r.ImageUrl.StartsWith("data:") ? null : r.ImageUrl,
+                Status = r.Status,
+                UserId = r.UserId,
+                Latitude = r.Latitude,
+                Longitude = r.Longitude,
+                DateSubmitted = r.DateSubmitted,
+                DateCreated = r.DateCreated,
+                Votes = r.Votes
+            })
+            .ToListAsync();
     }
 
-    [HttpGet("{id}")]
+    [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<Report>> GetReport(int id)
     {
         var report = await _context.Reports.FindAsync(id);
-        if (report == null)
-        {
-            return NotFound();
-        }
-        return report;
+        return report is null ? NotFound() : report;
     }
 
     [HttpPost]
@@ -46,7 +60,7 @@ public class ReportsController : ControllerBase
         {
             report.Id = 0;
             report.Votes = 0;
-            report.DateCreated = DateTime.UtcNow;
+            report.DateSubmitted = DateTime.UtcNow;
 
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();

@@ -31,8 +31,8 @@
                                 <Label Text="Report an issue" FontSize="29" FontAttributes="Bold"
                                        TextColor="{DynamicResource ThemeTextColor}"
                                        SemanticProperties.HeadingLevel="Level1" />
-                                <Label Text="*Description noises* Wait what noises does a description make-" 
-                                       Style="{StaticResource HelpTextStyle}" /> <!-- Replace this description pls-->
+                                <Label Text="Share local issues with your neighborhood and pin them on the map." 
+                                       Style="{StaticResource HelpTextStyle}" />
                             </VerticalStackLayout>
                             <Border Grid.Column="1" WidthRequest="54" HeightRequest="54" VerticalOptions="Center"
                                     Background="{DynamicResource NavigationReportBrush}" StrokeThickness="0"
@@ -65,7 +65,7 @@
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Category (optional)" Style="{StaticResource FieldLabelStyle}" />
                             <Border Style="{StaticResource FormFieldBorderStyle}">
-                                <Entry Placeholder="e.g. Maintenance, Graphiti, Pothole" Text="{Binding Category}"
+                                <Entry Placeholder="e.g. Maintenance, Graffiti, Pothole" Text="{Binding Category}"
                                        SemanticProperties.Description="Category, optional" />
                             </Border>
                         </VerticalStackLayout>

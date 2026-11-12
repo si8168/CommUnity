@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using CommUnity.Helpers;
 using CommUnity.Services;
-using Microsoft.Maui.Controls;
+using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
 
@@ -27,7 +27,7 @@ public partial class MapPage : ContentPage
         base.OnAppearing();
         ThemePreviewHelper.ThemeChanged += OnThemeChanged;
         await ApplyMapThemeAsync();
-        await RefreshPinsAsync();
+        await RefreshPinsAsync(forceRefresh: true);
     }
 
     protected override void OnDisappearing()
@@ -71,14 +71,32 @@ public partial class MapPage : ContentPage
 
         _refreshingPins = true;
         RefreshMapButton.IsEnabled = false;
+        MapStatusLabel.Text = "Loading community pins...";
+
+        List<Report> reports = new();
+        List<CareRequest> requests = new();
+        string? warning = null;
+
         try
         {
-            var reportsTask = _databaseService.GetReportsAsync(forceRefresh);
-            var requestsTask = _databaseService.GetCareRequestsAsync(forceRefresh);
-            await Task.WhenAll(reportsTask, requestsTask);
-            var reports = await reportsTask;
-            var requests = await requestsTask;
+            reports = await _databaseService.GetReportsAsync(forceRefresh);
+        }
+        catch (Exception ex)
+        {
+            warning = $"Reports: {ex.Message}";
+        }
 
+        try
+        {
+            requests = await _databaseService.GetCareRequestsAsync(forceRefresh);
+        }
+        catch (Exception ex)
+        {
+            warning ??= $"Care requests: {ex.Message}";
+        }
+
+        try
+        {
             _pins = reports
                 .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
                             GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
@@ -94,13 +112,11 @@ public partial class MapPage : ContentPage
             var missing = reports.Count + requests.Count - _pins.Count;
             MapStatusLabel.Text = _pins.Count == 1 ? "1 item on the map" : $"{_pins.Count} items on the map";
             if (missing > 0)
-                MapStatusLabel.Text += $" Â· {missing} without a map pin";
+                MapStatusLabel.Text += $" · {missing} without a map pin";
+            if (warning is not null)
+                MapStatusLabel.Text += $" ({warning})";
+
             await DrawPinsAsync();
-        }
-        catch (Exception ex)
-        {
-            MapStatusLabel.Text = "Unable to load map pins.";
-            await DisplayAlert("Map error", ex.Message, "OK");
         }
         finally
         {
@@ -113,10 +129,16 @@ public partial class MapPage : ContentPage
     {
         var json = JsonSerializer.Serialize(_pins.Select(p => new
         {
-            id = p.Id, kind = p.Kind, title = p.Title, description = p.Description,
-            category = p.Category, status = p.Status,
-            latitude = p.Latitude, longitude = p.Longitude
+            id = p.Id,
+            kind = p.Kind,
+            title = p.Title,
+            description = p.Description,
+            category = p.Category,
+            status = p.Status,
+            latitude = p.Latitude,
+            longitude = p.Longitude
         }));
+
         var script = $"renderCommunityPins({json}, " +
             $"{(ShowReports.IsChecked ? "true" : "false")}, " +
             $"{(ShowCareRequests.IsChecked ? "true" : "false")})";
@@ -143,10 +165,8 @@ public partial class MapPage : ContentPage
         _mapDocumentLoaded = e.Result == WebNavigationResult.Success;
         _mapNavigationFailed = !_mapDocumentLoaded;
         if (_mapNavigationFailed)
-        {
-            MapStatusLabel.Text = "Map could not load. Check internet connectivity.";
             return;
-        }
+
         await ApplyMapThemeAsync();
         await DrawPinsAsync();
     }
@@ -187,8 +207,7 @@ public partial class MapPage : ContentPage
 
     private async void OnFiltersChanged(object sender, CheckedChangedEventArgs e)
     {
-        if (CommunityWebView is not null)
-            await DrawPinsAsync();
+        if (CommunityWebView is not null) await DrawPinsAsync();
     }
 
     private async void OnRefreshClicked(object sender, EventArgs e)
@@ -221,13 +240,9 @@ public partial class MapPage : ContentPage
             var longitude = location.Longitude.ToString(CultureInfo.InvariantCulture);
             await EvaluateMapScriptAsync($"showCommunityLocation({latitude}, {longitude})");
         }
-        catch (Exception ex) when (ex is PermissionException or FeatureNotSupportedException)
+        catch (Exception ex)
         {
-            await DisplayAlert("Location permission", "Allow location access in device settings to use this feature.", "OK");
-        }
-        catch (Exception)
-        {
-            await DisplayAlert("Location unavailable", "Could not determine your position. Please try again.", "OK");
+            MapStatusLabel.Text = $"Location unavailable: {ex.Message}";
         }
     }
 

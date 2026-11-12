@@ -19,27 +19,65 @@
         Title="Home"
         ContentTemplate="{DataTemplate local:MainPage}"
         Route="MainPage" />
+
     <ShellContent 
         x:Name="MapContent"
         Title="Map" 
         ContentTemplate="{DataTemplate local:MapPage}" 
         Route="Map" />
+
     <ShellContent 
         x:Name="MessagesContent"
         Title="Messages" 
         ContentTemplate="{DataTemplate local:MessagesPage}" 
         Route="Messages" />
+
     <ShellContent 
         x:Name="SettingsContent"
         Title="Settings" 
-        ContentTemplate="{DataTemplate local:SettingsPage}" Route="Settings" />
-    
-    <ShellContent x:Name="AdminPanelContent" Title="Admin Panel" ContentTemplate="{DataTemplate local:AdminPanel}" Route="AdminPanel" />
-    <ShellContent x:Name="ProfileContent" Title="Profile" ContentTemplate="{DataTemplate local:ProfilePage}" Route="Profile" />
-    <ShellContent x:Name="NotificationsContent" Title="Notifications" ContentTemplate="{DataTemplate local:NotificationsPage}" Route="Notifications" />
-    <ShellContent x:Name="CareRequestsContent" Title="Care Requests" ContentTemplate="{DataTemplate local:CareRequestsPage}" Route="CareRequests" />
-    <ShellContent x:Name="VolunteerTasksContent" Title="Volunteer Tasks" ContentTemplate="{DataTemplate local:VolunteerTasksPage}" Route="VolunteerTasks" />
-    <ShellContent x:Name="ReportIssueContent" Title="Report Issue" ContentTemplate="{DataTemplate local:ReportIssuePage}" Route="ReportIssuePage" />
-    <ShellContent x:Name="AboutContent" Title="About" ContentTemplate="{DataTemplate local:AboutPage}" Route="About" />
+        ContentTemplate="{DataTemplate local:SettingsPage}" 
+        Route="Settings" />
+
+    <ShellContent 
+        x:Name="AdminPanelContent"
+        Title="Admin Panel" 
+        ContentTemplate="{DataTemplate local:AdminPanel}" 
+        Route="AdminPanel" />
+
+    <ShellContent 
+        x:Name="ProfileContent"
+        Title="Profile" 
+        ContentTemplate="{DataTemplate local:ProfilePage}" 
+        Route="Profile" />
+
+    <ShellContent 
+        x:Name="NotificationsContent"
+        Title="Notifications" 
+        ContentTemplate="{DataTemplate local:NotificationsPage}" 
+        Route="Notifications" />
+
+    <ShellContent 
+        x:Name="CareRequestsContent"
+        Title="Care Requests" 
+        ContentTemplate="{DataTemplate local:CareRequestsPage}" 
+        Route="CareRequests" />
+
+    <ShellContent 
+        x:Name="VolunteerTasksContent"
+        Title="Volunteer Tasks" 
+        ContentTemplate="{DataTemplate local:VolunteerTasksPage}" 
+        Route="VolunteerTasks" />
+
+    <ShellContent 
+        x:Name="ReportIssueContent"
+        Title="Report Issue" 
+        ContentTemplate="{DataTemplate local:ReportIssuePage}" 
+        Route="ReportIssuePage" />
+
+    <ShellContent 
+        x:Name="AboutContent"
+        Title="About" 
+        ContentTemplate="{DataTemplate local:AboutPage}" 
+        Route="About" />
 
 </Shell>

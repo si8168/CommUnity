@@ -4,11 +4,23 @@
 	<application android:allowBackup="true"
 	             android:icon="@mipmap/appicon"
 	             android:roundIcon="@mipmap/appicon_round"
-	             android:supportsRtl="true"></application>
+	             android:supportsRtl="true"
+	             android:networkSecurityConfig="@xml/network_security_config">
+
+		<!-- Google Maps Engine Meta Data Tag -->
+		<!-- Replace "YOUR_REAL_GOOGLE_MAPS_API_KEY" with a key from Google Cloud Console -->
+		<meta-data android:name="com.google.android.geo.API_KEY"
+		           android:value="YOUR_REAL_GOOGLE_MAPS_API_KEY" />
+
+	</application>
 
 	<!-- Network Permissions -->
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
+
+	<!-- Location Permissions for Maps -->
+	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
 	<!-- Camera & Storage Permissions -->
 	<uses-permission android:name="android.permission.CAMERA" />
@@ -26,6 +38,4 @@
 		</intent>
 	</queries>
 
-	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 </manifest>

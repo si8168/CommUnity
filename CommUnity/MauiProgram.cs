@@ -2,8 +2,8 @@
 using CommUnity.ViewModels;
 using CommUnity.Views;
 using Microsoft.Extensions.DependencyInjection;
-using CommUnity.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Controls.Hosting;
 
 namespace CommUnity
 {
@@ -14,6 +14,9 @@ namespace CommUnity
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+#if !WINDOWS
+                .UseMauiMaps() // Native map handler enabled for Android / iOS / MacCatalyst
+#endif
                 .ConfigureFonts(fonts =>
                 {
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
@@ -35,6 +38,7 @@ namespace CommUnity
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<Signup>();
             builder.Services.AddTransient<ProfilePage>();
+            builder.Services.AddTransient<ReportsPage>();
             builder.Services.AddTransient<ReportIssuePage>();
             builder.Services.AddTransient<CareRequestsPage>();
             builder.Services.AddTransient<VolunteerTasksPage>();
@@ -46,13 +50,9 @@ namespace CommUnity
             builder.Services.AddTransient<TaskDetailsPage>();
             builder.Services.AddTransient<ChatThreadPage>();
             builder.Services.AddTransient<ReportDetailsPage>();
-            builder.Services.AddTransient<ReportsPage>();
             builder.Services.AddTransient<CreateVolunteerTaskPage>();
             builder.Services.AddTransient<NotificationsPage>();
             builder.Services.AddTransient<AboutPage>();
-            builder.Services.AddSingleton<ReportService>();
-            builder.Services.AddTransient<ReportIssueViewModel>();
-            builder.Services.AddTransient<ReportIssuePage>();
 
 #if DEBUG
             builder.Logging.AddDebug();
