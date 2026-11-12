@@ -86,19 +86,31 @@ public partial class ReportIssuePage : ContentPage
             return;
         }
 
+        double lat = latitude ?? 0;
+        double lng = longitude ?? 0;
+
         var report = new Report
         {
             Title = TitleEntry.Text.Trim(),
             Description = DescriptionEditor.Text?.Trim() ?? string.Empty,
             Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
+            Status = "Active",
+            Location = (lat != 0 || lng != 0) ? $"{lat:F5}, {lng:F5}" : "Community Area",
             ImageUrl = _capturedPhotoPath,
-            Latitude = latitude ?? 0,
-            Longitude = longitude ?? 0,
+            Latitude = lat,
+            Longitude = lng,
             DateSubmitted = DateTime.UtcNow
         };
 
-        await _databaseService.SaveReportAsync(report);
-        await DisplayAlert("Report saved", "Your issue report has been successfully created.", "OK");
-        await Shell.Current.GoToAsync("..");
+        try
+        {
+            await _databaseService.SaveReportAsync(report);
+            await DisplayAlert("Report saved", "Your issue report has been successfully created.", "OK");
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception ex)
+        {
+            await DisplayAlert("Save failed", $"Server rejected the report: {ex.Message}", "OK");
+        }
     }
 }

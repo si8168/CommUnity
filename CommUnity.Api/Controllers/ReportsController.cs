@@ -23,7 +23,25 @@ public class ReportsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
-        return await _context.Reports.AsNoTracking().ToListAsync();
+        return await _context.Reports
+            .AsNoTracking()
+            .Select(r => new Report
+            {
+                Id = r.Id,
+                Title = r.Title,
+                Description = r.Description,
+                Category = r.Category,
+                Location = r.Location,
+                ImageUrl = r.ImageUrl != null && r.ImageUrl.StartsWith("data:") ? null : r.ImageUrl,
+                Status = r.Status,
+                UserId = r.UserId,
+                Latitude = r.Latitude,
+                Longitude = r.Longitude,
+                DateSubmitted = r.DateSubmitted,
+                DateCreated = r.DateCreated,
+                Votes = r.Votes
+            })
+            .ToListAsync();
     }
 
     [HttpGet("{id:int}")]

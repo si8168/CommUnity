@@ -1,51 +1,40 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:maps="clr-namespace:Microsoft.Maui.Controls.Maps;assembly=Microsoft.Maui.Controls.Maps"
              x:Class="CommUnity.Views.MapPage"
              Title="Community Map">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
 
-    <Grid RowDefinitions="Auto, *">
+        <Grid Grid.Row="0" Padding="16,14,16,4" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <VerticalStackLayout>
+                <Label Text="Community Map" FontSize="24" FontAttributes="Bold"/>
+                <Label Text="Red: reports  ·  Blue: care requests" FontSize="12" TextColor="Gray"/>
+            </VerticalStackLayout>
+            <Button Grid.Column="1" Text="Locate me" Clicked="OnLocateClicked" FontSize="12"
+                    BackgroundColor="{StaticResource Primary}" TextColor="White" />
+            <Button Grid.Column="2" Text="Refresh" Clicked="OnRefreshClicked" FontSize="12" />
+        </Grid>
 
-        <!-- Category Color Legend Bar -->
-        <ScrollView Grid.Row="0" Orientation="Horizontal" Padding="10" BackgroundColor="#1E2330">
-            <HorizontalStackLayout Spacing="16">
-                <HorizontalStackLayout Spacing="6">
-                    <BoxView Color="#F97316" WidthRequest="12" HeightRequest="12" CornerRadius="6" VerticalOptions="Center" />
-                    <Label Text="Maintenance" TextColor="White" FontSize="12" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-
-                <HorizontalStackLayout Spacing="6">
-                    <BoxView Color="#EF4444" WidthRequest="12" HeightRequest="12" CornerRadius="6" VerticalOptions="Center" />
-                    <Label Text="Safety / Warning" TextColor="White" FontSize="12" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-
-                <HorizontalStackLayout Spacing="6">
-                    <BoxView Color="#10B981" WidthRequest="12" HeightRequest="12" CornerRadius="6" VerticalOptions="Center" />
-                    <Label Text="Food" TextColor="White" FontSize="12" VerticalOptions="Center" />
-                </HorizontalStackLayout>
-
-                <HorizontalStackLayout Spacing="6">
-                    <BoxView Color="#3B82F6" WidthRequest="12" HeightRequest="12" CornerRadius="6" VerticalOptions="Center" />
-                    <Label Text="Care" TextColor="White" FontSize="12" VerticalOptions="Center" />
-                </HorizontalStackLayout>
+        <HorizontalStackLayout Grid.Row="1" Padding="14,0" Spacing="16" VerticalOptions="Center">
+            <HorizontalStackLayout Spacing="2">
+                <CheckBox x:Name="ShowReports" IsChecked="True" CheckedChanged="OnFiltersChanged"/>
+                <Label Text="Reports" VerticalTextAlignment="Center"/>
             </HorizontalStackLayout>
-        </ScrollView>
+            <HorizontalStackLayout Spacing="2">
+                <CheckBox x:Name="ShowCareRequests" IsChecked="True" CheckedChanged="OnFiltersChanged"/>
+                <Label Text="Care requests" VerticalTextAlignment="Center"/>
+            </HorizontalStackLayout>
+        </HorizontalStackLayout>
 
-        <!-- Container View Holding Platform-Conditional Native Map -->
-        <ContentView Grid.Row="1">
-            <OnPlatform x:TypeArguments="View">
-                <On Platform="Android, iOS, MacCatalyst">
-                    <maps:Map x:Name="CommunityMap" IsShowingUser="False" />
-                </On>
-                <On Platform="WinUI">
-                    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="10">
-                        <Label Text="🗺️ Map View" FontSize="20" FontAttributes="Bold" HorizontalOptions="Center" />
-                        <Label Text="Interactive map rendering is active on Android and iOS builds." TextColor="Gray" HorizontalOptions="Center" />
-                    </VerticalStackLayout>
-                </On>
-            </OnPlatform>
-        </ContentView>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Padding="12,4" ColumnSpacing="8">
+            <Label x:Name="MapStatusLabel" Text="Loading community pins..."
+                   TextColor="Gray" FontSize="12" VerticalTextAlignment="Center" />
+            <Button Grid.Column="1" Text="Browse reports" FontSize="12" Clicked="OnBrowseReportsClicked" />
+        </Grid>
 
+        <WebView Grid.Row="3" x:Name="CommunityWebView"
+                 Source="community-map.html"
+                 Navigated="OnMapNavigated"
+                 Navigating="OnMapNavigating"/>
     </Grid>
 </ContentPage>

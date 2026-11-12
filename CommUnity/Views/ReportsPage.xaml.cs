@@ -17,7 +17,7 @@ public partial class ReportsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await LoadReportsAsync();
+        await LoadReportsAsync(forceRefresh: false);
     }
 
     private async Task LoadReportsAsync(bool forceRefresh = false)
@@ -27,9 +27,10 @@ public partial class ReportsPage : ContentPage
             _reports = await _database.GetReportsAsync(forceRefresh);
             ApplyFilter();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            await DisplayAlert("Reports unavailable", "Could not load reports from local storage.", "OK");
+            if (Shell.Current?.CurrentPage == this)
+                await DisplayAlert("Reports unavailable", $"Could not load reports: {ex.Message}", "OK");
         }
     }
 
@@ -40,8 +41,8 @@ public partial class ReportsPage : ContentPage
         ReportsCollectionView.ItemsSource = _reports
             .Where(r => status is null or "All" ||
                         string.Equals(r.Status, status, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(r => r.Votes)
-            .ThenByDescending(r => r.DateSubmitted)
+            .OrderByDescending(r => r.DateSubmitted)
+            .ThenByDescending(r => r.Votes)
             .ToList();
     }
 
