@@ -4,6 +4,12 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
+    <Style x:Key="CommunityMark" TargetType="Image">
+        <Setter Property="Source" Value="{AppThemeBinding Light=community_mark_light.png, Dark=community_mark_dark.png}" />
+        <Setter Property="Aspect" Value="AspectFit" />
+        <Setter Property="AutomationProperties.IsInAccessibleTree" Value="False" />
+    </Style>
+
     <Style TargetType="ActivityIndicator">
         <Setter Property="Color" Value="{DynamicResource ThemeLinkColor}" />
     </Style>
