@@ -37,7 +37,8 @@ public class ReportsController : ControllerBase
             Longitude = report.Longitude,
             DateSubmitted = report.DateSubmitted,
             DateCreated = report.DateCreated,
-            Votes = report.Votes
+            Votes = report.Votes,
+            LastChangedUtcTicks = report.LastChangedUtcTicks
         });
 
     private Report WithImageUrl(Report report)
@@ -54,6 +55,25 @@ public class ReportsController : ControllerBase
         var reports = await ProjectReports(_context.Reports)
             .ToListAsync(HttpContext.RequestAborted);
         return reports.Select(WithImageUrl).ToList();
+    }
+
+    [HttpGet("sync")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ReportSyncResponse>> SyncReports([FromQuery] long? since = null)
+    {
+        // Capture the cursor before querying. A write during the query is included again next time.
+        var cursor = DateTime.UtcNow.Ticks;
+        var fullSnapshot = !since.HasValue || since.Value <= 0 || since.Value > cursor;
+        var query = fullSnapshot
+            ? _context.Reports.AsQueryable()
+            : _context.Reports.Where(report => report.LastChangedUtcTicks >= since!.Value);
+        var reports = await ProjectReports(query).ToListAsync(HttpContext.RequestAborted);
+        return new ReportSyncResponse
+        {
+            CursorUtcTicks = cursor,
+            IsFullSnapshot = fullSnapshot,
+            Reports = reports.Select(WithImageUrl).ToList()
+        };
     }
 
     [HttpGet("{id:int}/image")]
@@ -127,6 +147,7 @@ public class ReportsController : ControllerBase
             report.Id = 0;
             report.Votes = 0;
             report.DateSubmitted = DateTime.UtcNow;
+            report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
 
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
@@ -158,6 +179,7 @@ public class ReportsController : ControllerBase
         if (await _context.ReportVotes.AnyAsync(vote => vote.ReportId == id && vote.VoterEmail == email)) return Conflict();
         _context.ReportVotes.Add(new ReportVote { ReportId = id, VoterEmail = email, DateVotedUtcTicks = DateTime.UtcNow.Ticks });
         report.Votes++;
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
         return NoContent();
@@ -174,6 +196,7 @@ public class ReportsController : ControllerBase
         if (vote is null) return Conflict();
         _context.ReportVotes.Remove(vote);
         report.Votes = Math.Max(0, report.Votes - 1);
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
         await transaction.CommitAsync();
         return NoContent();
@@ -208,6 +231,7 @@ public class ReportsController : ControllerBase
             ChangedAtUtcTicks = DateTime.UtcNow.Ticks
         });
         report.Status = update.Status;
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
         return NoContent();
     }

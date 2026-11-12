@@ -203,6 +203,9 @@ namespace CommUnity.Api.Migrations
                     b.Property<double?>("Latitude")
                         .HasColumnType("float");
 
+                    b.Property<long>("LastChangedUtcTicks")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -225,6 +228,8 @@ namespace CommUnity.Api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("LastChangedUtcTicks");
 
                     b.ToTable("Reports");
                 });

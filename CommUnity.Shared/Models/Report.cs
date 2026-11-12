@@ -17,4 +17,5 @@ public class Report
     public DateTime DateSubmitted { get; set; } = DateTime.UtcNow;
     public DateTime DateCreated { get; set; } = DateTime.UtcNow;
     public int Votes { get; set; }
+    public long LastChangedUtcTicks { get; set; }
 }

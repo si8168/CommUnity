@@ -104,12 +104,11 @@ public class ReportIssueViewModel : BindableObject
 
         try
         {
+            var cached = await _databaseService.GetCachedReportsAsync();
+            ShowRecentReports(cached);
+
             var reportsList = await _databaseService.GetReportsAsync();
-            Reports.Clear();
-            foreach (var report in reportsList.OrderByDescending(report => report.DateCreated).Take(10))
-            {
-                Reports.Add(report);
-            }
+            ShowRecentReports(reportsList);
         }
         catch (Exception ex)
         {
@@ -120,6 +119,13 @@ public class ReportIssueViewModel : BindableObject
             _isLoadingReports = false;
             OnPropertyChanged(nameof(IsBusy));
         }
+    }
+
+    private void ShowRecentReports(List<Report> reports)
+    {
+        Reports.Clear();
+        foreach (var report in reports.OrderByDescending(report => report.DateCreated).Take(10))
+            Reports.Add(report);
     }
 
     public async Task TakePhotoAsync()

@@ -27,7 +27,7 @@ public partial class MapPage : ContentPage
         base.OnAppearing();
         ThemePreviewHelper.ThemeChanged += OnThemeChanged;
         await ApplyMapThemeAsync();
-        await RefreshPinsAsync(forceRefresh: true);
+        await RefreshPinsAsync();
     }
 
     protected override void OnDisappearing()
@@ -73,35 +73,45 @@ public partial class MapPage : ContentPage
         RefreshMapButton.IsEnabled = false;
         MapStatusLabel.Text = "Loading community pins...";
 
-        List<Report> reports = new();
-        List<CareRequest> requests = new();
-        string? warning = null;
-
         try
         {
-            reports = await _databaseService.GetReportsAsync(forceRefresh);
-        }
-        catch (Exception ex)
-        {
-            warning = $"Reports: {ex.Message}";
-        }
+            List<Report> reports = new();
+            List<CareRequest> requests = new();
+            string? warning = null;
 
-        try
-        {
-            requests = await _databaseService.GetCareRequestsAsync(forceRefresh);
-        }
-        catch (Exception ex)
-        {
-            warning ??= $"Care requests: {ex.Message}";
-        }
+            var cachedReports = await _databaseService.GetCachedReportsAsync();
+            if (cachedReports.Count > 0)
+            {
+                reports = cachedReports;
+                _pins = ReportPins(cachedReports).ToList();
+                MapStatusLabel.Text = $"{_pins.Count} saved report pin(s) · checking for updates...";
+                await DrawPinsAsync();
+            }
 
-        try
-        {
-            _pins = reports
-                .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
-                            GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
-                .Select(r => new MapPinData(r.Id, "Report", r.Title, r.Description, r.Category,
-                    r.Status, r.Latitude!.Value, r.Longitude!.Value))
+            var reportsTask = _databaseService.GetReportsAsync(forceRefresh);
+            var requestsTask = _databaseService.GetCareRequestsAsync(forceRefresh);
+
+            try
+            {
+                reports = await reportsTask;
+                if (_databaseService.ReportsRefreshFailed)
+                    warning = "Reports: showing saved data";
+            }
+            catch (Exception ex)
+            {
+                warning = $"Reports: {ex.Message}";
+            }
+
+            try
+            {
+                requests = await requestsTask;
+            }
+            catch (Exception ex)
+            {
+                warning ??= $"Care requests: {ex.Message}";
+            }
+
+            _pins = ReportPins(reports)
                 .Concat(requests
                     .Where(r => r.Latitude.HasValue && r.Longitude.HasValue &&
                                 GeoCoordinateHelper.IsMappable(r.Latitude.Value, r.Longitude.Value))
@@ -112,7 +122,7 @@ public partial class MapPage : ContentPage
             var missing = reports.Count + requests.Count - _pins.Count;
             MapStatusLabel.Text = _pins.Count == 1 ? "1 item on the map" : $"{_pins.Count} items on the map";
             if (missing > 0)
-                MapStatusLabel.Text += $" � {missing} without a map pin";
+                MapStatusLabel.Text += $" · {missing} without a map pin";
             if (warning is not null)
                 MapStatusLabel.Text += $" ({warning})";
 
@@ -124,6 +134,13 @@ public partial class MapPage : ContentPage
             RefreshMapButton.IsEnabled = true;
         }
     }
+
+    private static IEnumerable<MapPinData> ReportPins(IEnumerable<Report> reports) =>
+        reports
+            .Where(report => report.Latitude.HasValue && report.Longitude.HasValue &&
+                             GeoCoordinateHelper.IsMappable(report.Latitude.Value, report.Longitude.Value))
+            .Select(report => new MapPinData(report.Id, "Report", report.Title, report.Description,
+                report.Category, report.Status, report.Latitude!.Value, report.Longitude!.Value));
 
     private Task DrawPinsAsync()
     {
@@ -239,6 +256,8 @@ public partial class MapPage : ContentPage
             var latitude = location.Latitude.ToString(CultureInfo.InvariantCulture);
             var longitude = location.Longitude.ToString(CultureInfo.InvariantCulture);
             await EvaluateMapScriptAsync($"showCommunityLocation({latitude}, {longitude})");
+            try { await _databaseService.SaveNearbyReportsAsync(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Nearby reports cache] {ex}"); }
         }
         catch (Exception ex)
         {

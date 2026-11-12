@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.ReportsPage"
              Title="Community Reports">
-    <Grid Padding="18" RowDefinitions="Auto,Auto,*" RowSpacing="12">
+    <Grid Padding="18" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <VerticalStackLayout Spacing="4">
                 <Label Text="Community Reports" FontSize="24" FontAttributes="Bold"/>
@@ -24,7 +24,13 @@
             </Picker>
             <Button Grid.Column="1" Text="Refresh" Clicked="OnRefreshClicked"/>
         </Grid>
-        <CollectionView x:Name="ReportsCollectionView" Grid.Row="2" SelectionMode="None">
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label x:Name="ReportsSyncStatusLabel" FontSize="12" TextColor="Gray"
+                   VerticalTextAlignment="Center" IsVisible="False" />
+            <Button x:Name="SaveNearbyReportsButton" Grid.Column="1" Text="Save nearby"
+                    Clicked="OnSaveNearbyClicked" />
+        </Grid>
+        <CollectionView x:Name="ReportsCollectionView" Grid.Row="3" SelectionMode="None">
             <CollectionView.EmptyView>
                 <Label Text="No reports match this filter." Padding="16" HorizontalTextAlignment="Center"/>
             </CollectionView.EmptyView>
