@@ -22,6 +22,7 @@ namespace CommUnity
             CachePage<Views.NotificationsPage>(NotificationsContent, services);
             CachePage<Views.CareRequestsPage>(CareRequestsContent, services);
             CachePage<Views.VolunteerTasksPage>(VolunteerTasksContent, services);
+            CachePage<Views.ReportIssuePage>(ReportIssueContent, services);
             CachePage<Views.AboutPage>(AboutContent, services);
             CachePage<Views.AdminPanel>(AdminPanelContent, services);
 
@@ -31,7 +32,6 @@ namespace CommUnity
             Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
-            Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
 
             Loaded += (_, _) => AddNavigationBar();
             Loaded += RestoreSessionOnLaunch;

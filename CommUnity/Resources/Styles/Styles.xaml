@@ -465,4 +465,40 @@
         <Setter Property="HorizontalOptions" Value="Fill" />
         <Setter Property="CornerRadius" Value="0" />
     </Style>
+    <Style x:Key="SurfaceCardStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeSurfaceColor}" />
+        <Setter Property="Stroke" Value="{DynamicResource ThemeBorderBrush}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 20" />
+        <Setter Property="Padding" Value="18" />
+    </Style>
+    <Style x:Key="FormFieldBorderStyle" TargetType="Border">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeBackgroundColor}" />
+        <Setter Property="Stroke" Value="{DynamicResource ThemeBorderColor}" />
+        <Setter Property="StrokeShape" Value="RoundRectangle 10" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <Style x:Key="SectionHeadingStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="19" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{DynamicResource ThemeTextColor}" />
+        <Setter Property="SemanticProperties.HeadingLevel" Value="Level2" />
+    </Style>
+    <Style x:Key="FieldLabelStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontAttributes" Value="Bold" />
+        <Setter Property="TextColor" Value="{DynamicResource ThemeTextColor}" />
+    </Style>
+    <Style x:Key="HelpTextStyle" TargetType="Label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="TextColor" Value="{DynamicResource ThemeMutedTextColor}" />
+        <Setter Property="LineBreakMode" Value="WordWrap" />
+    </Style>
+    <Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+        <Setter Property="BackgroundColor" Value="{DynamicResource ThemeBackgroundColor}" />
+        <Setter Property="TextColor" Value="{DynamicResource ThemeTextColor}" />
+        <Setter Property="BorderColor" Value="{DynamicResource ThemeBorderColor}" />
+        <Setter Property="BorderWidth" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
 </ResourceDictionary>

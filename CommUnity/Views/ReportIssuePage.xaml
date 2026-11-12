@@ -1,58 +1,163 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
+             xmlns:viewmodels="clr-namespace:CommUnity.ViewModels"
+             xmlns:models="clr-namespace:CommUnity.Shared.Models;assembly=CommUnity.Shared"
              x:Class="CommUnity.Views.ReportIssuePage"
-             Title="Report Issue">
-    <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="12">
-            <Label Text="Report Community Issue" FontSize="22" FontAttributes="Bold"/>
+             x:DataType="viewmodels:ReportIssueViewModel"
+             Background="{DynamicResource ThemePageBackgroundBrush}"
+             Title="Report an Issue">
 
-            <!-- Issue Inputs -->
-            <Entry x:Name="TitleEntry" Placeholder="Issue Title (e.g., Pothole on Main St)" />
-            <Editor x:Name="DescriptionEditor" Placeholder="Detailed description..." HeightRequest="100"/>
+    <Grid>
+        <Image Source="galaxy_background.png" Aspect="AspectFill" InputTransparent="True"
+               IsVisible="{DynamicResource ThemeGalaxyDarkVisible}" />
+        <Image Source="galaxy_background_light.png" Aspect="AspectFill" InputTransparent="True"
+               IsVisible="{DynamicResource ThemeGalaxyLightVisible}" />
+        <BoxView BackgroundColor="{DynamicResource ThemeGalaxyScrimColor}" InputTransparent="True"
+                 IsVisible="{DynamicResource ThemeGalaxyVisible}" />
+        <controls:RainbowSparkleBackground />
 
-            <Picker x:Name="CategoryPicker" Title="Select Category">
-                <Picker.Items>
-                    <x:String>Pothole</x:String>
-                    <x:String>Graffiti</x:String>
-                    <x:String>Streetlight Fault</x:String>
-                    <x:String>Illegal Dumping</x:String>
-                    <x:String>Maintenance</x:String>
-                    <x:String>Safety</x:String>
-                    <x:String>Food</x:String>
-                    <x:String>Care</x:String>
-                </Picker.Items>
-            </Picker>
+        <ScrollView>
+            <VerticalStackLayout Padding="16,18,16,28" Spacing="14" MaximumWidthRequest="720"
+                                 HorizontalOptions="Fill">
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="0" StrokeThickness="2">
+                    <Grid RowDefinitions="5,Auto">
+                        <BoxView Background="{DynamicResource NavigationReportBrush}" />
+                        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="12" Padding="18,18,18,20">
+                            <VerticalStackLayout Spacing="5" VerticalOptions="Center">
+                                <Label Text="COMMUNITY REPORTS" FontSize="11" CharacterSpacing="1.5"
+                                       FontAttributes="Bold" TextColor="{DynamicResource ThemeLinkColor}" />
+                                <Label Text="Report an issue" FontSize="29" FontAttributes="Bold"
+                                       TextColor="{DynamicResource ThemeTextColor}"
+                                       SemanticProperties.HeadingLevel="Level1" />
+                                <Label Text="Share local issues with your neighborhood and pin them on the map." 
+                                       Style="{StaticResource HelpTextStyle}" />
+                            </VerticalStackLayout>
+                            <Border Grid.Column="1" WidthRequest="54" HeightRequest="54" VerticalOptions="Center"
+                                    Background="{DynamicResource NavigationReportBrush}" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 18" InputTransparent="True">
+                                <controls:NavigationIcon Icon="Map"
+                                                         IconColor="{DynamicResource NavigationReportTextColor}" />
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </Border>
 
-            <!-- Camera Section -->
-            <Label Text="Photo (optional)" FontAttributes="Bold" Margin="0,6,0,0"/>
-            <Button Text="📷 Take Photo of Issue" 
-                    Clicked="OnTakePhotoClicked"
-                    BackgroundColor="{StaticResource Primary}" 
-                    TextColor="White" />
+                <Border Style="{StaticResource SurfaceCardStyle}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Issue details" Style="{StaticResource SectionHeadingStyle}" />
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Title" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}">
+                                <Entry Placeholder="e.g. Broken streetlight" Text="{Binding Title}"
+                                       SemanticProperties.Description="Issue title" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Description" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,6">
+                                <Editor Placeholder="Tell us what happened"
+                                        Text="{Binding Description}" HeightRequest="104"
+                                        SemanticProperties.Description="Issue description" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Category (optional)" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}">
+                                <Entry Placeholder="e.g. Maintenance, Graffiti, Pothole" Text="{Binding Category}"
+                                       SemanticProperties.Description="Category, optional" />
+                            </Border>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
 
-            <Image x:Name="PhotoPreview" 
-                   IsVisible="False" 
-                   HeightRequest="180" 
-                   Aspect="AspectFit" 
-                   Margin="0,5" />
+                <Border Style="{StaticResource SurfaceCardStyle}">
+                    <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Location" Style="{StaticResource SectionHeadingStyle}" />
+                            <Label Text="Add a nearby landmark or an optional map pin. Leave both coordinates blank to post without a pin."
+                                   Style="{StaticResource HelpTextStyle}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Location description (optional)" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}">
+                                <Entry Placeholder="e.g. Main Street near the library" Text="{Binding Location}"
+                                       SemanticProperties.Description="Location description, optional" />
+                            </Border>
+                        </VerticalStackLayout>
+                        <Button x:Name="UseLocationButton" Text="Use my current location"
+                                Style="{StaticResource SecondaryButtonStyle}" Clicked="OnUseLocationClicked" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <Border Style="{StaticResource FormFieldBorderStyle}">
+                                <Entry x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"
+                                       Text="{Binding Latitude}" SemanticProperties.Description="Latitude" />
+                            </Border>
+                            <Border Grid.Column="1" Style="{StaticResource FormFieldBorderStyle}">
+                                <Entry x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"
+                                       Text="{Binding Longitude}" SemanticProperties.Description="Longitude" />
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
 
-            <!-- Location Section -->
-            <Label Text="Location (optional)" FontAttributes="Bold" Margin="0,6,0,0"/>
-            <Label Text="Location coordinates allow your issue to appear as a pin on the Community Map."
-                   TextColor="Gray" FontSize="12"/>
+                <Border Style="{StaticResource SurfaceCardStyle}">
+                    <VerticalStackLayout Spacing="10">
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Photo (optional)" Style="{StaticResource SectionHeadingStyle}" />
+                            <Label Text="A photo can help people recognise the issue."
+                                   Style="{StaticResource HelpTextStyle}" />
+                        </VerticalStackLayout>
+                        <Button Text="Take a photo" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding TakePhotoCommand}" />
+                        <Border Style="{StaticResource FormFieldBorderStyle}" Padding="4" IsVisible="{Binding HasPhoto}">
+                            <Image Source="{Binding SelectedPhotoPath}" HeightRequest="160" Aspect="AspectFit"
+                                   SemanticProperties.Description="Selected report photo" />
+                        </Border>
+                    </VerticalStackLayout>
+                </Border>
 
-            <Button Text="Use my current location" Clicked="OnUseLocationClicked"
-                    BackgroundColor="#3B82F6" TextColor="White"/>
+                <Button Text="Submit report" Command="{Binding SubmitReportCommand}" IsEnabled="{Binding IsNotBusy}"
+                        CornerRadius="14" MinimumHeightRequest="52" FontAttributes="Bold" />
 
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                <Entry Grid.Column="0" x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"/>
-                <Entry Grid.Column="1" x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"/>
-            </Grid>
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="16,12" Margin="0,8,0,0">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <Label Text="Recent community reports" Style="{StaticResource SectionHeadingStyle}"
+                               VerticalOptions="Center" />
+                        <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                           HeightRequest="22" WidthRequest="22" VerticalOptions="Center" />
+                    </Grid>
+                </Border>
 
-            <!-- Submit Button -->
-            <Button Text="Submit Report" Clicked="OnSubmitReportClicked"
-                    BackgroundColor="Green" TextColor="White" Margin="0,12,0,0" />
-        </VerticalStackLayout>
-    </ScrollView>
+                <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Reports}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="models:Report">
+                            <Border Style="{StaticResource SurfaceCardStyle}">
+                                <VerticalStackLayout Spacing="7">
+                                    <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeLinkColor}" />
+                                    <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeTextColor}" />
+                                    <Label Text="{Binding Description}" Style="{StaticResource HelpTextStyle}"
+                                           MaxLines="2" LineBreakMode="TailTruncation" />
+                                    <Image Source="{Binding ImageUrl}" HeightRequest="120" Aspect="AspectFill">
+                                        <Image.Triggers>
+                                            <DataTrigger TargetType="Image" Binding="{Binding ImageUrl}" Value="{x:Null}">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                            <DataTrigger TargetType="Image" Binding="{Binding ImageUrl}" Value="">
+                                                <Setter Property="IsVisible" Value="False" />
+                                            </DataTrigger>
+                                        </Image.Triggers>
+                                    </Image>
+                                    <Label Text="{Binding DateCreated, StringFormat='Posted {0:g}'}"
+                                           Style="{StaticResource HelpTextStyle}" FontSize="12" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </ScrollView>
+    </Grid>
 </ContentPage>

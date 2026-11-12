@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
 <ResourceDictionary 
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -12,6 +12,10 @@
     <Color x:Key="Secondary">#DFD8F7</Color>
     <Color x:Key="SecondaryDarkText">#9880e5</Color>
     <Color x:Key="Tertiary">#2B0B98</Color>
+
+    <Color x:Key="MapReportColor">#D64C3E</Color>
+    <Color x:Key="MapCareRequestColor">#3875D7</Color>
+    <Color x:Key="MapLocationColor">#21845D</Color>
 
     <!-- Live theme roles; ThemeColorService replaces these when a palette or mode changes. -->
     <Color x:Key="ThemeBackgroundColor">#FFFFFF</Color>
