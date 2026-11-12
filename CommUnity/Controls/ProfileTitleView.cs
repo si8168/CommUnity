@@ -11,6 +11,7 @@ public interface ITopBarActionPage
 public sealed class ProfileTitleView : Grid
 {
     private readonly Label _username;
+    private readonly HorizontalLogo _logo;
     private readonly Grid _pageActionHost;
     private readonly Button _pageActionButton;
 
@@ -23,6 +24,14 @@ public sealed class ProfileTitleView : Grid
             new ColumnDefinition(GridLength.Auto),
             new ColumnDefinition(GridLength.Auto)
         };
+
+        _logo = new HorizontalLogo
+        {
+            Margin = new Thickness(4, 0, 0, 0)
+        };
+        Grid.SetColumn(_logo, 0);
+        Children.Add(_logo);
+        SizeChanged += (_, _) => UpdateLogoLayout();
 
         _pageActionHost = new Grid
         {
@@ -108,5 +117,17 @@ public sealed class ProfileTitleView : Grid
         _pageActionButton.IsEnabled = !UserSession.IsGuest;
         _pageActionButton.Text = actionPage?.TopBarActionText;
         _pageActionButton.Command = actionPage?.TopBarActionCommand;
+        UpdateLogoLayout();
+    }
+
+    private void UpdateLogoLayout()
+    {
+        if (Width <= 0)
+            return;
+
+        const double reservedProfileWidth = 172;
+        const double wordmarkWidth = 140;
+        var actionWidth = _pageActionHost.IsVisible ? _pageActionHost.WidthRequest : 0;
+        _logo.ShowWordmark = Width - actionWidth - reservedProfileWidth >= wordmarkWidth;
     }
 }

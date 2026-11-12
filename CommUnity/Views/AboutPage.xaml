@@ -4,7 +4,10 @@
              x:Class="CommUnity.Views.AboutPage"
              Title="About CommUnity">
     <VerticalStackLayout Padding="30" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
-        <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center"/>
+        <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+            <Image Style="{StaticResource CommunityMark}" WidthRequest="88" HeightRequest="74" />
+            <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+        </VerticalStackLayout>
         <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
 
         <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project." 
