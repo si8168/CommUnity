@@ -22,12 +22,13 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 
-		<!-- Prevents Mono debugger disconnects on physical Samsung devices -->
-		<AndroidEnableFastDeployment>false</AndroidEnableFastDeployment>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net9.0-android|AnyCPU'">
-		<EmbedAssembliesIntoApk>True</EmbedAssembliesIntoApk>
+		<!-- Keep assemblies outside the APK for quicker emulator builds and deployment.
+		     Use -p:CommUnityFullApkDebug=true for physical devices that need a full APK. -->
+		<EmbedAssembliesIntoApk Condition="'$(CommUnityFullApkDebug)' != 'true'">False</EmbedAssembliesIntoApk>
+		<EmbedAssembliesIntoApk Condition="'$(CommUnityFullApkDebug)' == 'true'">True</EmbedAssembliesIntoApk>
 	</PropertyGroup>
 
 	<ItemGroup>

@@ -2,6 +2,7 @@
 using System.Windows.Input;
 using CommUnity.Helpers;
 using CommUnity.Shared.Models;
+using Microsoft.Maui.Graphics.Platform;
 
 namespace CommUnity.ViewModels;
 
@@ -105,7 +106,7 @@ public class ReportIssueViewModel : BindableObject
         {
             var reportsList = await _databaseService.GetReportsAsync();
             Reports.Clear();
-            foreach (var report in reportsList)
+            foreach (var report in reportsList.OrderByDescending(report => report.DateCreated).Take(10))
             {
                 Reports.Add(report);
             }
@@ -150,15 +151,7 @@ public class ReportIssueViewModel : BindableObject
 
                     if (photo != null)
                     {
-                        // Save photo locally so image preview remains accessible
-                        string localFilePath = Path.Combine(FileSystem.CacheDirectory, photo.FileName);
-                        using (Stream sourceStream = await photo.OpenReadAsync())
-                        using (FileStream localFileStream = File.OpenWrite(localFilePath))
-                        {
-                            await sourceStream.CopyToAsync(localFileStream);
-                        }
-
-                        SelectedPhotoPath = localFilePath;
+                        SelectedPhotoPath = await SavePhotoForReportAsync(photo);
                     }
                 }
                 else
@@ -177,6 +170,37 @@ public class ReportIssueViewModel : BindableObject
                 }
             }
         });
+    }
+
+    private static async Task<string> SavePhotoForReportAsync(FileResult photo)
+    {
+        var compressedPath = Path.Combine(FileSystem.CacheDirectory, $"report-{Guid.NewGuid():N}.jpg");
+        try
+        {
+            await Task.Run(async () =>
+            {
+                await using var source = await photo.OpenReadAsync();
+                using var image = PlatformImage.FromStream(source)
+                    ?? throw new InvalidOperationException("The captured photo could not be decoded.");
+                using var scaled = image.Downsize(1600f);
+                await using var destination = File.Create(compressedPath);
+                await scaled.SaveAsync(destination, ImageFormat.Jpeg, 0.72f);
+            });
+            return compressedPath;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Photo compression error]: {ex.Message}");
+            if (File.Exists(compressedPath)) File.Delete(compressedPath);
+
+            // Keep photo capture usable if this device cannot decode the camera format.
+            var originalPath = Path.Combine(FileSystem.CacheDirectory,
+                $"report-{Guid.NewGuid():N}{Path.GetExtension(photo.FileName)}");
+            await using var source = await photo.OpenReadAsync();
+            await using var destination = File.Create(originalPath);
+            await source.CopyToAsync(destination);
+            return originalPath;
+        }
     }
 
     private async Task SubmitReportAsync()
@@ -213,7 +237,15 @@ public class ReportIssueViewModel : BindableObject
             if (!string.IsNullOrWhiteSpace(SelectedPhotoPath) && File.Exists(SelectedPhotoPath))
             {
                 byte[] imageBytes = await File.ReadAllBytesAsync(SelectedPhotoPath);
-                imageBase64Data = $"data:image/jpeg;base64,{Convert.ToBase64String(imageBytes)}";
+                var contentType = Path.GetExtension(SelectedPhotoPath).ToLowerInvariant() switch
+                {
+                    ".png" => "image/png",
+                    ".webp" => "image/webp",
+                    ".heic" => "image/heic",
+                    ".heif" => "image/heif",
+                    _ => "image/jpeg"
+                };
+                imageBase64Data = $"data:{contentType};base64,{Convert.ToBase64String(imageBytes)}";
             }
 
             // 3. Build payload

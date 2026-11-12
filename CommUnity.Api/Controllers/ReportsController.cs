@@ -19,37 +19,103 @@ public class ReportsController : ControllerBase
         _context = context;
     }
 
+    // Project only the small fields used by lists and details. ImageUrl can contain megabytes
+    // of base64 data, so the query reads only whether an image exists.
+    private static IQueryable<Report> ProjectReports(IQueryable<Report> reports) =>
+        reports.AsNoTracking().Select(report => new Report
+        {
+            Id = report.Id,
+            Title = report.Title,
+            Description = report.Description,
+            Category = report.Category,
+            Location = report.Location,
+            ImageUrl = report.ImageUrl != null && EF.Functions.DataLength(report.ImageUrl) > 0
+                ? "image" : null,
+            Status = report.Status,
+            UserId = report.UserId,
+            Latitude = report.Latitude,
+            Longitude = report.Longitude,
+            DateSubmitted = report.DateSubmitted,
+            DateCreated = report.DateCreated,
+            Votes = report.Votes
+        });
+
+    private Report WithImageUrl(Report report)
+    {
+        if (report.ImageUrl is not null)
+            report.ImageUrl = Url.Action(nameof(GetReportImage), "Reports", new { id = report.Id }, Request.Scheme);
+        return report;
+    }
+
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
-        return await _context.Reports
-            .AsNoTracking()
-            .Select(r => new Report
-            {
-                Id = r.Id,
-                Title = r.Title,
-                Description = r.Description,
-                Category = r.Category,
-                Location = r.Location,
-                ImageUrl = r.ImageUrl != null && r.ImageUrl.StartsWith("data:") ? null : r.ImageUrl,
-                Status = r.Status,
-                UserId = r.UserId,
-                Latitude = r.Latitude,
-                Longitude = r.Longitude,
-                DateSubmitted = r.DateSubmitted,
-                DateCreated = r.DateCreated,
-                Votes = r.Votes
-            })
-            .ToListAsync();
+        var reports = await ProjectReports(_context.Reports)
+            .ToListAsync(HttpContext.RequestAborted);
+        return reports.Select(WithImageUrl).ToList();
+    }
+
+    [HttpGet("{id:int}/image")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetReportImage(int id)
+    {
+        var image = await _context.Reports.AsNoTracking()
+            .Where(report => report.Id == id)
+            .Select(report => report.ImageUrl)
+            .SingleOrDefaultAsync(HttpContext.RequestAborted);
+        if (string.IsNullOrWhiteSpace(image)) return NotFound();
+
+        if (Uri.TryCreate(image, UriKind.Absolute, out var uri) &&
+            uri.Scheme is "https" or "http")
+            return Redirect(image);
+
+        string? declaredContentType = null;
+        if (image.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            var separator = image.IndexOf(',');
+            if (separator < 0 ||
+                !image[..separator].Contains(";base64", StringComparison.OrdinalIgnoreCase))
+                return NotFound();
+            declaredContentType = image[5..separator].Split(';')[0].ToLowerInvariant();
+            image = image[(separator + 1)..];
+        }
+
+        try
+        {
+            var bytes = Convert.FromBase64String(image);
+            if (bytes.Length == 0) return NotFound();
+
+            var data = bytes.AsSpan();
+            var contentType = data.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 })
+                ? "image/png"
+                : data.StartsWith(new byte[] { 0x47, 0x49, 0x46, 0x38 })
+                    ? "image/gif"
+                    : data.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })
+                        ? "image/jpeg"
+                        : data.Length >= 12 && data[..4].SequenceEqual("RIFF"u8) &&
+                          data[8..12].SequenceEqual("WEBP"u8)
+                            ? "image/webp"
+                            : "application/octet-stream";
+            if (contentType == "application/octet-stream" &&
+                declaredContentType is "image/webp" or "image/heic" or "image/heif")
+                contentType = declaredContentType;
+            Response.Headers.CacheControl = "public, max-age=86400";
+            return File(bytes, contentType);
+        }
+        catch (FormatException)
+        {
+            return NotFound();
+        }
     }
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<Report>> GetReport(int id)
     {
-        var report = await _context.Reports.FindAsync(id);
-        return report is null ? NotFound() : report;
+        var report = await ProjectReports(_context.Reports.Where(report => report.Id == id))
+            .SingleOrDefaultAsync(HttpContext.RequestAborted);
+        return report is null ? NotFound() : WithImageUrl(report);
     }
 
     [HttpPost]
@@ -65,7 +131,8 @@ public class ReportsController : ControllerBase
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetReport), new { id = report.Id }, report);
+            // The saved image remains in the database; return its small URL instead of echoing the upload.
+            return CreatedAtAction(nameof(GetReport), new { id = report.Id }, WithImageUrl(report));
         }
         catch (Exception ex)
         {
