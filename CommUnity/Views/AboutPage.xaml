@@ -3,21 +3,27 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.AboutPage"
              Title="About CommUnity">
-    <VerticalStackLayout Padding="30" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
-        <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-            <Image Style="{StaticResource CommunityMark}" WidthRequest="88" HeightRequest="74" />
-            <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+    <Grid Padding="30" RowDefinitions="*,Auto">
+        <VerticalStackLayout Grid.Row="0" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
+            <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
+                <Image Style="{StaticResource CommunityMark}" WidthRequest="88" HeightRequest="74" />
+                <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+            </VerticalStackLayout>
+            <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
+
+            <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project."
+                   FontSize="16"
+                   HorizontalTextAlignment="Center"
+                   Margin="0,10,0,10"/>
+
+            <Label Text="Empowering local neighborhoods through transparent infrastructure reporting, care requests, and volunteer task coordination."
+                   FontSize="14"
+                   TextColor="{DynamicResource ThemeMutedTextColor}"
+                   HorizontalTextAlignment="Center"/>
         </VerticalStackLayout>
-        <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
-
-        <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project." 
-               FontSize="16" 
-               HorizontalTextAlignment="Center"
-               Margin="0,10,0,10"/>
-
-        <Label Text="Empowering local neighborhoods through transparent infrastructure reporting, care requests, and volunteer task coordination." 
-               FontSize="14" 
-               TextColor="{DynamicResource ThemeMutedTextColor}" 
-               HorizontalTextAlignment="Center"/>
-    </VerticalStackLayout>
+        <VerticalStackLayout Grid.Row="1" Spacing="2" Margin="0,12,0,0" HorizontalOptions="Center">
+            <Label x:Name="ClientVersionLabel" FontSize="10" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
+            <Label x:Name="ServerVersionLabel" Text="Server Version: Unavailable" FontSize="10" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
+        </VerticalStackLayout>
+    </Grid>
 </ContentPage>

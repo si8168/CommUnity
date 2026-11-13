@@ -55,6 +55,7 @@ public class DatabaseService
 
     private readonly HttpClient _httpClient = new(new SocketsHttpHandler
     {
+        UseProxy = false,
         PooledConnectionLifetime = TimeSpan.FromSeconds(30),
         ConnectTimeout = TimeSpan.FromSeconds(15)
     })
@@ -71,6 +72,25 @@ public class DatabaseService
     {
         _locationService = locationService;
     }
+
+    public async Task<string?> GetServerVersionAsync(CancellationToken cancellationToken = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            using var response = await _httpClient.GetAsync("api/version", timeout.Token);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            var result = await response.Content.ReadFromJsonAsync<ServerVersionResponse>(_jsonOptions, timeout.Token);
+            return string.IsNullOrWhiteSpace(result?.Version) ? null : result.Version;
+        }
+        catch (HttpRequestException) { return null; }
+        catch (TaskCanceledException) { return null; }
+        catch (JsonException) { return null; }
+    }
+
+    private sealed record ServerVersionResponse(string Version);
 
     public async Task<User?> LoginAsync(string email, string password)
     {
@@ -349,9 +369,9 @@ public class DatabaseService
                 : $"api/Reports/sync?since={previous.CursorUtcTicks.ToString(CultureInfo.InvariantCulture)}",
                 cancellationToken))
             {
-                if (response.StatusCode == HttpStatusCode.NotFound)
+                if (await IsLegacyReportsSyncRouteAsync(response, cancellationToken))
                 {
-                    // Older servers have no sync endpoint. Keep the device cache useful until deployment.
+                    // Older servers route "sync" through the report ID endpoint and return 400.
                     var reports = await _httpClient.GetFromJsonAsync<List<Report>>(
                         "api/Reports", _jsonOptions, cancellationToken) ?? new();
                     updated = new ReportsCacheDocument { Reports = reports };
@@ -421,6 +441,19 @@ public class DatabaseService
         foreach (var report in changed)
             byId[report.Id] = report;
         return byId.Values.ToList();
+    }
+
+    private static async Task<bool> IsLegacyReportsSyncRouteAsync(HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return true;
+        if (response.StatusCode != HttpStatusCode.BadRequest)
+            return false;
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        return body.Contains("\"id\"", StringComparison.OrdinalIgnoreCase) &&
+            body.Contains("'sync'", StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task EnsureReportsCacheLoadedAsync()
