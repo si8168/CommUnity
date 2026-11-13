@@ -5,7 +5,10 @@
              x:Class="CommUnity.Views.MessagesPage"
              Title="Messages">
     <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Direct Messages" FontSize="22" FontAttributes="Bold"/>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label Text="Direct Messages" FontSize="22" FontAttributes="Bold" />
+            <Button Grid.Column="1" Text="Refresh" Clicked="OnRefreshClicked" />
+        </Grid>
 
         <CollectionView x:Name="MessagesCollectionView">
             <CollectionView.ItemTemplate>

@@ -1,20 +1,23 @@
 using System.Net;
+using CommUnity.Services;
 
 namespace CommUnity.Views;
 
 public partial class AdminPanel : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private List<AdminUser> _users = new();
     private const int PageSize = 6;
     private int _pageIndex;
     private bool _busy;
     private DateTimeOffset _lastLoadedAt;
     private int _lastLoadedVersion = -1;
-    public AdminPanel(DatabaseService databaseService)
+    public AdminPanel(DatabaseService databaseService, BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
@@ -25,12 +28,31 @@ public partial class AdminPanel : ContentPage
             await Shell.Current.GoToAsync("//MainPage");
             return;
         }
+        _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
         if (_lastLoadedVersion == _databaseService.DataVersion &&
             DateTimeOffset.UtcNow - _lastLoadedAt < TimeSpan.FromMinutes(1))
             return;
         await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
         _lastLoadedAt = DateTimeOffset.UtcNow;
         _lastLoadedVersion = _databaseService.DataVersion;
+    }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.DataUpdated -= OnBackgroundDataUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundDataUpdated(BackgroundDataKind kind)
+    {
+        if (kind != BackgroundDataKind.Admin) return;
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage != this || !UserSession.IsAdmin) return;
+            await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
+            _lastLoadedAt = DateTimeOffset.UtcNow;
+            _lastLoadedVersion = _databaseService.DataVersion;
+        });
     }
 
     private async Task LoadUsersAsync(bool forceRefresh = false)

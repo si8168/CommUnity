@@ -22,6 +22,9 @@ namespace CommUnity.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<Report>()
+                .HasIndex(report => report.LastChangedUtcTicks);
+
             modelBuilder.Entity<ReportVote>(entity =>
             {
                 entity.HasIndex(vote => new { vote.ReportId, vote.VoterEmail }).IsUnique();

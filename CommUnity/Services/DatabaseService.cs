@@ -4,7 +4,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using CommUnity.Helpers;
+using CommUnity.Services;
 using CommUnity.Shared.Models;
+using Microsoft.Maui.Devices.Sensors;
 
 namespace CommUnity;
 
@@ -12,14 +15,36 @@ public class DatabaseService
 {
     private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
     private const string SessionTokenKey = "session_token";
-    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(5);
+    private const double ReportsCacheRadiusKilometers = 20;
+    private const int MaxCachedReports = 250;
+    private const int MaxReportsCacheBytes = 2 * 1024 * 1024;
+    private const int MaxReportsCacheReadBytes = 16 * 1024 * 1024;
+    private readonly LocationService _locationService;
     private readonly object _listCacheLock = new();
     private readonly Dictionary<string, (Task<object> Result, DateTimeOffset ExpiresAt)> _listCache = new();
+    private readonly SemaphoreSlim _reportsLoadGate = new(1, 1);
+    private readonly SemaphoreSlim _reportsSyncGate = new(1, 1);
+    private volatile ReportsCacheDocument? _reportsCache;
+    private volatile bool _reportsLoadedFromServerThisSession;
+    private DateTimeOffset _reportsLastChecked;
+    private DateTimeOffset _reportsLastAttemptFinishedAt;
+    private int _reportsMutationVersion;
+    private int _reportsVersion;
+    public int ReportsVersion => Volatile.Read(ref _reportsVersion);
+    public bool ReportsRefreshFailed { get; private set; }
     private int _dataVersion;
     public int DataVersion => Volatile.Read(ref _dataVersion);
 
     private static string ReportsCachePath =>
         Path.Combine(FileSystem.AppDataDirectory, "reports_cache.json");
+
+    private sealed class ReportsCacheDocument
+    {
+        public List<Report> Reports { get; set; } = new();
+        public long CursorUtcTicks { get; set; }
+        public long LastFullRefreshUtcTicks { get; set; }
+    }
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
@@ -30,6 +55,7 @@ public class DatabaseService
 
     private readonly HttpClient _httpClient = new(new SocketsHttpHandler
     {
+        UseProxy = false,
         PooledConnectionLifetime = TimeSpan.FromSeconds(30),
         ConnectTimeout = TimeSpan.FromSeconds(15)
     })
@@ -39,6 +65,32 @@ public class DatabaseService
     };
 
     private sealed record LoginResponse(string Token, User User);
+
+    public bool HasAuthenticatedSession => _httpClient.DefaultRequestHeaders.Authorization is not null;
+
+    public DatabaseService(LocationService locationService)
+    {
+        _locationService = locationService;
+    }
+
+    public async Task<string?> GetServerVersionAsync(CancellationToken cancellationToken = default)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(5));
+        try
+        {
+            using var response = await _httpClient.GetAsync("api/version", timeout.Token);
+            if (!response.IsSuccessStatusCode)
+                return null;
+            var result = await response.Content.ReadFromJsonAsync<ServerVersionResponse>(_jsonOptions, timeout.Token);
+            return string.IsNullOrWhiteSpace(result?.Version) ? null : result.Version;
+        }
+        catch (HttpRequestException) { return null; }
+        catch (TaskCanceledException) { return null; }
+        catch (JsonException) { return null; }
+    }
+
+    private sealed record ServerVersionResponse(string Version);
 
     public async Task<User?> LoginAsync(string email, string password)
     {
@@ -120,25 +172,6 @@ public class DatabaseService
     {
         lock (_listCacheLock) _listCache.Clear();
         Interlocked.Increment(ref _dataVersion);
-    }
-
-    public void PrefetchNavigationData(bool isAdmin) =>
-        _ = Task.Run(() => PrefetchNavigationDataAsync(isAdmin));
-
-    private async Task PrefetchNavigationDataAsync(bool isAdmin)
-    {
-        var requests = new List<Task>
-        {
-            GetCareRequestsAsync(), GetVolunteerTasksAsync(), GetReportsAsync(), GetMessagesAsync()
-        };
-        if (isAdmin)
-        {
-            requests.Add(GetAdminUsersAsync());
-            requests.Add(GetContentReportsAsync());
-            requests.Add(GetModerationHistoryAsync());
-        }
-        try { await Task.WhenAll(requests); }
-        catch { /* Pages can retry or fall back to local cache. */ }
     }
 
     private async Task<List<T>> GetCachedListAsync<T>(string route, bool forceRefresh = false, TimeSpan? duration = null)
@@ -271,20 +304,169 @@ public class DatabaseService
         return 1;
     }
 
-    public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false)
+    public async Task<List<Report>> GetCachedReportsAsync()
     {
+        await EnsureReportsCacheLoadedAsync();
+        return _reportsCache!.Reports.ToList();
+    }
+
+    public async Task<List<Report>> GetNearbyCachedReportsAsync()
+    {
+        await EnsureReportsCacheLoadedAsync();
+        var location = await _locationService.GetRecentLocationForCacheAsync();
+        return location is null
+            ? new List<Report>()
+            : BuildNearbyCacheDocument(_reportsCache!, location).Reports;
+    }
+
+    public async Task<int?> SaveNearbyReportsAsync()
+    {
+        await EnsureReportsCacheLoadedAsync();
+        await _reportsSyncGate.WaitAsync();
         try
         {
-            var reports = await GetCachedListAsync<Report>("api/Reports", forceRefresh);
-            await SaveLocalReportsCacheAsync(reports);
-            return reports;
+            return await SaveReportsCacheAsync(_reportsCache!);
         }
-        catch (Exception)
+        finally
         {
-            var cached = await LoadLocalReportsCacheAsync();
-            if (cached.Count > 0)
-                return cached;
+            _reportsSyncGate.Release();
+        }
+    }
+
+    public async Task<List<Report>> GetReportsAsync(bool forceRefresh = false,
+        CancellationToken cancellationToken = default, bool requireServerData = false)
+    {
+        var requestedAt = DateTimeOffset.UtcNow;
+        await EnsureReportsCacheLoadedAsync();
+        await _reportsSyncGate.WaitAsync(cancellationToken);
+        try
+        {
+            if (requireServerData && ReportsRefreshFailed &&
+                _reportsLastAttemptFinishedAt >= requestedAt)
+                throw new HttpRequestException("The reports API is unavailable.");
+
+            if (requireServerData && _reportsLoadedFromServerThisSession &&
+                !ReportsRefreshFailed &&
+                ((!forceRefresh && DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration) ||
+                 _reportsLastChecked >= requestedAt))
+                return _reportsCache!.Reports.ToList();
+
+            if (!forceRefresh && !requireServerData &&
+                (!ReportsRefreshFailed || _reportsCache!.Reports.Count > 0) &&
+                DateTimeOffset.UtcNow - _reportsLastChecked < ListCacheDuration)
+                return _reportsCache!.Reports.ToList();
+
+            var mutationVersion = Volatile.Read(ref _reportsMutationVersion);
+            var previous = _reportsCache!;
+            var needsFullSnapshot = previous.CursorUtcTicks <= 0 ||
+                previous.LastFullRefreshUtcTicks <= 0 ||
+                DateTime.UtcNow.Ticks - previous.LastFullRefreshUtcTicks >= TimeSpan.FromDays(1).Ticks;
+
+            ReportsCacheDocument updated;
+            bool reportsChanged;
+            using (var response = await _httpClient.GetAsync(needsFullSnapshot
+                ? "api/Reports/sync"
+                : $"api/Reports/sync?since={previous.CursorUtcTicks.ToString(CultureInfo.InvariantCulture)}",
+                cancellationToken))
+            {
+                if (await IsLegacyReportsSyncRouteAsync(response, cancellationToken))
+                {
+                    // Older servers route "sync" through the report ID endpoint and return 400.
+                    var reports = await _httpClient.GetFromJsonAsync<List<Report>>(
+                        "api/Reports", _jsonOptions, cancellationToken) ?? new();
+                    updated = new ReportsCacheDocument { Reports = reports };
+                    reportsChanged = true;
+                }
+                else
+                {
+                    response.EnsureSuccessStatusCode();
+                    var sync = await response.Content.ReadFromJsonAsync<ReportSyncResponse>(
+                        _jsonOptions, cancellationToken)
+                        ?? throw new InvalidDataException("The reports sync response was empty.");
+                    if (sync.CursorUtcTicks <= 0 || sync.Reports is null)
+                        throw new InvalidDataException("The reports sync response was invalid.");
+
+                    var reports = sync.IsFullSnapshot
+                        ? sync.Reports
+                        : MergeReports(previous.Reports, sync.Reports);
+                    updated = new ReportsCacheDocument
+                    {
+                        Reports = reports,
+                        CursorUtcTicks = sync.CursorUtcTicks,
+                        LastFullRefreshUtcTicks = sync.IsFullSnapshot
+                            ? sync.CursorUtcTicks : previous.LastFullRefreshUtcTicks
+                    };
+                    reportsChanged = sync.IsFullSnapshot || sync.Reports.Count > 0;
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            _reportsCache = updated;
+            _reportsLoadedFromServerThisSession = true;
+            if (reportsChanged)
+                Interlocked.Increment(ref _reportsVersion);
+            _reportsLastChecked = DateTimeOffset.UtcNow;
+            _reportsLastAttemptFinishedAt = _reportsLastChecked;
+            if (mutationVersion != Volatile.Read(ref _reportsMutationVersion))
+                _reportsLastChecked = DateTimeOffset.MinValue;
+            ReportsRefreshFailed = false;
+            await SaveReportsCacheAsync(updated);
+            return updated.Reports.ToList();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
             throw;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Reports sync error]: {ex.Message}");
+            ReportsRefreshFailed = true;
+            _reportsLastAttemptFinishedAt = DateTimeOffset.UtcNow;
+            _reportsLastChecked = DateTimeOffset.UtcNow - ListCacheDuration + TimeSpan.FromSeconds(30);
+            if (!requireServerData && _reportsCache!.Reports.Count > 0)
+                return _reportsCache.Reports.ToList();
+            throw;
+        }
+        finally
+        {
+            _reportsSyncGate.Release();
+        }
+    }
+
+    private static List<Report> MergeReports(List<Report> current, List<Report> changed)
+    {
+        var byId = new Dictionary<int, Report>();
+        foreach (var report in current)
+            byId[report.Id] = report;
+        foreach (var report in changed)
+            byId[report.Id] = report;
+        return byId.Values.ToList();
+    }
+
+    private static async Task<bool> IsLegacyReportsSyncRouteAsync(HttpResponseMessage response,
+        CancellationToken cancellationToken)
+    {
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return true;
+        if (response.StatusCode != HttpStatusCode.BadRequest)
+            return false;
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        return body.Contains("\"id\"", StringComparison.OrdinalIgnoreCase) &&
+            body.Contains("'sync'", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task EnsureReportsCacheLoadedAsync()
+    {
+        if (_reportsCache is not null) return;
+        await _reportsLoadGate.WaitAsync();
+        try
+        {
+            _reportsCache ??= await LoadReportsCacheAsync();
+        }
+        finally
+        {
+            _reportsLoadGate.Release();
         }
     }
 
@@ -304,38 +486,168 @@ public class DatabaseService
         }
         catch { /* Keep submitted report object if response body is empty */ }
 
-        var cached = await LoadLocalReportsCacheAsync();
-        if (saved.Id > 0)
-            cached.RemoveAll(r => r.Id == saved.Id);
-        cached.Insert(0, saved);
-        await SaveLocalReportsCacheAsync(cached);
+        await EnsureReportsCacheLoadedAsync();
+        await _reportsSyncGate.WaitAsync();
+        try
+        {
+            var previous = _reportsCache!;
+            var reports = previous.Reports.Where(existing => existing.Id != saved.Id).ToList();
+            reports.Insert(0, saved);
+            var updated = new ReportsCacheDocument
+            {
+                Reports = reports,
+                CursorUtcTicks = previous.CursorUtcTicks,
+                LastFullRefreshUtcTicks = previous.LastFullRefreshUtcTicks
+            };
+            _reportsCache = updated;
+            _reportsLastChecked = DateTimeOffset.MinValue;
+            await SaveReportsCacheAsync(updated);
+        }
+        finally
+        {
+            _reportsSyncGate.Release();
+        }
 
         return saved.Id > 0 ? saved.Id : 1;
     }
 
-    private static async Task SaveLocalReportsCacheAsync(List<Report> reports)
+    private async Task<int?> SaveReportsCacheAsync(ReportsCacheDocument cache)
     {
-        try
+        var location = await _locationService.GetRecentLocationForCacheAsync();
+        if (location is null)
         {
-            var json = JsonSerializer.Serialize(reports, _jsonOptions);
-            await File.WriteAllTextAsync(ReportsCachePath, json);
+            DeleteReportsCacheFile();
+            return null;
         }
-        catch { /* Ignore local disk write errors */ }
+
+        var nearby = BuildNearbyCacheDocument(cache, location);
+        return await WriteReportsCacheAsync(nearby) ? nearby.Reports.Count : null;
     }
 
-    private static async Task<List<Report>> LoadLocalReportsCacheAsync()
+    private async Task<ReportsCacheDocument> LoadReportsCacheAsync()
     {
         try
         {
             if (!File.Exists(ReportsCachePath))
-                return new List<Report>();
+                return new ReportsCacheDocument();
+
+            var location = await _locationService.GetRecentLocationForCacheAsync();
+            if (location is null || new FileInfo(ReportsCachePath).Length > MaxReportsCacheReadBytes)
+            {
+                DeleteReportsCacheFile();
+                return new ReportsCacheDocument();
+            }
+
             var json = await File.ReadAllTextAsync(ReportsCachePath);
-            return JsonSerializer.Deserialize<List<Report>>(json, _jsonOptions) ?? new List<Report>();
+            ReportsCacheDocument loaded;
+            if (json.AsSpan().TrimStart().StartsWith("["))
+                loaded = new ReportsCacheDocument
+                {
+                    Reports = JsonSerializer.Deserialize<List<Report>>(json, _jsonOptions) ?? new()
+                };
+            else
+                loaded = JsonSerializer.Deserialize<ReportsCacheDocument>(json, _jsonOptions)
+                    ?? new ReportsCacheDocument();
+
+            var nearby = BuildNearbyCacheDocument(loaded, location);
+            if (new FileInfo(ReportsCachePath).Length > MaxReportsCacheBytes ||
+                nearby.Reports.Count != loaded.Reports.Count ||
+                nearby.CursorUtcTicks != loaded.CursorUtcTicks ||
+                loaded.Reports.Any(report =>
+                    report.ImageUrl is not null && !IsHttpImageUrl(report.ImageUrl)))
+                await WriteReportsCacheAsync(nearby);
+            return nearby;
         }
         catch
         {
-            return new List<Report>();
+            DeleteReportsCacheFile();
+            return new ReportsCacheDocument();
         }
+    }
+
+    private static ReportsCacheDocument BuildNearbyCacheDocument(ReportsCacheDocument source, Location location)
+    {
+        var reports = new List<Report>();
+        var estimatedBytes = 256;
+        foreach (var report in source.Reports
+            .Where(report => report.Latitude.HasValue && report.Longitude.HasValue &&
+                GeoCoordinateHelper.IsWithinKilometers(report.Latitude.Value, report.Longitude.Value,
+                    location.Latitude, location.Longitude, ReportsCacheRadiusKilometers))
+            .OrderByDescending(report => report.DateSubmitted)
+            .ThenByDescending(report => report.Id))
+        {
+            if (reports.Count >= MaxCachedReports)
+                break;
+            var cachedReport = ForDiskCache(report);
+            var reportBytes = JsonSerializer.SerializeToUtf8Bytes(cachedReport, _jsonOptions).Length + 1;
+            if (estimatedBytes + reportBytes > MaxReportsCacheBytes)
+                continue;
+            reports.Add(cachedReport);
+            estimatedBytes += reportBytes;
+        }
+
+        // A partial disk snapshot needs a full sync on the next launch. In memory the full list
+        // and its cursor remain available, so ordinary navigation still uses changed-only syncs.
+        var isPartial = reports.Count != source.Reports.Count;
+        var nearby = new ReportsCacheDocument
+        {
+            Reports = reports,
+            CursorUtcTicks = isPartial ? 0 : source.CursorUtcTicks,
+            LastFullRefreshUtcTicks = isPartial ? 0 : source.LastFullRefreshUtcTicks
+        };
+        while (reports.Count > 0 &&
+               JsonSerializer.SerializeToUtf8Bytes(nearby, _jsonOptions).Length > MaxReportsCacheBytes)
+        {
+            reports.RemoveAt(reports.Count - 1);
+            nearby.CursorUtcTicks = 0;
+            nearby.LastFullRefreshUtcTicks = 0;
+        }
+        return nearby;
+    }
+
+    private static Report ForDiskCache(Report report) => new()
+    {
+        Id = report.Id,
+        Title = report.Title,
+        Description = report.Description,
+        Category = report.Category,
+        Location = report.Location,
+        ImageUrl = IsHttpImageUrl(report.ImageUrl) ? report.ImageUrl : null,
+        Status = report.Status,
+        UserId = report.UserId,
+        Latitude = report.Latitude,
+        Longitude = report.Longitude,
+        DateSubmitted = report.DateSubmitted,
+        DateCreated = report.DateCreated,
+        Votes = report.Votes,
+        LastChangedUtcTicks = report.LastChangedUtcTicks
+    };
+
+    private static bool IsHttpImageUrl(string? imageUrl) =>
+        Uri.TryCreate(imageUrl, UriKind.Absolute, out var uri) &&
+        uri.Scheme is "http" or "https";
+
+    private static async Task<bool> WriteReportsCacheAsync(ReportsCacheDocument cache)
+    {
+        try
+        {
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(cache, _jsonOptions);
+            var temporaryPath = ReportsCachePath + ".tmp";
+            await File.WriteAllBytesAsync(temporaryPath, bytes);
+            File.Move(temporaryPath, ReportsCachePath, overwrite: true);
+            return true;
+        }
+        catch
+        {
+            DeleteReportsCacheFile();
+            return false;
+        }
+    }
+
+    private static void DeleteReportsCacheFile()
+    {
+        try { File.Delete(ReportsCachePath); } catch { /* No usable disk cache */ }
+        try { File.Delete(ReportsCachePath + ".tmp"); } catch { /* No usable disk cache */ }
     }
 
     public async Task<bool> HasVotedForReportAsync(int reportId, string email) =>
@@ -353,6 +665,8 @@ public class DatabaseService
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound) return false;
         response.EnsureSuccessStatusCode();
         ClearListCache();
+        Interlocked.Increment(ref _reportsMutationVersion);
+        _reportsLastChecked = DateTimeOffset.MinValue;
         return true;
     }
 
@@ -367,6 +681,8 @@ public class DatabaseService
         if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound or HttpStatusCode.Forbidden) return false;
         response.EnsureSuccessStatusCode();
         ClearListCache();
+        Interlocked.Increment(ref _reportsMutationVersion);
+        _reportsLastChecked = DateTimeOffset.MinValue;
         return true;
     }
 
@@ -391,7 +707,7 @@ public class DatabaseService
     public async Task<List<Message>> GetMessagesAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Message>()
-            : await GetCachedListAsync<Message>("api/Messages", forceRefresh, TimeSpan.FromSeconds(10));
+            : await GetCachedListAsync<Message>("api/Messages", forceRefresh);
 
     public async Task<int> SaveMessageAsync(Message message)
     {

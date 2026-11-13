@@ -140,7 +140,10 @@
                                            TextColor="{DynamicResource ThemeTextColor}" />
                                     <Label Text="{Binding Description}" Style="{StaticResource HelpTextStyle}"
                                            MaxLines="2" LineBreakMode="TailTruncation" />
-                                    <Image Source="{Binding ImageUrl}" HeightRequest="120" Aspect="AspectFill">
+                                    <Image HeightRequest="120" Aspect="AspectFill">
+                                        <Image.Source>
+                                            <UriImageSource Uri="{Binding ImageUrl}" CachingEnabled="False" />
+                                        </Image.Source>
                                         <Image.Triggers>
                                             <DataTrigger TargetType="Image" Binding="{Binding ImageUrl}" Value="{x:Null}">
                                                 <Setter Property="IsVisible" Value="False" />

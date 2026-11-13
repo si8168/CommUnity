@@ -3,11 +3,14 @@ using CommUnity.Api.Data; // Ensure this matches your namespace for CommUnityDbC
 using CommUnity.Api.Auth;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore.Migrations;
 using System.Threading.RateLimiting;
 
 var migrateOnly = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
+var checkMigrationsOnly = args.Contains("--check-migrations", StringComparer.OrdinalIgnoreCase);
 var builder = WebApplication.CreateBuilder(
-    args.Where(arg => !string.Equals(arg, "--migrate", StringComparison.OrdinalIgnoreCase)).ToArray());
+    args.Where(arg => !string.Equals(arg, "--migrate", StringComparison.OrdinalIgnoreCase) &&
+                      !string.Equals(arg, "--check-migrations", StringComparison.OrdinalIgnoreCase)).ToArray());
 
 // Add services to the container.
 builder.Services.AddControllers();
@@ -36,7 +39,12 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
 var secretFile = builder.Configuration["DatabaseSecretFile"];
 var secretUrl = builder.Configuration["DatabaseSecretUrl"];
 
-if (!string.IsNullOrWhiteSpace(secretFile))
+if (checkMigrationsOnly)
+{
+    // Model validation needs a provider, but never opens a database connection.
+    connectionString = "Server=localhost;Database=CommUnityDb;Integrated Security=True;TrustServerCertificate=True";
+}
+else if (!string.IsNullOrWhiteSpace(secretFile))
 {
     connectionString = (await File.ReadAllTextAsync(secretFile)).TrimEnd('\r', '\n');
 }
@@ -56,6 +64,27 @@ builder.Services.AddDbContext<CommUnityDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 var app = builder.Build();
+
+if (checkMigrationsOnly)
+{
+    using var scope = app.Services.CreateScope();
+    var database = scope.ServiceProvider.GetRequiredService<CommUnityDbContext>();
+    var migrationTypes = typeof(CommUnityDbContext).Assembly.GetTypes()
+        .Where(type => !type.IsAbstract && typeof(Migration).IsAssignableFrom(type))
+        .Select(type => new { type.Name, Id = Attribute.GetCustomAttribute(type, typeof(MigrationAttribute)) as MigrationAttribute })
+        .ToArray();
+    var missingIds = migrationTypes.Where(type => type.Id is null).Select(type => type.Name).ToArray();
+    if (missingIds.Length > 0)
+        throw new InvalidOperationException("Migrations missing an ID: " + string.Join(", ", missingIds));
+    var duplicateIds = migrationTypes.GroupBy(type => type.Id!.Id, StringComparer.Ordinal)
+        .Where(group => group.Count() > 1).Select(group => group.Key).ToArray();
+    if (duplicateIds.Length > 0)
+        throw new InvalidOperationException("Duplicate migration IDs: " + string.Join(", ", duplicateIds));
+    if (database.Database.HasPendingModelChanges())
+        throw new InvalidOperationException("The current model differs from the migration snapshot. Add or repair a migration before packaging.");
+    Console.WriteLine($"Migration check passed: {migrationTypes.Length} unique migrations; model matches snapshot.");
+    return;
+}
 
 if (migrateOnly)
 {
@@ -129,6 +158,19 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // Map API controllers and static assets
+app.MapGet("/api/version", async (CommUnityDbContext database, CancellationToken cancellationToken) =>
+{
+    var applied = (await database.Database.GetAppliedMigrationsAsync(cancellationToken))
+        .OrderBy(id => id, StringComparer.Ordinal).ToArray();
+    var latestId = applied.LastOrDefault();
+    return Results.Ok(new
+    {
+        Version = $"DB v{applied.Length}",
+        DatabaseVersion = applied.Length,
+        LatestMigrationId = latestId,
+        ApiVersion = typeof(CommUnityDbContext).Assembly.GetName().Version?.ToString(3) ?? "Unknown"
+    });
+});
 app.MapControllers();
 app.MapStaticAssets();
 app.MapRazorPages()
