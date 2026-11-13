@@ -15,6 +15,9 @@ public partial class ProfilePage : ContentPage
     ];
 
     private readonly DatabaseService _databaseService;
+    private List<ProfileActivityItem> _allActivity = [];
+    private List<ProfileActivityItem> _myReportItems = [];
+    private bool _showingAllReportsOnly;
 
     public ProfilePage(DatabaseService databaseService)
     {
@@ -86,13 +89,14 @@ public partial class ProfilePage : ContentPage
 
         try
         {
-            var reportsTask = _databaseService.GetReportsAsync(false);
-            var careTask = _databaseService.GetCareRequestsAsync(false);
-            var tasksTask = _databaseService.GetVolunteerTasksAsync(false);
+            var reportsTask = _databaseService.GetReportsAsync(true);
+            var careTask = _databaseService.GetCareRequestsAsync(true);
+            var tasksTask = _databaseService.GetVolunteerTasksAsync(true);
             await Task.WhenAll(reportsTask, careTask, tasksTask);
 
             var myReports = (await reportsTask)
                 .Where(r => r.UserId == user.Id)
+                .OrderByDescending(r => r.DateCreated)
                 .ToList();
 
             var myCareRequests = (await careTask)
@@ -107,15 +111,17 @@ public partial class ProfilePage : ContentPage
             CareRequestsCountLabel.Text = myCareRequests.Count.ToString();
             TasksCountLabel.Text = myTasks.Count.ToString();
 
-            var activity = new List<ProfileActivityItem>();
-
-            activity.AddRange(myReports.Select(r => new ProfileActivityItem(
+            _myReportItems = myReports.Select(r => new ProfileActivityItem(
                 "Report",
                 r.Id,
                 r.Title,
-                $"Report · {r.Category} · {r.DateCreated.ToLocalTime():dd MMM}",
+                $"{r.Category} · {r.DateCreated.ToLocalTime():dd MMM yyyy}",
                 r.Status,
-                r.DateCreated)));
+                $"{r.Status} ›",
+                r.DateCreated)).ToList();
+
+            var activity = new List<ProfileActivityItem>();
+            activity.AddRange(_myReportItems);
 
             activity.AddRange(myCareRequests.Select(c => new ProfileActivityItem(
                 "CareRequest",
@@ -123,6 +129,7 @@ public partial class ProfilePage : ContentPage
                 c.Title,
                 $"Care Request · {c.Category} · {c.DateCreated.ToLocalTime():dd MMM}",
                 c.Status,
+                $"{c.Status} ›",
                 c.DateCreated)));
 
             activity.AddRange(myTasks.Select(t => new ProfileActivityItem(
@@ -131,20 +138,52 @@ public partial class ProfilePage : ContentPage
                 t.Title,
                 "Volunteer Task",
                 t.Status,
+                $"{t.Status} ›",
                 DateTime.UtcNow)));
 
-            var recent = activity
+            _allActivity = activity
                 .OrderByDescending(a => a.Timestamp)
-                .Take(3)
                 .ToList();
 
-            EmptyActivityLabel.IsVisible = recent.Count == 0;
-            RecentActivityCollectionView.ItemsSource = recent;
+            RenderActivityList();
         }
         catch
         {
             // Keep cached/default zeros if offline
         }
+    }
+
+    private void RenderActivityList()
+    {
+        if (_showingAllReportsOnly)
+        {
+            ActivitySectionTitleLabel.Text = $"My Posted Reports ({_myReportItems.Count})";
+            ToggleActivityViewButton.Text = "Recent All";
+            EmptyActivityLabel.Text = "You haven't submitted any reports yet.";
+            EmptyActivityLabel.IsVisible = _myReportItems.Count == 0;
+            RecentActivityCollectionView.ItemsSource = _myReportItems;
+        }
+        else
+        {
+            ActivitySectionTitleLabel.Text = "My Recent Activity";
+            ToggleActivityViewButton.Text = $"My Reports ({_myReportItems.Count})";
+            EmptyActivityLabel.Text = "No reports, care requests, or volunteer tasks yet.";
+            var recent = _allActivity.Take(3).ToList();
+            EmptyActivityLabel.IsVisible = recent.Count == 0;
+            RecentActivityCollectionView.ItemsSource = recent;
+        }
+    }
+
+    private void OnReportsStatTapped(object sender, TappedEventArgs e)
+    {
+        _showingAllReportsOnly = true;
+        RenderActivityList();
+    }
+
+    private void OnToggleActivityViewClicked(object sender, EventArgs e)
+    {
+        _showingAllReportsOnly = !_showingAllReportsOnly;
+        RenderActivityList();
     }
 
     private void OnAvatarTapped(object sender, TappedEventArgs e)
@@ -191,7 +230,7 @@ public partial class ProfilePage : ContentPage
         try
         {
             await _databaseService.SubmitContentReportAsync(
-                "RoleUpgrade",
+                "User",
                 user.Id,
                 $"{choice} Role Request",
                 $"User {user.Username} ({user.Email}) requested an upgrade from {user.Role} to {choice}.");
@@ -296,4 +335,5 @@ public sealed record ProfileActivityItem(
     string Title,
     string Subtitle,
     string Status,
+    string StatusDisplay,
     DateTime Timestamp);

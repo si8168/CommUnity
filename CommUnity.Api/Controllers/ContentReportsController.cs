@@ -29,6 +29,7 @@ public sealed class ContentReportsController(CommUnityDbContext database) : Cont
             "Message" => await database.Messages.AnyAsync(item => item.Id == request.SubjectId &&
                 (item.SenderEmail == User.FindFirstValue(ClaimTypes.Email) ||
                  item.ReceiverEmail == User.FindFirstValue(ClaimTypes.Email))),
+            "User" => await database.Users.AnyAsync(item => item.Id == request.SubjectId),
             _ => false
         };
         if (!exists) return BadRequest("That content item is not available to report.");

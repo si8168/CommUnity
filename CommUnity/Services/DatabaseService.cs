@@ -497,6 +497,9 @@ public class DatabaseService
 
     public async Task<int> SaveReportAsync(Report report)
     {
+        if (report.UserId <= 0 && UserSession.CurrentUser is not null)
+            report.UserId = UserSession.CurrentUser.Id;
+
         using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
         response.EnsureSuccessStatusCode();
         ClearListCache();

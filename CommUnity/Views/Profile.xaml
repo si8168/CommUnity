@@ -59,7 +59,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 2. Community Impact Stats -->
+                <!-- 2. Community Impact Stats (Tap Reports to View All Posted Reports) -->
                 <Border Style="{StaticResource SurfaceCardStyle}" Padding="14">
                     <VerticalStackLayout Spacing="10">
                         <Label Text="Community Impact" FontSize="15" FontAttributes="Bold"
@@ -67,11 +67,14 @@
                         <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                             <Border BackgroundColor="{DynamicResource ThemeSurfaceAltColor}"
                                     StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="8,10">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnReportsStatTapped" />
+                                </Border.GestureRecognizers>
                                 <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
                                     <Label x:Name="ReportsCountLabel" Text="0" FontSize="20" FontAttributes="Bold"
                                            TextColor="{DynamicResource ThemeTextColor}" HorizontalOptions="Center" />
-                                    <Label Text="Reports" FontSize="11"
-                                           TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
+                                    <Label Text="Reports ›" FontSize="11"
+                                           TextColor="{DynamicResource ThemeLinkColor}" HorizontalOptions="Center" />
                                 </VerticalStackLayout>
                             </Border>
 
@@ -113,18 +116,29 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- 4. My Recent Activity -->
-                <Border Style="{StaticResource SurfaceCardStyle}" Padding="14">
+                <!-- 4. My Recent Activity / Posted Reports -->
+                <Border x:Name="ActivitySectionCard" Style="{StaticResource SurfaceCardStyle}" Padding="14">
                     <VerticalStackLayout Spacing="10">
-                        <Label Text="My Recent Activity" FontSize="15" FontAttributes="Bold"
-                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label x:Name="ActivitySectionTitleLabel" Text="My Recent Activity"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeTextColor}"
+                                   VerticalOptions="Center" />
+                            <Button x:Name="ToggleActivityViewButton" Grid.Column="1"
+                                    Text="My Reports"
+                                    Clicked="OnToggleActivityViewClicked"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    FontSize="12" Padding="10,0" HeightRequest="32" />
+                        </Grid>
+
                         <Label x:Name="EmptyActivityLabel"
                                Text="No reports, care requests, or volunteer tasks yet."
                                Style="{StaticResource HelpTextStyle}" />
+
                         <CollectionView x:Name="RecentActivityCollectionView" SelectionMode="None">
                             <CollectionView.ItemTemplate>
                                 <DataTemplate>
-                                    <Border Padding="10,8" Margin="0,0,0,8"
+                                    <Border Padding="12,9" Margin="0,0,0,8"
                                             StrokeThickness="1"
                                             Stroke="{DynamicResource ThemeBorderBrush}"
                                             StrokeShape="RoundRectangle 10">
@@ -139,7 +153,7 @@
                                                 <Label Text="{Binding Subtitle}" FontSize="11"
                                                        TextColor="{DynamicResource ThemeMutedTextColor}" />
                                             </VerticalStackLayout>
-                                            <Label Grid.Column="1" Text="{Binding Status}" FontSize="11"
+                                            <Label Grid.Column="1" Text="{Binding StatusDisplay}" FontSize="11"
                                                    FontAttributes="Bold"
                                                    TextColor="{DynamicResource ThemeLinkColor}"
                                                    VerticalOptions="Center" />
