@@ -135,6 +135,29 @@ public class DatabaseService
         }
     }
 
+    public async Task<User?> UpdateProfileAsync(string? username, string? currentPassword = null, string? newPassword = null)
+    {
+        using var response = await _httpClient.PutAsJsonAsync("api/Users/me", new
+        {
+            Username = username,
+            CurrentPassword = currentPassword,
+            NewPassword = newPassword
+        });
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            throw new InvalidOperationException("That username is already taken.");
+
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var err = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(err) ? "Invalid profile update." : err.Trim('"'));
+        }
+
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+        return await response.Content.ReadFromJsonAsync<User>(_jsonOptions);
+    }
+
     public async Task<bool> RegisterAsync(string username, string email, string password)
     {
         using var response = await _httpClient.PostAsJsonAsync("api/auth/register", new { Username = username, Email = email, Password = password });

@@ -1,13 +1,109 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.ProfilePage"
-             Title="ProfilePage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             Title="Profile">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="18,16" Spacing="14">
+            <!-- Guest Banner -->
+            <Border x:Name="GuestBannerCard" IsVisible="False"
+                    Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Browsing as Guest" FontSize="20" FontAttributes="Bold"
+                           TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Sign in or create an account to edit your profile, message neighbors, and participate in community tasks."
+                           Style="{StaticResource HelpTextStyle}" />
+                    <Button Text="Sign In / Create Account" Clicked="OnSignInClicked"
+                            CornerRadius="12" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Signed-In Profile Content -->
+            <VerticalStackLayout x:Name="SignedInContainer" Spacing="14">
+                <!-- Profile Header Card -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <Border WidthRequest="58" HeightRequest="58" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 29"
+                                BackgroundColor="{DynamicResource ThemeAccentColor}"
+                                VerticalOptions="Center">
+                            <Label x:Name="AvatarInitialsLabel" Text="U" FontSize="22" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeButtonTextColor}"
+                                   HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Border>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label x:Name="HeaderUsernameLabel" FontSize="20" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeTextColor}" />
+                            <Label x:Name="HeaderEmailLabel" FontSize="13"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                                <Border BackgroundColor="#2563EB" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 8" Padding="8,3">
+                                    <Label x:Name="RoleBadgeLabel" Text="Standard Resident"
+                                           FontSize="11" FontAttributes="Bold" TextColor="White" />
+                                </Border>
+                                <Label x:Name="MemberSinceLabel" FontSize="11"
+                                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <!-- Role & Access Permissions Summary -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="14">
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Account Access Level" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Label x:Name="RolePermissionsLabel" FontSize="13"
+                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Edit Profile Details -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Edit Profile" FontSize="17" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Display Name" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                                <Entry x:Name="UsernameEntry" Placeholder="Enter display name" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Email Address (read-only)" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2" Opacity="0.7">
+                                <Entry x:Name="EmailEntry" IsReadOnly="True" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Label Text="Change Password (optional)" FontSize="14" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" Margin="0,4,0,0" />
+
+                        <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                            <Entry x:Name="CurrentPasswordEntry" Placeholder="Current password" IsPassword="True" />
+                        </Border>
+
+                        <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                            <Entry x:Name="NewPasswordEntry" Placeholder="New password (min 6 characters)" IsPassword="True" />
+                        </Border>
+
+                        <Button x:Name="SaveProfileButton" Text="Save Changes"
+                                Clicked="OnSaveProfileClicked"
+                                CornerRadius="12" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Sign Out -->
+                <Button Text="Sign Out" Clicked="OnSignOutClicked"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        TextColor="#DC2626" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>
