@@ -1,13 +1,13 @@
+using CommUnity.Helpers;
+using CommUnity.Services;
+using CommUnity.Shared.Models;
+using Microsoft.Maui.Devices.Sensors;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CommUnity.Helpers;
-using CommUnity.Services;
-using CommUnity.Shared.Models;
-using Microsoft.Maui.Devices.Sensors;
 
 namespace CommUnity;
 
@@ -850,4 +850,41 @@ public class DatabaseService
         public override void Write(Utf8JsonWriter writer, double value, JsonSerializerOptions options) =>
             writer.WriteNumberValue(value);
     }
-}
+
+    // =========================================================================
+    // NOTIFICATIONS API METHODS
+    // =========================================================================
+
+    public async Task<List<AppNotification>> GetNotificationsAsync(bool forceRefresh = false)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return new List<AppNotification>();
+
+        try
+        {
+            return await GetCachedListAsync<AppNotification>("api/Notifications", forceRefresh, TimeSpan.FromMinutes(2));
+        }
+        catch
+        {
+            // Gracefully return empty list if backend notifications endpoint is not yet deployed
+            return new List<AppNotification>();
+        }
+    }
+
+    public async Task<bool> MarkNotificationReadAsync(int notificationId)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null || notificationId <= 0)
+            return false;
+        try
+        {
+            using var response = await _httpClient.PutAsync($"api/Notifications/{notificationId}/read", null);
+            if (response.IsSuccessStatusCode)
+            {
+                ClearListCache();
+                return true;
+            }
+        }
+        catch { /* Gracefully handle if endpoint is pending backend deployment */ }
+        return false;
+    }
+} // <-- This is the single closing brace for the DatabaseService class

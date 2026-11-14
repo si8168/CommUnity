@@ -7,7 +7,10 @@
     <VerticalStackLayout Padding="20" Spacing="15">
         <Label Text="Recent Activity &amp; Alerts" FontSize="22" FontAttributes="Bold"/>
 
-        <CollectionView x:Name="NotificationsList">
+        <CollectionView x:Name="NotificationsList" SelectionMode="Single" SelectionChanged="OnNotificationSelected">
+            <CollectionView.EmptyView>
+                <Label Text="No notifications right now." Style="{StaticResource HelpTextStyle}" HorizontalTextAlignment="Center" Padding="20" />
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
                     <Frame Padding="12" Margin="0,5" CornerRadius="8" BorderColor="{DynamicResource ThemeBorderColor}">
