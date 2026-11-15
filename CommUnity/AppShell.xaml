@@ -17,7 +17,7 @@
     <ShellContent
         x:Name="HomeContent"
         Title="Home"
-        ContentTemplate="{DataTemplate local:MainPage}"
+        ContentTemplate="{DataTemplate local:Home}"
         Route="MainPage" />
 
     <ShellContent 

@@ -18,7 +18,7 @@ namespace CommUnity
             _backgroundSync = backgroundSync;
             InitializeComponent();
             CachePage<Views.LoginPage>(LoginContent, services);
-            CachePage<Views.MainPage>(HomeContent, services);
+            CachePage<Views.Home>(HomeContent, services);
             CachePage<Views.MapPage>(MapContent, services);
             CachePage<Views.MessagesPage>(MessagesContent, services);
             CachePage<Views.SettingsPage>(SettingsContent, services);
@@ -71,7 +71,7 @@ namespace CommUnity
 
                 UserSession.SignIn(user);
                 _backgroundSync.RequestSync();
-                await GoToAsync("//MainPage");
+                await GoToAsync("//Home");
             }
             catch (Exception)
             {
