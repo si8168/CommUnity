@@ -1,4 +1,5 @@
 using System.Net;
+using System.Collections.ObjectModel;
 using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
@@ -9,6 +10,8 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     private readonly DatabaseService _databaseService;
     private IDispatcherTimer? _pollTimer;
     private List<Message> _allMessages = new();
+    private readonly ObservableCollection<ConversationThreadItem> _threads = new();
+    private readonly ObservableCollection<ChatBubbleItem> _chatBubbles = new();
     private List<DatabaseService.ChatContact> _contacts = new();
     private HashSet<string> _blockedEmails = new(StringComparer.OrdinalIgnoreCase);
     private string? _activePartnerEmail;
@@ -20,10 +23,12 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     {
         InitializeComponent();
         _databaseService = databaseService;
+        ThreadsCollectionView.ItemsSource = _threads;
+        ChatBubblesCollectionView.ItemsSource = _chatBubbles;
         LoadBlockedUsers();
     }
 
-    public void ApplyQueryAttributes(IDictionary<string, object> query)
+    public async void ApplyQueryAttributes(IDictionary<string, object> query)
     {
         if (query.TryGetValue("recipient", out var rec) && rec is not null)
             _pendingRecipient = Uri.UnescapeDataString(rec.ToString() ?? string.Empty).Trim();
@@ -31,7 +36,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             _pendingPrefill = Uri.UnescapeDataString(pre.ToString() ?? string.Empty).Trim();
 
         if (!string.IsNullOrWhiteSpace(_pendingRecipient) && IsLoaded)
-            OpenPendingDeepLink();
+            await OpenPendingDeepLinkAsync();
     }
 
     protected override async void OnAppearing()
@@ -41,7 +46,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         await RefreshAllDataAsync(forceRefresh: true);
 
         if (!string.IsNullOrWhiteSpace(_pendingRecipient))
-            OpenPendingDeepLink();
+            await OpenPendingDeepLinkAsync();
 
         StartPolling();
     }
@@ -50,6 +55,15 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     {
         StopPolling();
         base.OnDisappearing();
+    }
+
+    protected override bool OnBackButtonPressed()
+    {
+        if (!BlockedUsersView.IsVisible)
+            return base.OnBackButtonPressed();
+
+        OnCloseBlockedUsersClicked(this, EventArgs.Empty);
+        return true;
     }
 
     private void StartPolling()
@@ -74,7 +88,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         }
     }
 
-    private void OpenPendingDeepLink()
+    private async Task OpenPendingDeepLinkAsync()
     {
         var recipient = _pendingRecipient;
         var prefill = _pendingPrefill;
@@ -84,7 +98,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         if (string.IsNullOrWhiteSpace(recipient))
             return;
 
-        OpenConversation(recipient);
+        await OpenConversationAsync(recipient);
         if (!string.IsNullOrWhiteSpace(prefill))
             ChatInputEntry.Text = prefill;
     }
@@ -97,16 +111,29 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         _isLoading = true;
         try
         {
-            var messagesTask = _databaseService.GetMessagesAsync(forceRefresh);
-            var contactsTask = _databaseService.GetChatContactsAsync(forceRefresh);
-            await Task.WhenAll(messagesTask, contactsTask);
+            _allMessages = await _databaseService.GetMessagesAsync(forceRefresh);
+            try
+            {
+                _contacts = await _databaseService.GetChatContactsAsync(forceRefresh);
+                ContactsLoadError.IsVisible = false;
+                if (!string.IsNullOrWhiteSpace(_activePartnerEmail))
+                    ActiveChatTitleLabel.Text = GetDisplayName(_activePartnerEmail);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
+            {
+                ContactsLoadErrorLabel.Text = _contacts.Count == 0
+                    ? "Couldn’t load community members. Try again."
+                    : "Couldn’t refresh community members. Showing the last loaded list.";
+                ContactsLoadError.IsVisible = true;
+            }
 
-            _allMessages = await messagesTask;
-            _contacts = await contactsTask;
-
-            RenderInbox();
             if (!string.IsNullOrWhiteSpace(_activePartnerEmail))
                 await RenderActiveThreadAsync(markRead: true);
+            RenderInbox();
+            if (NewChatView.IsVisible)
+                RenderContacts();
+            if (BlockedUsersView.IsVisible)
+                RenderBlockedUsers();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
@@ -147,9 +174,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
                 var unreadCount = ordered.Count(m =>
                     m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase) && !m.IsRead);
 
-                var contact = _contacts.FirstOrDefault(c =>
-                    c.Email.Equals(partnerEmail, StringComparison.OrdinalIgnoreCase));
-                var displayName = contact?.Username ?? partnerEmail.Split('@')[0];
+                var displayName = GetDisplayName(partnerEmail);
                 var initials = BuildInitials(displayName);
                 var previewPrefix = latest.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase) ? "You: " : "";
 
@@ -165,7 +190,6 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             })
             .Where(t => string.IsNullOrWhiteSpace(filter) ||
                         t.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                        t.PartnerEmail.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                         t.LastMessagePreview.Contains(filter, StringComparison.OrdinalIgnoreCase))
             .OrderByDescending(t => t.LastTimestamp)
             .ToList();
@@ -175,7 +199,33 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             ? $"{totalUnread} unread message{(totalUnread == 1 ? "" : "s")}"
             : $"{threads.Count} active conversation{(threads.Count == 1 ? "" : "s")}";
 
-        ThreadsCollectionView.ItemsSource = threads;
+        for (var index = 0; index < threads.Count; index++)
+        {
+            var thread = threads[index];
+            var existingIndex = -1;
+            for (var candidate = index; candidate < _threads.Count; candidate++)
+            {
+                if (string.Equals(_threads[candidate].PartnerEmail, thread.PartnerEmail,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    existingIndex = candidate;
+                    break;
+                }
+            }
+
+            if (existingIndex < 0)
+                _threads.Insert(index, thread);
+            else
+            {
+                if (existingIndex != index)
+                    _threads.Move(existingIndex, index);
+                if (_threads[index] != thread)
+                    _threads[index] = thread;
+            }
+        }
+
+        while (_threads.Count > threads.Count)
+            _threads.RemoveAt(_threads.Count - 1);
     }
 
     private void OnThreadSearchChanged(object sender, TextChangedEventArgs e) => RenderInbox();
@@ -187,8 +237,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     {
         if (e.Parameter is ConversationThreadItem thread)
         {
-            OpenConversation(thread.PartnerEmail);
-            await RenderActiveThreadAsync(markRead: true);
+            await OpenConversationAsync(thread.PartnerEmail);
         }
     }
 
@@ -200,6 +249,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     {
         InboxView.IsVisible = false;
         ChatThreadView.IsVisible = false;
+        BlockedUsersView.IsVisible = false;
         NewChatView.IsVisible = true;
         ContactSearchEntry.Text = string.Empty;
         RenderContacts();
@@ -213,61 +263,67 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
 
     private void OnContactSearchChanged(object sender, TextChangedEventArgs e) => RenderContacts();
 
+    private async void OnRetryContactsClicked(object sender, EventArgs e)
+    {
+        try
+        {
+            _contacts = await _databaseService.GetChatContactsAsync(forceRefresh: true);
+            ContactsLoadError.IsVisible = false;
+            if (!string.IsNullOrWhiteSpace(_activePartnerEmail))
+                ActiveChatTitleLabel.Text = GetDisplayName(_activePartnerEmail);
+            RenderContacts();
+            RenderInbox();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or System.Text.Json.JsonException)
+        {
+            ContactsLoadErrorLabel.Text = "Couldn’t load community members. Try again.";
+            ContactsLoadError.IsVisible = true;
+        }
+    }
+
     private void RenderContacts()
     {
         var query = ContactSearchEntry.Text?.Trim() ?? string.Empty;
+        var myEmail = UserSession.CurrentUser?.Email ?? string.Empty;
         var filtered = _contacts
+            .Where(c => !c.Email.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
             .Where(c => !_blockedEmails.Contains(c.Email))
             .Where(c => string.IsNullOrWhiteSpace(query) ||
-                        c.Username.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                        c.Email.Contains(query, StringComparison.OrdinalIgnoreCase))
-            .Select(c => new ContactDisplayItem(c.Username, c.Email, c.Role, BuildInitials(c.Username)))
+                        c.Username.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .Select(c => new ContactDisplayItem(c.Username, c.Email, BuildInitials(c.Username)))
             .ToList();
 
         ContactsCollectionView.ItemsSource = filtered;
 
-        var looksLikeEmail = query.Contains('@') && query.Contains('.');
-        StartCustomEmailButton.IsVisible = looksLikeEmail &&
-            !filtered.Any(c => c.Email.Equals(query, StringComparison.OrdinalIgnoreCase));
-        if (StartCustomEmailButton.IsVisible)
-            StartCustomEmailButton.Text = $"Chat with {query}";
     }
 
     private async void OnContactSelected(object sender, TappedEventArgs e)
     {
         if (e.Parameter is ContactDisplayItem contact)
         {
-            OpenConversation(contact.Email);
-            await RenderActiveThreadAsync(markRead: true);
+            await OpenConversationAsync(contact.Email);
         }
-    }
-
-    private async void OnStartCustomEmailClicked(object sender, EventArgs e)
-    {
-        var email = ContactSearchEntry.Text?.Trim() ?? string.Empty;
-        if (!email.Contains('@'))
-            return;
-
-        OpenConversation(email);
-        await RenderActiveThreadAsync(markRead: true);
     }
 
     // =========================================================================
     // ACTIVE CONVERSATION & CHAT BUBBLES
     // =========================================================================
 
-    private void OpenConversation(string partnerEmail)
+    private async Task OpenConversationAsync(string partnerEmail)
     {
+        var isNewConversation = !string.Equals(_activePartnerEmail, partnerEmail.Trim(),
+            StringComparison.OrdinalIgnoreCase);
         _activePartnerEmail = partnerEmail.Trim();
-        var contact = _contacts.FirstOrDefault(c =>
-            c.Email.Equals(_activePartnerEmail, StringComparison.OrdinalIgnoreCase));
-
-        ActiveChatTitleLabel.Text = contact?.Username ?? _activePartnerEmail.Split('@')[0];
-        ActiveChatEmailLabel.Text = _activePartnerEmail;
+        if (isNewConversation)
+            _chatBubbles.Clear();
+        ActiveChatTitleLabel.Text = GetDisplayName(_activePartnerEmail);
 
         InboxView.IsVisible = false;
         NewChatView.IsVisible = false;
+        BlockedUsersView.IsVisible = false;
         ChatThreadView.IsVisible = true;
+        await RenderActiveThreadAsync(markRead: true);
+        ScrollToLatestMessage();
     }
 
     private void OnBackToInboxClicked(object sender, EventArgs e)
@@ -275,6 +331,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         _activePartnerEmail = null;
         ChatThreadView.IsVisible = false;
         NewChatView.IsVisible = false;
+        BlockedUsersView.IsVisible = false;
         InboxView.IsVisible = true;
         RenderInbox();
     }
@@ -284,12 +341,13 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         if (string.IsNullOrWhiteSpace(_activePartnerEmail))
             return;
 
+        var partnerEmail = _activePartnerEmail;
         var myEmail = UserSession.CurrentUser?.Email ?? string.Empty;
         var threadMessages = _allMessages
             .Where(m =>
                 (m.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase) &&
-                 m.ReceiverEmail.Equals(_activePartnerEmail, StringComparison.OrdinalIgnoreCase)) ||
-                (m.SenderEmail.Equals(_activePartnerEmail, StringComparison.OrdinalIgnoreCase) &&
+                 m.ReceiverEmail.Equals(partnerEmail, StringComparison.OrdinalIgnoreCase)) ||
+                (m.SenderEmail.Equals(partnerEmail, StringComparison.OrdinalIgnoreCase) &&
                  m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase)))
             .OrderBy(m => m.Timestamp)
             .ToList();
@@ -297,20 +355,23 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         var hasUnreadIncoming = threadMessages.Any(m =>
             m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase) && !m.IsRead);
 
-        if (markRead && hasUnreadIncoming)
+        if (markRead && hasUnreadIncoming &&
+            await _databaseService.MarkThreadReadAsync(partnerEmail))
         {
             foreach (var msg in threadMessages.Where(m => m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase)))
                 msg.IsRead = true;
-            _ = _databaseService.MarkThreadReadAsync(_activePartnerEmail);
             RenderInbox();
         }
 
-        ChatBubblesCollectionView.ItemsSource = threadMessages
+        if (!string.Equals(_activePartnerEmail, partnerEmail, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var latestBubbles = threadMessages
             .Select(m =>
             {
                 var isOutgoing = m.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase);
                 var timeStr = m.Timestamp.ToLocalTime().ToString("dd MMM, HH:mm");
-                var footer = isOutgoing ? $"{timeStr} � {(m.IsRead ? "Read" : "Sent")}" : timeStr;
+                var footer = isOutgoing ? $"{timeStr} · {(m.IsRead ? "Read" : "Sent")}" : timeStr;
                 return new ChatBubbleItem(
                     m.Id,
                     m.SenderEmail,
@@ -322,6 +383,48 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
                     isOutgoing ? "Unsend" : "Report");
             })
             .ToList();
+
+        for (var index = 0; index < latestBubbles.Count; index++)
+        {
+            var bubble = latestBubbles[index];
+            var existingIndex = -1;
+            for (var candidate = index; candidate < _chatBubbles.Count; candidate++)
+            {
+                if (_chatBubbles[candidate].Id == bubble.Id)
+                {
+                    existingIndex = candidate;
+                    break;
+                }
+            }
+
+            if (existingIndex < 0)
+                _chatBubbles.Insert(index, bubble);
+            else
+            {
+                if (existingIndex != index)
+                    _chatBubbles.Move(existingIndex, index);
+                if (_chatBubbles[index] != bubble)
+                    _chatBubbles[index] = bubble;
+            }
+        }
+
+        while (_chatBubbles.Count > latestBubbles.Count)
+            _chatBubbles.RemoveAt(_chatBubbles.Count - 1);
+    }
+
+    private void ScrollToLatestMessage()
+    {
+        Dispatcher.Dispatch(() =>
+        {
+            if (ChatThreadView.IsVisible && _chatBubbles.Count > 0)
+                ChatBubblesCollectionView.ScrollTo(_chatBubbles.Count - 1,
+                    position: ScrollToPosition.End, animate: false);
+        });
+    }
+
+    private void OnChatInputChanged(object sender, TextChangedEventArgs e)
+    {
+        SendChatButton.IsVisible = !string.IsNullOrWhiteSpace(e.NewTextValue);
     }
 
     private async void OnSendChatMessageClicked(object sender, EventArgs e)
@@ -347,10 +450,11 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             await _databaseService.SaveMessageAsync(message);
             ChatInputEntry.Text = string.Empty;
             await RefreshAllDataAsync(forceRefresh: true);
+            ScrollToLatestMessage();
         }
         catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
         {
-            await DisplayAlert("User not found", "No registered account matches that email address.", "OK");
+            await DisplayAlert("User not found", "This account is no longer available.", "OK");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
@@ -413,7 +517,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         if (string.IsNullOrWhiteSpace(_activePartnerEmail))
             return;
 
-        var choice = await DisplayActionSheet($"Chat with {_activePartnerEmail}", "Cancel", "Block this user", "Report conversation to Admin");
+        var choice = await DisplayActionSheet($"Chat with {GetDisplayName(_activePartnerEmail)}", "Cancel", "Block this user", "Report conversation to Admin");
         if (choice == "Block this user")
         {
             await BlockActivePartnerAsync();
@@ -460,7 +564,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             return;
 
         var confirm = await DisplayAlert("Block user?",
-            $"Hide all messages from {_activePartnerEmail}? You can unblock them anytime from the Blocked button.",
+            $"Hide all messages from {GetDisplayName(_activePartnerEmail)}? You can unblock them anytime from the Blocked button.",
             "Block", "Cancel");
         if (!confirm) return;
 
@@ -469,22 +573,42 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
         OnBackToInboxClicked(this, EventArgs.Empty);
     }
 
-    private async void OnManageBlockedClicked(object sender, EventArgs e)
+    private void OnManageBlockedClicked(object sender, EventArgs e)
     {
-        if (_blockedEmails.Count == 0)
-        {
-            await DisplayAlert("No blocked users", "You haven't blocked any community members.", "OK");
-            return;
-        }
+        InboxView.IsVisible = false;
+        NewChatView.IsVisible = false;
+        ChatThreadView.IsVisible = false;
+        BlockedUsersView.IsVisible = true;
+        RenderBlockedUsers();
+    }
 
-        var options = _blockedEmails.OrderBy(x => x).ToArray();
-        var selected = await DisplayActionSheet("Tap a user to unblock", "Close", null, options);
-        if (!string.IsNullOrWhiteSpace(selected) && selected != "Close" && _blockedEmails.Remove(selected))
-        {
-            SaveBlockedUsers();
-            RenderInbox();
-            await DisplayAlert("Unblocked", $"{selected} has been unblocked.", "OK");
-        }
+    private void OnCloseBlockedUsersClicked(object sender, EventArgs e)
+    {
+        BlockedUsersView.IsVisible = false;
+        InboxView.IsVisible = true;
+        RenderInbox();
+    }
+
+    private void RenderBlockedUsers()
+    {
+        BlockedUsersCollectionView.ItemsSource = _blockedEmails
+            .Select(email =>
+            {
+                var displayName = GetDisplayName(email);
+                return new BlockedUserItem(displayName, email, BuildInitials(displayName));
+            })
+            .OrderBy(user => user.DisplayName)
+            .ToList();
+    }
+
+    private void OnUnblockUserClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: string email } || !_blockedEmails.Remove(email))
+            return;
+
+        SaveBlockedUsers();
+        RenderBlockedUsers();
+        RenderInbox();
     }
 
     // =========================================================================
@@ -501,6 +625,13 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
 
     private void SaveBlockedUsers() =>
         Preferences.Default.Set(BlockedUsersPrefKey, string.Join(';', _blockedEmails));
+
+    private string GetDisplayName(string email)
+    {
+        var username = _contacts.FirstOrDefault(contact =>
+            contact.Email.Equals(email, StringComparison.OrdinalIgnoreCase))?.Username;
+        return string.IsNullOrWhiteSpace(username) ? "Unknown user" : username;
+    }
 
     private static string GetPartnerEmail(Message m, string myEmail) =>
         m.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase)
@@ -540,7 +671,11 @@ public sealed record ConversationThreadItem(
 public sealed record ContactDisplayItem(
     string Username,
     string Email,
-    string Role,
+    string Initials);
+
+public sealed record BlockedUserItem(
+    string DisplayName,
+    string Email,
     string Initials);
 
 public sealed record ChatBubbleItem(

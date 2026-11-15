@@ -33,7 +33,7 @@ public static class ThemePreviewHelper
         },
         new Theme
         {
-            Name = "2",
+            Name = "Dusk",
             MainText = "#3F2846",
             Background = "#FAF7FB",
             Accent = "#80518A",
@@ -54,6 +54,30 @@ public static class ThemePreviewHelper
             DarkBackground = "#080B1E",
             DarkAccent = "#9AA8FF",
             DarkSecondary = "#25204B"
+        },
+        new Theme
+        {
+            Name = "Tidepool",
+            MainText = "#173D49",
+            Background = "#F7F5EC",
+            Accent = "#087F83",
+            Secondary = "#DDEEE9",
+            DarkMainText = "#E5F6F3",
+            DarkBackground = "#071F2A",
+            DarkAccent = "#5EE7D5",
+            DarkSecondary = "#123340"
+        },
+        new Theme
+        {
+            Name = "Forrest",
+            MainText = "#17352F",
+            Background = "#F5F4E9",
+            Accent = "#356B49",
+            Secondary = "#DFEADB",
+            DarkMainText = "#EEF3E5",
+            DarkBackground = "#111E18",
+            DarkAccent = "#A3D38A",
+            DarkSecondary = "#22372D"
         },
         new Theme
         {
@@ -208,6 +232,30 @@ public sealed class Theme : INotifyPropertyChanged
                     galaxyStops.Add(new GradientStop(Color.FromArgb(galaxyColors[index]),
                         (float)index / (galaxyColors.Length - 1)));
                 return new LinearGradientBrush(galaxyStops, new Point(0, 0), new Point(1, 1));
+            }
+
+            if (Name == "Tidepool")
+            {
+                var tidepoolColors = IsDarkMode
+                    ? new[] { "#071F2A", "#135C68", "#5EE7D5", "#E5D1AA" }
+                    : new[] { "#F7F5EC", "#B9DDD3", "#50B1AD", "#173D49" };
+                var tidepoolStops = new GradientStopCollection();
+                for (var index = 0; index < tidepoolColors.Length; index++)
+                    tidepoolStops.Add(new GradientStop(Color.FromArgb(tidepoolColors[index]),
+                        (float)index / (tidepoolColors.Length - 1)));
+                return new LinearGradientBrush(tidepoolStops, new Point(0, 0), new Point(1, 1));
+            }
+
+            if (Name == "Forrest")
+            {
+                var forrestColors = IsDarkMode
+                    ? new[] { "#111E18", "#31523A", "#A3D38A", "#E2A47D" }
+                    : new[] { "#F5F4E9", "#B8CEAF", "#356B49", "#D58B65" };
+                var forrestStops = new GradientStopCollection();
+                for (var index = 0; index < forrestColors.Length; index++)
+                    forrestStops.Add(new GradientStop(Color.FromArgb(forrestColors[index]),
+                        (float)index / (forrestColors.Length - 1)));
+                return new LinearGradientBrush(forrestStops, new Point(0, 0), new Point(1, 1));
             }
 
             var palette = IsDarkMode

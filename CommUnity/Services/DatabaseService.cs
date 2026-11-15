@@ -83,14 +83,15 @@ public class DatabaseService
             if (!response.IsSuccessStatusCode)
                 return null;
             var result = await response.Content.ReadFromJsonAsync<ServerVersionResponse>(_jsonOptions, timeout.Token);
-            return string.IsNullOrWhiteSpace(result?.Version) ? null : result.Version;
+            return result?.DatabaseVersion?.ToString(CultureInfo.InvariantCulture)
+                ?? (string.IsNullOrWhiteSpace(result?.Version) ? null : result.Version);
         }
         catch (HttpRequestException) { return null; }
         catch (TaskCanceledException) { return null; }
         catch (JsonException) { return null; }
     }
 
-    private sealed record ServerVersionResponse(string Version);
+    private sealed record ServerVersionResponse(string? Version, int? DatabaseVersion);
 
     public async Task<User?> LoginAsync(string email, string password)
     {
@@ -742,18 +743,22 @@ public class DatabaseService
         return 1;
     }
 
-    public async Task MarkThreadReadAsync(string senderEmail)
+    public async Task<bool> MarkThreadReadAsync(string senderEmail)
     {
         if (_httpClient.DefaultRequestHeaders.Authorization is null || string.IsNullOrWhiteSpace(senderEmail))
-            return;
+            return false;
         try
         {
             var encoded = Uri.EscapeDataString(senderEmail.Trim());
             using var response = await _httpClient.PutAsync($"api/Messages/read/{encoded}", null);
             if (response.IsSuccessStatusCode)
+            {
                 ClearListCache();
+                return true;
+            }
         }
         catch { /* Gracefully ignore if older server does not expose read endpoint yet */ }
+        return false;
     }
 
     public async Task<bool> DeleteMessageAsync(int messageId)
@@ -773,44 +778,8 @@ public class DatabaseService
         if (_httpClient.DefaultRequestHeaders.Authorization is null)
             return new List<ChatContact>();
 
-        try
-        {
-            return await GetCachedListAsync<ChatContact>("api/Messages/contacts", forceRefresh, TimeSpan.FromMinutes(2));
-        }
-        catch
-        {
-            var myEmail = UserSession.CurrentUser?.Email ?? string.Empty;
-            var emails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            try
-            {
-                var msgs = await GetMessagesAsync(false);
-                foreach (var m in msgs)
-                {
-                    if (!string.IsNullOrWhiteSpace(m.SenderEmail) && !m.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
-                        emails.Add(m.SenderEmail.Trim());
-                    if (!string.IsNullOrWhiteSpace(m.ReceiverEmail) && !m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
-                        emails.Add(m.ReceiverEmail.Trim());
-                }
-            }
-            catch { }
-
-            try
-            {
-                var requests = await GetCareRequestsAsync(false);
-                foreach (var r in requests)
-                {
-                    if (!string.IsNullOrWhiteSpace(r.RequesterEmail) && !r.RequesterEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
-                        emails.Add(r.RequesterEmail.Trim());
-                }
-            }
-            catch { }
-
-            return emails
-                .OrderBy(e => e)
-                .Select((e, idx) => new ChatContact(idx + 1, e.Split('@')[0], e, "Member"))
-                .ToList();
-        }
+        return await GetCachedListAsync<ChatContact>(
+            "api/Messages/contacts", forceRefresh, TimeSpan.FromMinutes(2));
     }
 
     public async Task<string?> GetUserEmailByIdAsync(int userId)

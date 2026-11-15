@@ -83,6 +83,7 @@ public partial class LoginPage : ContentPage
         if (_submitting) return;
         await _databaseService.SignOutAsync();
         UserSession.SignOut();
+        Helpers.ThemePreviewHelper.SelectTheme(Helpers.ThemePreviewHelper.Previews[0]);
         await Shell.Current.GoToAsync("//MainPage");
     }
 

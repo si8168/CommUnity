@@ -116,7 +116,7 @@ namespace CommUnity
                 var content = page.Content;
                 page.Content = null;
                 host = new NavigationHost();
-                Grid.SetRow(content, 1);
+                Grid.SetRow(content, 2);
                 host.Children.Add(content);
                 page.Content = host;
             }
@@ -198,9 +198,9 @@ namespace CommUnity
                 return;
 
             DetachNavigationBar();
-            Grid.SetRow(_navigationBar, 2);
+            Grid.SetRow(_navigationBar, 3);
             host.Children.Add(_navigationBar);
-            Grid.SetRow(_navigationMenuOverlay, 1);
+            Grid.SetRow(_navigationMenuOverlay, 2);
             host.Children.Add(_navigationMenuOverlay);
         }
 
@@ -232,6 +232,7 @@ namespace CommUnity
                 RowDefinitions = new RowDefinitionCollection
                 {
                     _headerRow,
+                    new RowDefinition(new GridLength(8)),
                     new RowDefinition(GridLength.Star),
                     new RowDefinition(GridLength.Auto)
                 };
@@ -239,12 +240,27 @@ namespace CommUnity
                 var galaxyScrim = new BoxView { InputTransparent = true };
                 galaxyScrim.SetDynamicResource(BoxView.IsVisibleProperty, "ThemeGalaxyVisible");
                 galaxyScrim.SetDynamicResource(BoxView.BackgroundColorProperty, "ThemeGalaxyScrimColor");
-                Grid.SetRowSpan(galaxyScrim, 3);
+                Grid.SetRowSpan(galaxyScrim, 4);
                 Children.Add(galaxyScrim);
 
+                var headerDivider = new BoxView
+                {
+                    HeightRequest = 1,
+                    Opacity = 0.4,
+                    InputTransparent = true,
+                    VerticalOptions = LayoutOptions.Start
+                };
+                headerDivider.SetDynamicResource(BoxView.BackgroundColorProperty, "ThemeBorderColor");
+                Grid.SetRow(headerDivider, 1);
+                Children.Add(headerDivider);
+
                 var sparkles = new Controls.RainbowSparkleBackground();
-                Grid.SetRow(sparkles, 1);
+                Grid.SetRow(sparkles, 2);
                 Children.Add(sparkles);
+
+                var ripples = new Controls.TidepoolRippleBackground { ZIndex = 1 };
+                Grid.SetRow(ripples, 2);
+                Children.Add(ripples);
 
                 Grid.SetRow(_galaxyHeader, 0);
                 Children.Add(_galaxyHeader);
@@ -273,7 +289,7 @@ namespace CommUnity
                     InputTransparent = true
                 };
                 image.SetDynamicResource(Image.IsVisibleProperty, visibilityResource);
-                Grid.SetRowSpan(image, 3);
+                Grid.SetRowSpan(image, 4);
                 Children.Insert(0, image);
             }
         }

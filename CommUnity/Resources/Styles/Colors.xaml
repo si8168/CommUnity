@@ -22,6 +22,8 @@
     <SolidColorBrush x:Key="ThemePageBackgroundBrush" Color="#FFFFFF" />
     <x:Boolean x:Key="ThemeSparklesVisible">False</x:Boolean>
     <Color x:Key="ThemeSparkleColor">#8264C8</Color>
+    <x:Boolean x:Key="ThemeTidepoolVisible">False</x:Boolean>
+    <Color x:Key="ThemeTidepoolRippleColor">#41B4AE</Color>
     <x:Boolean x:Key="ThemeGalaxyVisible">False</x:Boolean>
     <x:Boolean x:Key="ThemeGalaxyDarkVisible">False</x:Boolean>
     <x:Boolean x:Key="ThemeGalaxyLightVisible">False</x:Boolean>
