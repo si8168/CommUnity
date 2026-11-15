@@ -165,7 +165,7 @@ app.MapGet("/api/version", async (CommUnityDbContext database, CancellationToken
     var latestId = applied.LastOrDefault();
     return Results.Ok(new
     {
-        Version = $"DB v{applied.Length}",
+        Version = applied.Length.ToString(System.Globalization.CultureInfo.InvariantCulture),
         DatabaseVersion = applied.Length,
         LatestMigrationId = latestId,
         ApiVersion = typeof(CommUnityDbContext).Assembly.GetName().Version?.ToString(3) ?? "Unknown"

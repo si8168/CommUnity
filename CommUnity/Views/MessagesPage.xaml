@@ -4,7 +4,7 @@
              x:Class="CommUnity.Views.MessagesPage"
              Title="Messages">
 
-    <Grid Padding="14,12">
+    <Grid Padding="14,12,14,0">
         <!-- ========================================================= -->
         <!-- VIEW 1: CONVERSATION INBOX                                -->
         <!-- ========================================================= -->
@@ -26,14 +26,15 @@
             <!-- Search Conversations Bar -->
             <Border Grid.Row="1" Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
                 <Entry x:Name="ThreadSearchEntry"
-                       Placeholder="Search conversations by name, email, or message..."
+                       Placeholder="Search conversations by username or message..."
                        TextChanged="OnThreadSearchChanged"
                        ClearButtonVisibility="WhileEditing" />
             </Border>
 
             <!-- Conversation Threads List -->
             <RefreshView Grid.Row="2" x:Name="InboxRefreshView" Refreshing="OnInboxRefreshing">
-                <CollectionView x:Name="ThreadsCollectionView" SelectionMode="None">
+                <CollectionView x:Name="ThreadsCollectionView" SelectionMode="None"
+                                ItemsUpdatingScrollMode="KeepScrollOffset">
                     <CollectionView.EmptyView>
                         <VerticalStackLayout Padding="28" Spacing="8" VerticalOptions="Center" HorizontalOptions="Center">
                             <Label Text="No conversations yet" FontSize="17" FontAttributes="Bold"
@@ -69,9 +70,6 @@
                                             <Ellipse WidthRequest="9" HeightRequest="9" Fill="#2563EB"
                                                      IsVisible="{Binding HasUnread}" VerticalOptions="Center" />
                                         </HorizontalStackLayout>
-                                        <Label Text="{Binding PartnerEmail}" FontSize="11"
-                                               TextColor="{DynamicResource ThemeMutedTextColor}"
-                                               LineBreakMode="TailTruncation" />
                                         <Label Text="{Binding LastMessagePreview}" FontSize="13"
                                                TextColor="{DynamicResource ThemeMutedTextColor}"
                                                MaxLines="1" LineBreakMode="TailTruncation" />
@@ -109,20 +107,25 @@
 
             <Border Grid.Row="1" Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
                 <Entry x:Name="ContactSearchEntry"
-                       Placeholder="Search community members or type an email..."
-                       Keyboard="Email"
+                       Placeholder="Search usernames..."
                        TextChanged="OnContactSearchChanged"
                        ClearButtonVisibility="WhileEditing" />
             </Border>
 
-            <Button Grid.Row="2" x:Name="StartCustomEmailButton" IsVisible="False"
-                    Text="Chat with entered email"
-                    Clicked="OnStartCustomEmailClicked"
-                    CornerRadius="12" FontAttributes="Bold" />
+            <Grid Grid.Row="2" x:Name="ContactsLoadError" IsVisible="False"
+                  ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Label x:Name="ContactsLoadErrorLabel"
+                       Text="Couldn’t load community members. Try again."
+                       Style="{StaticResource HelpTextStyle}"
+                       VerticalOptions="Center" />
+                <Button Grid.Column="1" Text="Retry" Clicked="OnRetryContactsClicked"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Padding="10,0" FontSize="12" />
+            </Grid>
 
             <CollectionView Grid.Row="3" x:Name="ContactsCollectionView" SelectionMode="None">
                 <CollectionView.EmptyView>
-                    <Label Text="Type a registered member's email above to start messaging."
+                    <Label Text="No members found."
                            Style="{StaticResource HelpTextStyle}" Padding="20" HorizontalTextAlignment="Center" />
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
@@ -131,6 +134,42 @@
                             <Border.GestureRecognizers>
                                 <TapGestureRecognizer Tapped="OnContactSelected" CommandParameter="{Binding .}" />
                             </Border.GestureRecognizers>
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Border WidthRequest="38" HeightRequest="38" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 19"
+                                        BackgroundColor="{DynamicResource ThemeAccentColor}">
+                                    <Label Text="{Binding Initials}" FontSize="14" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeButtonTextColor}"
+                                           HorizontalOptions="Center" VerticalOptions="Center" />
+                                </Border>
+                                <Label Grid.Column="1" Text="{Binding Username}" FontSize="15" FontAttributes="Bold"
+                                       TextColor="{DynamicResource ThemeTextColor}"
+                                       VerticalOptions="Center" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </Grid>
+
+        <Grid x:Name="BlockedUsersView" IsVisible="False" RowDefinitions="Auto,*" RowSpacing="12">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                <Button Text="← Back" Style="{StaticResource SecondaryButtonStyle}"
+                        Clicked="OnCloseBlockedUsersClicked" Padding="12,0" />
+                <Label Grid.Column="1" Text="Blocked users" Style="{StaticResource SectionHeadingStyle}"
+                       FontSize="20" VerticalOptions="Center"
+                       SemanticProperties.HeadingLevel="Level1" />
+            </Grid>
+
+            <CollectionView Grid.Row="1" x:Name="BlockedUsersCollectionView" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <Label Text="You haven't blocked anyone."
+                           Style="{StaticResource HelpTextStyle}" Padding="20"
+                           HorizontalTextAlignment="Center" />
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Style="{StaticResource SurfaceCardStyle}" Padding="12" Margin="0,0,0,8">
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                                 <Border WidthRequest="38" HeightRequest="38" StrokeThickness="0"
                                         StrokeShape="RoundRectangle 19"
@@ -139,14 +178,15 @@
                                            TextColor="{DynamicResource ThemeButtonTextColor}"
                                            HorizontalOptions="Center" VerticalOptions="Center" />
                                 </Border>
-                                <VerticalStackLayout Grid.Column="1" Spacing="2" VerticalOptions="Center">
-                                    <Label Text="{Binding Username}" FontSize="15" FontAttributes="Bold"
-                                           TextColor="{DynamicResource ThemeTextColor}" />
-                                    <Label Text="{Binding Email}" FontSize="12"
-                                           TextColor="{DynamicResource ThemeMutedTextColor}" />
-                                </VerticalStackLayout>
-                                <Label Grid.Column="2" Text="{Binding Role}" FontSize="11"
-                                       TextColor="{DynamicResource ThemeLinkColor}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding DisplayName}" FontSize="15"
+                                       FontAttributes="Bold" VerticalOptions="Center"
+                                       LineBreakMode="TailTruncation" />
+                                <Button Grid.Column="2" Text="Unblock"
+                                        Style="{StaticResource SecondaryButtonStyle}"
+                                        CommandParameter="{Binding Email}"
+                                        Clicked="OnUnblockUserClicked"
+                                        FontSize="12" Padding="10,0"
+                                        VerticalOptions="Center" />
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -163,12 +203,9 @@
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Button Text="←" Style="{StaticResource SecondaryButtonStyle}"
                             Clicked="OnBackToInboxClicked" Padding="12,0" FontAttributes="Bold" />
-                    <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                        <Label x:Name="ActiveChatTitleLabel" FontSize="16" FontAttributes="Bold"
-                               TextColor="{DynamicResource ThemeTextColor}" LineBreakMode="TailTruncation" />
-                        <Label x:Name="ActiveChatEmailLabel" FontSize="11"
-                               TextColor="{DynamicResource ThemeMutedTextColor}" LineBreakMode="TailTruncation" />
-                    </VerticalStackLayout>
+                    <Label Grid.Column="1" x:Name="ActiveChatTitleLabel" FontSize="16"
+                           FontAttributes="Bold" VerticalOptions="Center"
+                           TextColor="{DynamicResource ThemeTextColor}" LineBreakMode="TailTruncation" />
                     <Button Grid.Column="2" Text="Safety ⋮" Style="{StaticResource SecondaryButtonStyle}"
                             Clicked="OnChatSafetyMenuClicked" FontSize="12" Padding="10,0" />
                 </Grid>
@@ -176,7 +213,7 @@
 
             <!-- Chat Bubbles Feed -->
             <CollectionView Grid.Row="1" x:Name="ChatBubblesCollectionView" SelectionMode="None"
-                            ItemsUpdatingScrollMode="KeepLastItemInView">
+                            ItemsUpdatingScrollMode="KeepScrollOffset">
                 <CollectionView.EmptyView>
                     <Label Text="Say hello! Send your first message below."
                            Style="{StaticResource HelpTextStyle}" Padding="24"
@@ -201,7 +238,7 @@
                                         HorizontalOptions="Start"
                                         MaximumWidthRequest="290"
                                         Style="{StaticResource SurfaceCardStyle}"
-                                        StrokeShape="RoundRectangle 16,16,16,4"
+                                        StrokeShape="RoundRectangle 16,16,4,16"
                                         Padding="12,9">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnBubbleOptionsTapped" CommandParameter="{Binding .}" />
@@ -221,7 +258,7 @@
                                         MaximumWidthRequest="290"
                                         BackgroundColor="#2563EB"
                                         StrokeThickness="0"
-                                        StrokeShape="RoundRectangle 16,16,4,16"
+                                        StrokeShape="RoundRectangle 16,16,16,4"
                                         Padding="12,9">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnBubbleOptionsTapped" CommandParameter="{Binding .}" />
@@ -238,20 +275,24 @@
                 </CollectionView.ItemTemplate>
             </CollectionView>
 
-            <!-- Bottom Message Composer -->
-            <Border Grid.Row="2" Style="{StaticResource SurfaceCardStyle}" Padding="8">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <Border Style="{StaticResource FormFieldBorderStyle}" Padding="8,2">
-                        <Entry x:Name="ChatInputEntry"
-                               Placeholder="Write a message..."
-                               ReturnType="Send"
-                               Completed="OnSendChatMessageClicked" />
-                    </Border>
-                    <Button Grid.Column="1" x:Name="SendChatButton" Text="Send"
-                            Clicked="OnSendChatMessageClicked"
-                            CornerRadius="12" Padding="18,0" FontAttributes="Bold" />
-                </Grid>
-            </Border>
+            <!-- Message input -->
+            <Grid Grid.Row="2" Margin="0,0,0,14" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1"
+                        StrokeShape="RoundRectangle 24" Padding="14,2">
+                    <Entry x:Name="ChatInputEntry"
+                           Placeholder="Write a message..."
+                           ReturnType="Send"
+                           TextChanged="OnChatInputChanged"
+                           Completed="OnSendChatMessageClicked" />
+                </Border>
+                <Button Grid.Column="1" x:Name="SendChatButton" Text="↑"
+                        IsVisible="False" WidthRequest="48" HeightRequest="48"
+                        Clicked="OnSendChatMessageClicked"
+                        CornerRadius="24" Padding="0" FontSize="26"
+                        FontFamily="OpenSansSemibold"
+                        AutomationProperties.Name="Send message" />
+            </Grid>
         </Grid>
     </Grid>
 </ContentPage>

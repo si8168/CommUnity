@@ -2,63 +2,109 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:controls="clr-namespace:CommUnity.Controls"
+             xmlns:helpers="clr-namespace:CommUnity.Helpers"
              x:Class="CommUnity.Views.SettingsPage">
     <ScrollView>
-        <VerticalStackLayout Padding="0,20" Spacing="20">
-            <Label Text="App Preferences" Style="{StaticResource Headline}" Margin="20,0" />
-            <HorizontalStackLayout Spacing="20" VerticalOptions="Center" Margin="20,0">
-                <Label Text="Enable Push Notifications" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
-                <controls:RoundedTileToggle x:Name="NotificationsSwitch" IsToggled="True"
-                                            AccessibilityLabel="Enable push notifications" />
-            </HorizontalStackLayout>
-            <Grid RowDefinitions="Auto,Auto" RowSpacing="12" HorizontalOptions="Fill">
-                <Label Text="Color Theme" Style="{StaticResource Headline}" Margin="20,16,20,0" />
-                <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never" Margin="20,0,20,20">
-                    <HorizontalStackLayout x:Name="ThemeSamples" Spacing="14">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate>
-                                <Button WidthRequest="64" HeightRequest="64" Padding="0"
-                                        Text="{Binding PreviewSymbol}" TextColor="{Binding PreviewSymbolColor}" FontSize="24"
-                                        Style="{StaticResource ThemePreviewButtonStyle}"
-                                        Background="{Binding Gradient}" CornerRadius="12"
-                                        BorderColor="{DynamicResource ThemeTextColor}"
-                                        BorderWidth="{Binding SelectionBorderWidth}"
-                                        AutomationProperties.Name="{Binding AccessibilityDescription}"
-                                        CommandParameter="{Binding .}" Clicked="OnThemeClicked" />
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
-                </ScrollView>
-                <controls:GuestFeatureLock x:Name="GuestThemeLock" Grid.RowSpan="2"
-                                           ZIndex="1" IsVisible="False"
-                                           HorizontalOptions="Fill" MinimumHeightRequest="116"
-                                           DetailText="Choose a color theme after logging in" />
-            </Grid>
-            <HorizontalStackLayout Spacing="20" VerticalOptions="Center" Margin="20,0">
-                <Label Text="Dark mode" Style="{StaticResource SettingsLabelStyle}" VerticalOptions="Center" />
-                <controls:RoundedTileToggle x:Name="DarkModeSwitch" AccessibilityLabel="Dark mode" />
-            </HorizontalStackLayout>
-            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="20" HorizontalOptions="Fill">
-                <Label Text="Navigation Bar" Style="{StaticResource Headline}" Margin="20,16,20,0" />
-                <Label Grid.Row="1" Text="Pin your most used options to the navbar" Margin="20,0" />
-                <VerticalStackLayout Grid.Row="2" Spacing="8" Margin="20,0,20,20">
-                    <Label Text="First pin" />
-                    <Picker x:Name="FirstPinPicker" Title="Choose first pin" />
-                    <Label Text="Second pin" />
-                    <Picker x:Name="SecondPinPicker" Title="Choose second pin" />
+        <VerticalStackLayout Padding="16,20,16,28" Spacing="14" MaximumWidthRequest="640">
+            <Label Text="Settings" FontFamily="OpenSansSemibold" FontSize="30"
+                   SemanticProperties.HeadingLevel="Level1" Margin="2,0,0,2" />
+
+            <Border Style="{StaticResource SurfaceCardStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Appearance" Style="{StaticResource SectionHeadingStyle}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="Dark mode" VerticalOptions="Center" />
+                        <controls:RoundedTileToggle Grid.Column="1" x:Name="DarkModeSwitch"
+                                                    AccessibilityLabel="Dark mode" />
+                    </Grid>
+
+                    <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+                    <Label Text="Color theme" Style="{StaticResource FieldLabelStyle}" />
+                    <Grid>
+                        <FlexLayout x:Name="ThemeSamples" Wrap="Wrap" AlignItems="Start">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="helpers:Theme">
+                                    <VerticalStackLayout WidthRequest="76" Margin="0,0,8,4" Spacing="6">
+                                        <Button WidthRequest="64" HeightRequest="56" Padding="0"
+                                                HorizontalOptions="Center"
+                                                Text="{Binding PreviewSymbol}" TextColor="{Binding PreviewSymbolColor}" FontSize="24"
+                                                Style="{StaticResource ThemePreviewButtonStyle}"
+                                                Background="{Binding Gradient}" CornerRadius="12"
+                                                BorderColor="{DynamicResource ThemeTextColor}"
+                                                BorderWidth="{Binding SelectionBorderWidth}"
+                                                AutomationProperties.Name="{Binding AccessibilityDescription}"
+                                                CommandParameter="{Binding .}" Clicked="OnThemeClicked" />
+                                        <Label Text="{Binding Name}" FontSize="11" HorizontalTextAlignment="Center"
+                                               AutomationProperties.IsInAccessibleTree="False" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </FlexLayout>
+                        <controls:GuestFeatureLock x:Name="GuestThemeLock" IsVisible="False"
+                                                   ZIndex="1" InputTransparent="True"
+                                                   StrokeShape="RoundRectangle 12"
+                                                   DetailText="Choose a color theme after logging in" />
+                    </Grid>
                 </VerticalStackLayout>
-                <controls:GuestFeatureLock x:Name="GuestNavigationLock" Grid.RowSpan="3"
-                                           ZIndex="1" IsVisible="False" HorizontalOptions="Fill"
-                                           DetailText="Customize your navigation shortcuts" />
-            </Grid>
-            <VerticalStackLayout x:Name="GuestAccountActions" Spacing="20" IsVisible="False" Margin="20,0">
-                <Button Text="Login" Clicked="OnLoginClicked" Margin="0,20,0,0" />
-                <Button Text="Signup" Clicked="OnSignupClicked" />
-            </VerticalStackLayout>
-            <VerticalStackLayout x:Name="SignedInAccountActions" Spacing="20" IsVisible="False" Margin="20,0">
-                <Button Text="Log Out" Clicked="OnLogoutClicked" Margin="0,20,0,0" />
-                <Button Text="Delete Account" Clicked="OnDeleteAccountClicked" />
-            </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource SurfaceCardStyle}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Notifications" Style="{StaticResource SectionHeadingStyle}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Label Text="Enable push notifications" VerticalOptions="Center" />
+                        <controls:RoundedTileToggle Grid.Column="1" x:Name="NotificationsSwitch" IsToggled="True"
+                                                    AccessibilityLabel="Enable push notifications" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource SurfaceCardStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Navigation bar" Style="{StaticResource SectionHeadingStyle}" />
+                    <Grid>
+                        <VerticalStackLayout x:Name="NavigationPins" Spacing="10">
+                            <Label Text="Choose two shortcuts to pin to the navigation bar."
+                                   Style="{StaticResource HelpTextStyle}" />
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="First pin" Style="{StaticResource FieldLabelStyle}" />
+                                <Border Style="{StaticResource FormFieldBorderStyle}">
+                                    <Picker x:Name="FirstPinPicker" Title="Choose first pin"
+                                            SemanticProperties.Description="First navigation pin" />
+                                </Border>
+                            </VerticalStackLayout>
+                            <VerticalStackLayout Spacing="4">
+                                <Label Text="Second pin" Style="{StaticResource FieldLabelStyle}" />
+                                <Border Style="{StaticResource FormFieldBorderStyle}">
+                                    <Picker x:Name="SecondPinPicker" Title="Choose second pin"
+                                            SemanticProperties.Description="Second navigation pin" />
+                                </Border>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                        <controls:GuestFeatureLock x:Name="GuestNavigationLock" IsVisible="False"
+                                                   ZIndex="1" InputTransparent="True"
+                                                   StrokeShape="RoundRectangle 12"
+                                                   DetailText="Customize your navigation shortcuts" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource SurfaceCardStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Account" Style="{StaticResource SectionHeadingStyle}" />
+                    <Grid x:Name="GuestAccountActions" ColumnDefinitions="*,*" ColumnSpacing="10" IsVisible="False">
+                        <Button Text="Log in" Clicked="OnLoginClicked" CornerRadius="10" />
+                        <Button Grid.Column="1" Text="Sign up" Clicked="OnSignupClicked"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </Grid>
+                    <VerticalStackLayout x:Name="SignedInAccountActions" Spacing="8" IsVisible="False">
+                        <Button Text="Log out" Clicked="OnLogoutClicked" Style="{StaticResource SecondaryButtonStyle}" />
+                        <Button Text="Delete account" Clicked="OnDeleteAccountClicked"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                TextColor="{DynamicResource SettingsDangerColor}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

@@ -22,13 +22,14 @@ public partial class SettingsPage : ContentPage
     protected override void OnAppearing()
     {
         base.OnAppearing();
-        GuestAccountActions.IsVisible = UserSession.IsGuest;
-        SignedInAccountActions.IsVisible = !UserSession.IsGuest;
-        GuestThemeLock.IsVisible = UserSession.IsGuest;
-        GuestNavigationLock.IsVisible = UserSession.IsGuest;
-        ThemeSamples.IsEnabled = !UserSession.IsGuest;
-        FirstPinPicker.IsEnabled = !UserSession.IsGuest;
-        SecondPinPicker.IsEnabled = !UserSession.IsGuest;
+        var isGuest = UserSession.IsGuest;
+        GuestAccountActions.IsVisible = isGuest;
+        SignedInAccountActions.IsVisible = !isGuest;
+        GuestThemeLock.IsVisible = isGuest;
+        GuestNavigationLock.IsVisible = isGuest;
+        ThemeSamples.IsEnabled = !isGuest;
+        NavigationPins.IsEnabled = !isGuest;
+
         var destinations = NavigationPinService.VisibleDestinations.ToList();
         FirstPinPicker.ItemsSource = destinations;
         SecondPinPicker.ItemsSource = destinations;

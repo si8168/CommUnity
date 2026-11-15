@@ -54,6 +54,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\CommUnity.Shared\CommUnity.Shared.csproj" />
+		<Compile Include="$(IntermediateOutputPath)ClientDatabaseMigration.g.cs" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -127,5 +128,19 @@
 			<Generator>MSBuild:Compile</Generator>
 		</MauiXaml>
 	</ItemGroup>
+
+	<Target Name="GenerateClientDatabaseMigrationVersion" BeforeTargets="CoreCompile">
+		<ItemGroup>
+			<_ClientApiMigration Include="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.cs"
+				Exclude="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.Designer.cs;$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\CommUnityDbContextModelSnapshot.cs" />
+		</ItemGroup>
+		<Error Condition="'@(_ClientApiMigration)' == ''" Text="No API migrations were found for the client database version." />
+		<PropertyGroup>
+			<_ClientMigrationIds>@(_ClientApiMigration->'%(Filename)', '|')</_ClientMigrationIds>
+		</PropertyGroup>
+		<WriteLinesToFile File="$(IntermediateOutputPath)ClientDatabaseMigration.g.cs"
+			Lines="namespace CommUnity%3B internal static class ClientDatabaseMigration { public const string Ids = &quot;$(_ClientMigrationIds)&quot;%3B }"
+			Overwrite="true" WriteOnlyWhenDifferent="true" />
+	</Target>
 
 </Project>

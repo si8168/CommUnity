@@ -8,7 +8,8 @@ public partial class AboutPage : ContentPage
     {
         InitializeComponent();
         _databaseService = databaseService;
-        ClientVersionLabel.Text = $"Client Version: {AppInfo.Current.VersionString}";
+        var migrations = ClientDatabaseMigration.Ids.Split('|', StringSplitOptions.RemoveEmptyEntries);
+        ClientVersionLabel.Text = $"Client Version: {migrations.Length}";
     }
 
     protected override async void OnAppearing()
