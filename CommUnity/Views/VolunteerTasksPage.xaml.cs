@@ -90,6 +90,15 @@ public partial class VolunteerTasksPage : ContentPage
             return;
         }
 
+        if (!UserSession.IsVolunteerOrOrganizer)
+        {
+            await DisplayAlert(
+                "Access restricted",
+                "Only Community Organizers and Volunteers can create volunteer tasks. You can request this role from your Profile page.",
+                "OK");
+            return;
+        }
+
         await Shell.Current.GoToAsync(nameof(CreateVolunteerTaskPage));
     }
 

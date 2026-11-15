@@ -1,13 +1,13 @@
+using CommUnity.Helpers;
+using CommUnity.Services;
+using CommUnity.Shared.Models;
+using Microsoft.Maui.Devices.Sensors;
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using CommUnity.Helpers;
-using CommUnity.Services;
-using CommUnity.Shared.Models;
-using Microsoft.Maui.Devices.Sensors;
 
 namespace CommUnity;
 
@@ -133,6 +133,29 @@ public class DatabaseService
         {
             return null;
         }
+    }
+
+    public async Task<User?> UpdateProfileAsync(string? username, string? currentPassword = null, string? newPassword = null)
+    {
+        using var response = await _httpClient.PutAsJsonAsync("api/Users/me", new
+        {
+            Username = username,
+            CurrentPassword = currentPassword,
+            NewPassword = newPassword
+        });
+
+        if (response.StatusCode == HttpStatusCode.Conflict)
+            throw new InvalidOperationException("That username is already taken.");
+
+        if (response.StatusCode == HttpStatusCode.BadRequest)
+        {
+            var err = await response.Content.ReadAsStringAsync();
+            throw new InvalidOperationException(string.IsNullOrWhiteSpace(err) ? "Invalid profile update." : err.Trim('"'));
+        }
+
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+        return await response.Content.ReadFromJsonAsync<User>(_jsonOptions);
     }
 
     public async Task<bool> RegisterAsync(string username, string email, string password)
@@ -371,7 +394,6 @@ public class DatabaseService
             {
                 if (await IsLegacyReportsSyncRouteAsync(response, cancellationToken))
                 {
-                    // Older servers route "sync" through the report ID endpoint and return 400.
                     var reports = await _httpClient.GetFromJsonAsync<List<Report>>(
                         "api/Reports", _jsonOptions, cancellationToken) ?? new();
                     updated = new ReportsCacheDocument { Reports = reports };
@@ -475,6 +497,9 @@ public class DatabaseService
 
     public async Task<int> SaveReportAsync(Report report)
     {
+        if (report.UserId <= 0 && UserSession.CurrentUser is not null)
+            report.UserId = UserSession.CurrentUser.Id;
+
         using var response = await _httpClient.PostAsJsonAsync("api/Reports", report);
         response.EnsureSuccessStatusCode();
         ClearListCache();
@@ -586,8 +611,6 @@ public class DatabaseService
             estimatedBytes += reportBytes;
         }
 
-        // A partial disk snapshot needs a full sync on the next launch. In memory the full list
-        // and its cursor remain available, so ordinary navigation still uses changed-only syncs.
         var isPartial = reports.Count != source.Reports.Count;
         var nearby = new ReportsCacheDocument
         {
@@ -704,10 +727,12 @@ public class DatabaseService
         return true;
     }
 
+    public sealed record ChatContact(int Id, string Username, string Email, string Role);
+
     public async Task<List<Message>> GetMessagesAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<Message>()
-            : await GetCachedListAsync<Message>("api/Messages", forceRefresh);
+            : await GetCachedListAsync<Message>("api/Messages", forceRefresh, TimeSpan.FromSeconds(10));
 
     public async Task<int> SaveMessageAsync(Message message)
     {
@@ -715,6 +740,89 @@ public class DatabaseService
         response.EnsureSuccessStatusCode();
         ClearListCache();
         return 1;
+    }
+
+    public async Task MarkThreadReadAsync(string senderEmail)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null || string.IsNullOrWhiteSpace(senderEmail))
+            return;
+        try
+        {
+            var encoded = Uri.EscapeDataString(senderEmail.Trim());
+            using var response = await _httpClient.PutAsync($"api/Messages/read/{encoded}", null);
+            if (response.IsSuccessStatusCode)
+                ClearListCache();
+        }
+        catch { /* Gracefully ignore if older server does not expose read endpoint yet */ }
+    }
+
+    public async Task<bool> DeleteMessageAsync(int messageId)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null || messageId <= 0)
+            return false;
+        using var response = await _httpClient.DeleteAsync($"api/Messages/{messageId}");
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+            return false;
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+        return true;
+    }
+
+    public async Task<List<ChatContact>> GetChatContactsAsync(bool forceRefresh = false)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return new List<ChatContact>();
+
+        try
+        {
+            return await GetCachedListAsync<ChatContact>("api/Messages/contacts", forceRefresh, TimeSpan.FromMinutes(2));
+        }
+        catch
+        {
+            var myEmail = UserSession.CurrentUser?.Email ?? string.Empty;
+            var emails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                var msgs = await GetMessagesAsync(false);
+                foreach (var m in msgs)
+                {
+                    if (!string.IsNullOrWhiteSpace(m.SenderEmail) && !m.SenderEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
+                        emails.Add(m.SenderEmail.Trim());
+                    if (!string.IsNullOrWhiteSpace(m.ReceiverEmail) && !m.ReceiverEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
+                        emails.Add(m.ReceiverEmail.Trim());
+                }
+            }
+            catch { }
+
+            try
+            {
+                var requests = await GetCareRequestsAsync(false);
+                foreach (var r in requests)
+                {
+                    if (!string.IsNullOrWhiteSpace(r.RequesterEmail) && !r.RequesterEmail.Equals(myEmail, StringComparison.OrdinalIgnoreCase))
+                        emails.Add(r.RequesterEmail.Trim());
+                }
+            }
+            catch { }
+
+            return emails
+                .OrderBy(e => e)
+                .Select((e, idx) => new ChatContact(idx + 1, e.Split('@')[0], e, "Member"))
+                .ToList();
+        }
+    }
+
+    public async Task<string?> GetUserEmailByIdAsync(int userId)
+    {
+        if (userId <= 0 || _httpClient.DefaultRequestHeaders.Authorization is null)
+            return null;
+        try
+        {
+            var contacts = await GetChatContactsAsync(false);
+            return contacts.FirstOrDefault(c => c.Id == userId)?.Email;
+        }
+        catch { return null; }
     }
 
     private sealed class SafeDoubleConverter : JsonConverter<double>
@@ -742,4 +850,41 @@ public class DatabaseService
         public override void Write(Utf8JsonWriter writer, double value, JsonSerializerOptions options) =>
             writer.WriteNumberValue(value);
     }
-}
+
+    // =========================================================================
+    // NOTIFICATIONS API METHODS
+    // =========================================================================
+
+    public async Task<List<AppNotification>> GetNotificationsAsync(bool forceRefresh = false)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return new List<AppNotification>();
+
+        try
+        {
+            return await GetCachedListAsync<AppNotification>("api/Notifications", forceRefresh, TimeSpan.FromMinutes(2));
+        }
+        catch
+        {
+            // Gracefully return empty list if backend notifications endpoint is not yet deployed
+            return new List<AppNotification>();
+        }
+    }
+
+    public async Task<bool> MarkNotificationReadAsync(int notificationId)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null || notificationId <= 0)
+            return false;
+        try
+        {
+            using var response = await _httpClient.PutAsync($"api/Notifications/{notificationId}/read", null);
+            if (response.IsSuccessStatusCode)
+            {
+                ClearListCache();
+                return true;
+            }
+        }
+        catch { /* Gracefully handle if endpoint is pending backend deployment */ }
+        return false;
+    }
+} // <-- This is the single closing brace for the DatabaseService class

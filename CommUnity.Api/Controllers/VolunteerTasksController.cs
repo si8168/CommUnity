@@ -19,6 +19,23 @@ public class VolunteerTasksController : ControllerBase
         _context = context;
     }
 
+    private async Task<bool> IsOrganizerOrVolunteerAsync()
+    {
+        var email = User.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(email)) return false;
+
+        var role = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Email == email)
+            .Select(u => u.Role)
+            .FirstOrDefaultAsync();
+
+        return string.Equals(role, "Volunteer", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(role, "Organizer", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(role, "Community Organizer", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<VolunteerTask>>> GetVolunteerTasks()
     {
@@ -28,6 +45,9 @@ public class VolunteerTasksController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<VolunteerTask>> PostVolunteerTask(VolunteerTask volunteerTask)
     {
+        if (!await IsOrganizerOrVolunteerAsync())
+            return Forbid();
+
         volunteerTask.Id = 0;
         _context.VolunteerTasks.Add(volunteerTask);
         await _context.SaveChangesAsync();
@@ -45,6 +65,9 @@ public class VolunteerTasksController : ControllerBase
     [HttpPost("{id:int}/claim")]
     public async Task<IActionResult> Claim(int id)
     {
+        if (!await IsOrganizerOrVolunteerAsync())
+            return Forbid();
+
         var email = User.FindFirstValue(ClaimTypes.Email)!;
         var changed = await _context.VolunteerTasks
             .Where(task => task.Id == id && task.Status == "Pending" && task.AssignedVolunteerEmail == "")
@@ -58,6 +81,9 @@ public class VolunteerTasksController : ControllerBase
     [HttpPost("{id:int}/complete")]
     public async Task<IActionResult> Complete(int id)
     {
+        if (!await IsOrganizerOrVolunteerAsync())
+            return Forbid();
+
         var email = User.FindFirstValue(ClaimTypes.Email)!;
         var changed = await _context.VolunteerTasks
             .Where(task => task.Id == id && task.Status == "In Progress" && task.AssignedVolunteerEmail == email)

@@ -10,6 +10,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
     private readonly SessionService _session;
     private int _reportId;
     private Report? _report;
+    private string? _reporterEmail;
     private bool _hasVoted;
     private bool _busy;
 
@@ -54,6 +55,8 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
                 return;
             }
 
+            var email = _session.CurrentUserEmail;
+
             ReportTitleLabel.Text = _report.Title;
             ReportDescriptionLabel.Text = _report.Description;
             ReportCategoryLabel.Text = _report.Category;
@@ -61,7 +64,10 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             ReportStatusLabel.Text = "Status: " + _report.Status;
             ReportVotesLabel.Text = $"Community votes: {_report.Votes}";
 
-            var email = _session.CurrentUserEmail;
+            _reporterEmail = await _database.GetUserEmailByIdAsync(_report.UserId);
+            MessageReporterButton.IsVisible = !string.IsNullOrWhiteSpace(_reporterEmail) &&
+                !_reporterEmail.Equals(email, StringComparison.OrdinalIgnoreCase);
+
             VoteButton.IsEnabled = false;
             var voteTask = string.IsNullOrWhiteSpace(email)
                 ? Task.FromResult(false)
@@ -142,5 +148,21 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             _busy = false;
             await LoadReportAsync();
         }
+    }
+
+    private async void OnMessageReporterClicked(object sender, EventArgs e)
+    {
+        if (_report is null || string.IsNullOrWhiteSpace(_reporterEmail))
+            return;
+
+        if (UserSession.IsGuest)
+        {
+            await Shell.Current.GoToAsync(nameof(LoginPage));
+            return;
+        }
+
+        var recipient = Uri.EscapeDataString(_reporterEmail);
+        var prefill = Uri.EscapeDataString($"Hi! Regarding your report \"{_report.Title}\": ");
+        await Shell.Current.GoToAsync($"//Messages?recipient={recipient}&prefill={prefill}");
     }
 }

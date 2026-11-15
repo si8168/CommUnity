@@ -1,13 +1,212 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.ProfilePage"
-             Title="ProfilePage">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             Title="Profile">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="18,16" Spacing="14">
+            <!-- Guest Banner -->
+            <Border x:Name="GuestBannerCard" IsVisible="False"
+                    Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Browsing as Guest" FontSize="20" FontAttributes="Bold"
+                           TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Sign in or create an account to edit your profile, message neighbors, and participate in community tasks."
+                           Style="{StaticResource HelpTextStyle}" />
+                    <Button Text="Sign In / Create Account" Clicked="OnSignInClicked"
+                            CornerRadius="12" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Signed-In Profile Content -->
+            <VerticalStackLayout x:Name="SignedInContainer" Spacing="14">
+                <!-- 1. Profile Header Card (Tap Avatar to Change Color) -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                        <VerticalStackLayout Spacing="4" HorizontalOptions="Center" VerticalOptions="Center">
+                            <Border x:Name="AvatarBorder" WidthRequest="62" HeightRequest="62" StrokeThickness="0"
+                                    StrokeShape="RoundRectangle 31"
+                                    BackgroundColor="#2563EB">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnAvatarTapped" />
+                                </Border.GestureRecognizers>
+                                <Label x:Name="AvatarInitialsLabel" Text="U" FontSize="24" FontAttributes="Bold"
+                                       TextColor="White"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                            </Border>
+                            <Label Text="Tap color" FontSize="10"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}"
+                                   HorizontalOptions="Center" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                            <Label x:Name="HeaderUsernameLabel" FontSize="20" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeTextColor}" />
+                            <Label x:Name="HeaderEmailLabel" FontSize="13"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                                <Border BackgroundColor="#2563EB" StrokeThickness="0"
+                                        StrokeShape="RoundRectangle 8" Padding="8,3">
+                                    <Label x:Name="RoleBadgeLabel" Text="Standard Resident"
+                                           FontSize="11" FontAttributes="Bold" TextColor="White" />
+                                </Border>
+                                <Label x:Name="MemberSinceLabel" FontSize="11"
+                                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <!-- 2. Community Impact Stats (Tap Reports to View All Posted Reports) -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="14">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Community Impact" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceAltColor}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="8,10">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnReportsStatTapped" />
+                                </Border.GestureRecognizers>
+                                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                                    <Label x:Name="ReportsCountLabel" Text="0" FontSize="20" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeTextColor}" HorizontalOptions="Center" />
+                                    <Label Text="Reports ›" FontSize="11"
+                                           TextColor="{DynamicResource ThemeLinkColor}" HorizontalOptions="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border Grid.Column="1" BackgroundColor="{DynamicResource ThemeSurfaceAltColor}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="8,10">
+                                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                                    <Label x:Name="CareRequestsCountLabel" Text="0" FontSize="20" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeTextColor}" HorizontalOptions="Center" />
+                                    <Label Text="Care Requests" FontSize="11"
+                                           TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+
+                            <Border Grid.Column="2" BackgroundColor="{DynamicResource ThemeSurfaceAltColor}"
+                                    StrokeThickness="0" StrokeShape="RoundRectangle 10" Padding="8,10">
+                                <VerticalStackLayout Spacing="2" HorizontalOptions="Center">
+                                    <Label x:Name="TasksCountLabel" Text="0" FontSize="20" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeTextColor}" HorizontalOptions="Center" />
+                                    <Label Text="Tasks" FontSize="11"
+                                           TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
+                                </VerticalStackLayout>
+                            </Border>
+                        </Grid>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- 3. Role & Access Permissions Summary + Upgrade / Admin Action -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="14">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Account Access Level" FontSize="15" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Label x:Name="RolePermissionsLabel" FontSize="13"
+                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                        <Button x:Name="RoleActionButton"
+                                Text="Request Volunteer / Organizer Role"
+                                Clicked="OnRoleActionClicked"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="13" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- 4. My Recent Activity / Posted Reports -->
+                <Border x:Name="ActivitySectionCard" Style="{StaticResource SurfaceCardStyle}" Padding="14">
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <Label x:Name="ActivitySectionTitleLabel" Text="My Recent Activity"
+                                   FontSize="15" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeTextColor}"
+                                   VerticalOptions="Center" />
+                            <Button x:Name="ToggleActivityViewButton" Grid.Column="1"
+                                    Text="My Reports"
+                                    Clicked="OnToggleActivityViewClicked"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    FontSize="12" Padding="10,0" HeightRequest="32" />
+                        </Grid>
+
+                        <Label x:Name="EmptyActivityLabel"
+                               Text="No reports, care requests, or volunteer tasks yet."
+                               Style="{StaticResource HelpTextStyle}" />
+
+                        <CollectionView x:Name="RecentActivityCollectionView" SelectionMode="None">
+                            <CollectionView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="12,9" Margin="0,0,0,8"
+                                            StrokeThickness="1"
+                                            Stroke="{DynamicResource ThemeBorderBrush}"
+                                            StrokeShape="RoundRectangle 10">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Tapped="OnActivityItemTapped" CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                            <VerticalStackLayout Spacing="2">
+                                                <Label Text="{Binding Title}" FontSize="14" FontAttributes="Bold"
+                                                       TextColor="{DynamicResource ThemeTextColor}"
+                                                       LineBreakMode="TailTruncation" />
+                                                <Label Text="{Binding Subtitle}" FontSize="11"
+                                                       TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            </VerticalStackLayout>
+                                            <Label Grid.Column="1" Text="{Binding StatusDisplay}" FontSize="11"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource ThemeLinkColor}"
+                                                   VerticalOptions="Center" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </CollectionView.ItemTemplate>
+                        </CollectionView>
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- 5. Edit Profile Details -->
+                <Border Style="{StaticResource SurfaceCardStyle}" Padding="16">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Edit Profile" FontSize="17" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Display Name" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                                <Entry x:Name="UsernameEntry" Placeholder="Enter display name" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout Spacing="4">
+                            <Label Text="Email Address (read-only)" Style="{StaticResource FieldLabelStyle}" />
+                            <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2" Opacity="0.7">
+                                <Entry x:Name="EmailEntry" IsReadOnly="True" />
+                            </Border>
+                        </VerticalStackLayout>
+
+                        <Label Text="Change Password (optional)" FontSize="14" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" Margin="0,4,0,0" />
+
+                        <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                            <Entry x:Name="CurrentPasswordEntry" Placeholder="Current password" IsPassword="True" />
+                        </Border>
+
+                        <Border Style="{StaticResource FormFieldBorderStyle}" Padding="10,2">
+                            <Entry x:Name="NewPasswordEntry" Placeholder="New password (min 8 characters)" IsPassword="True" />
+                        </Border>
+
+                        <Button x:Name="SaveProfileButton" Text="Save Changes"
+                                Clicked="OnSaveProfileClicked"
+                                CornerRadius="12" FontAttributes="Bold" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <!-- Sign Out -->
+                <Button Text="Sign Out" Clicked="OnSignOutClicked"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        TextColor="#DC2626" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

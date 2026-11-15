@@ -15,6 +15,10 @@
             <Label x:Name="ReportVotesLabel" FontSize="16"/>
             <Button x:Name="VoteButton" Text="Support this report"
                     Clicked="OnVoteClicked" BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Button x:Name="MessageReporterButton" Text="Message Reporter"
+                    IsVisible="False"
+                    Clicked="OnMessageReporterClicked"
+                    Style="{StaticResource SecondaryButtonStyle}" />
             <Label Text="Status history" FontSize="18" FontAttributes="Bold" Margin="0,12,0,0"/>
             <Label x:Name="HistoryLabel" FontSize="14" TextColor="Gray"/>
             <VerticalStackLayout x:Name="AdminControls" IsVisible="False" Spacing="10" Margin="0,14,0,0">
