@@ -856,4 +856,21 @@ public class DatabaseService
         catch { /* Gracefully handle if endpoint is pending backend deployment */ }
         return false;
     }
-} // <-- This is the single closing brace for the DatabaseService class
+
+    public async Task<bool> SendTestEmailNotificationAsync(string recipientEmail, string subject, string message)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return false;
+
+        try
+        {
+            var payload = new { Email = recipientEmail, Subject = subject, Message = message };
+            using var response = await _httpClient.PostAsJsonAsync("api/Notifications/send-email", payload);
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}

@@ -35,7 +35,7 @@ namespace CommUnity
             builder.Services.AddTransient<ReportIssueViewModel>();
 
             // 3. Register Views & Pages
-            builder.Services.AddTransient<MainPage>();
+            builder.Services.AddTransient<Home>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<Signup>();
             builder.Services.AddTransient<ProfilePage>();

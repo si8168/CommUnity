@@ -102,4 +102,24 @@ public partial class SettingsPage : ContentPage
             await Shell.Current.GoToAsync("//LoginPage");
         }
     }
+
+    private async void OnTestEmailClicked(object sender, EventArgs e)
+    {
+        var databaseService = Handler.MauiContext.Services.GetRequiredService<DatabaseService>();
+
+        // Use the current logged-in user's email or a test address
+        string userEmail = UserSession.CurrentUser?.Email ?? "test@example.com";
+
+        bool success = await databaseService.SendTestEmailNotificationAsync(
+            userEmail,
+            "CommUnity Test Notification",
+            "Hello! This is a test email dispatched from your CommUnity app via the backend server."
+        );
+
+        if (success)
+            await DisplayAlert("Success", $"Test email successfully sent to {userEmail}!", "OK");
+        else
+            await DisplayAlert("Notice", "Could not dispatch email. Check backend endpoint status or server SMTP configuration.", "OK");
+    }
+
 }

@@ -49,13 +49,23 @@
             </Border>
 
             <Border Style="{StaticResource SurfaceCardStyle}">
-                <VerticalStackLayout Spacing="6">
+                <VerticalStackLayout Spacing="12">
                     <Label Text="Notifications" Style="{StaticResource SectionHeadingStyle}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                         <Label Text="Enable push notifications" VerticalOptions="Center" />
                         <controls:RoundedTileToggle Grid.Column="1" x:Name="NotificationsSwitch" IsToggled="True"
                                                     AccessibilityLabel="Enable push notifications" />
                     </Grid>
+
+                    <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                    <!-- Added Test Email Dispatch Button -->
+                    <VerticalStackLayout Spacing="6">
+                        <Label Text="Email Dispatch Testing" Style="{StaticResource FieldLabelStyle}" />
+                        <Button Text="Send Test Email Notification" 
+                                Clicked="OnTestEmailClicked" 
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
 

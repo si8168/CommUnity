@@ -1,19 +1,48 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CommUnity.Views.MainPage">
-
+             x:Class="CommUnity.Views.Home"
+             Title="Home">
     <ScrollView>
-        <VerticalStackLayout>
-            <Label
-                Text="Headline Test"
-                Style="{StaticResource Headline}" />
-            <Label
-                Text="SubHeadline Test"
-                Style="{StaticResource SubHeadline}" />
-            <Label
-                Text="Body Test" />
+        <VerticalStackLayout Padding="20" Spacing="20">
+
+            <!-- Welcome Header -->
+            <Label x:Name="WelcomeLabel" Text="Welcome to CommUnity" FontSize="24" FontAttributes="Bold"/>
+
+            <!-- ================= RESIDENT PANEL ================= -->
+            <VerticalStackLayout x:Name="ResidentPanel" Spacing="15" IsVisible="false">
+                <Frame Style="{StaticResource CardStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Resident Dashboard" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}"/>
+                        <Label Text="Request community care or browse local reports near you." FontSize="14"/>
+                        <Button Text="Browse Local Reports" Clicked="OnViewReportsClicked"/>
+                        <Button Text="Request Care" Clicked="OnRequestCareClicked"/>
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
+
+            <!-- ================= VOLUNTEER PANEL ================= -->
+            <VerticalStackLayout x:Name="VolunteerPanel" Spacing="15" IsVisible="false">
+                <Frame Style="{StaticResource CardStyle}">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Volunteer Portal" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}"/>
+                        <Label Text="View open community tasks and track your active commitments." FontSize="14"/>
+                        <Button Text="View Open Volunteer Tasks" Clicked="OnViewTasksClicked"/>
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
+
+            <!-- ================= ADMIN / ORGANIZER PANEL ================= -->
+            <VerticalStackLayout x:Name="AdminPanel" Spacing="15" IsVisible="false">
+                <Frame Style="{StaticResource CardStyle}" BorderColor="Orange">
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Admin &amp; Organizer Dashboard" FontSize="18" FontAttributes="Bold" TextColor="Orange"/>
+                        <Label Text="Manage system users, review reported content, and monitor metrics." FontSize="14"/>
+                        <Button Text="Open Admin Panel" Clicked="OnOpenAdminPanelClicked"/>
+                    </VerticalStackLayout>
+                </Frame>
+            </VerticalStackLayout>
+
         </VerticalStackLayout>
     </ScrollView>
-
 </ContentPage>
