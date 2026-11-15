@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore.Migrations;
 using System.Threading.RateLimiting;
+using System.Security.Claims;
 
 var migrateOnly = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
 var checkMigrationsOnly = args.Contains("--check-migrations", StringComparer.OrdinalIgnoreCase);
@@ -29,6 +30,14 @@ builder.Services.AddRateLimiter(options =>
         limiter.Window = TimeSpan.FromMinutes(1);
         limiter.QueueLimit = 0;
     });
+    options.AddPolicy("email-test", context => RateLimitPartition.GetFixedWindowLimiter(
+        context.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 3,
+            Window = TimeSpan.FromHours(1),
+            QueueLimit = 0
+        }));
 });
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
@@ -153,9 +162,9 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
-app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 // Map API controllers and static assets
 app.MapGet("/api/version", async (CommUnityDbContext database, CancellationToken cancellationToken) =>

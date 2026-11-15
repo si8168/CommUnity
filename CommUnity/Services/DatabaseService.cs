@@ -857,20 +857,19 @@ public class DatabaseService
         return false;
     }
 
-    public async Task<bool> SendTestEmailNotificationAsync(string recipientEmail, string subject, string message)
+    public async Task<HttpStatusCode?> SendTestEmailNotificationAsync()
     {
         if (_httpClient.DefaultRequestHeaders.Authorization is null)
-            return false;
+            return HttpStatusCode.Unauthorized;
 
         try
         {
-            var payload = new { Email = recipientEmail, Subject = subject, Message = message };
-            using var response = await _httpClient.PostAsJsonAsync("api/Notifications/send-email", payload);
-            return response.IsSuccessStatusCode;
+            using var response = await _httpClient.PostAsync("api/Notifications/send-email", null);
+            return response.StatusCode;
         }
         catch
         {
-            return false;
+            return null;
         }
     }
 }

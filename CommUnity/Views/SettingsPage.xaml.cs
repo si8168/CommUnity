@@ -1,4 +1,5 @@
 using CommUnity.Helpers;
+using System.Net;
 
 namespace CommUnity.Views;
 
@@ -25,6 +26,7 @@ public partial class SettingsPage : ContentPage
         var isGuest = UserSession.IsGuest;
         GuestAccountActions.IsVisible = isGuest;
         SignedInAccountActions.IsVisible = !isGuest;
+        EmailTestActions.IsVisible = !isGuest;
         GuestThemeLock.IsVisible = isGuest;
         GuestNavigationLock.IsVisible = isGuest;
         ThemeSamples.IsEnabled = !isGuest;
@@ -105,21 +107,27 @@ public partial class SettingsPage : ContentPage
 
     private async void OnTestEmailClicked(object sender, EventArgs e)
     {
-        var databaseService = Handler.MauiContext.Services.GetRequiredService<DatabaseService>();
-
-        // Use the current logged-in user's email or a test address
-        string userEmail = UserSession.CurrentUser?.Email ?? "test@example.com";
-
-        bool success = await databaseService.SendTestEmailNotificationAsync(
-            userEmail,
-            "CommUnity Test Notification",
-            "Hello! This is a test email dispatched from your CommUnity app via the backend server."
-        );
-
-        if (success)
-            await DisplayAlert("Success", $"Test email successfully sent to {userEmail}!", "OK");
-        else
-            await DisplayAlert("Notice", "Could not dispatch email. Check backend endpoint status or server SMTP configuration.", "OK");
+        TestEmailButton.IsEnabled = false;
+        try
+        {
+            var status = await _databaseService.SendTestEmailNotificationAsync();
+            var message = status switch
+            {
+                HttpStatusCode.NoContent => "A test email was sent to your account address.",
+                HttpStatusCode.ServiceUnavailable => "The server's SMTP settings are missing or invalid.",
+                HttpStatusCode.BadGateway => "The SMTP provider rejected or could not deliver the email. Check the server logs and provider settings.",
+                HttpStatusCode.Unauthorized => "Please sign in before sending a test email.",
+                HttpStatusCode.NotFound => "The email endpoint is not deployed on the server yet.",
+                HttpStatusCode.TooManyRequests => "Please wait before sending another test email.",
+                null => "Could not reach the server. Check your connection and try again.",
+                _ => "Could not send the test email. Please try again later."
+            };
+            await DisplayAlert(status == HttpStatusCode.NoContent ? "Email sent" : "Email not sent", message, "OK");
+        }
+        finally
+        {
+            TestEmailButton.IsEnabled = true;
+        }
     }
 
 }

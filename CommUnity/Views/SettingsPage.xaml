@@ -59,10 +59,9 @@
 
                     <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
 
-                    <!-- Added Test Email Dispatch Button -->
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Email Dispatch Testing" Style="{StaticResource FieldLabelStyle}" />
-                        <Button Text="Send Test Email Notification" 
+                    <VerticalStackLayout x:Name="EmailTestActions" Spacing="6">
+                        <Label Text="Email delivery test" Style="{StaticResource FieldLabelStyle}" />
+                        <Button x:Name="TestEmailButton" Text="Send test email"
                                 Clicked="OnTestEmailClicked" 
                                 Style="{StaticResource SecondaryButtonStyle}" />
                     </VerticalStackLayout>
