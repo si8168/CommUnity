@@ -71,11 +71,11 @@ namespace CommUnity
 
                 UserSession.SignIn(user);
                 _backgroundSync.RequestSync();
-                await GoToAsync("//Home");
+                await GoToAsync($"//{HomeContent.Route}");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // A failed restore leaves the login page available.
+                System.Diagnostics.Debug.WriteLine($"[Session restore] {ex.Message}");
             }
         }
 

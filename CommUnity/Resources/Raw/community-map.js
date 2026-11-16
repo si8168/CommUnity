@@ -87,6 +87,9 @@
     const popup = document.createElement("div");
     popup.className = "pin-popup";
     popup.appendChild(makeText("div", "pin-title", pin.title));
+    if (pin.kind === reportKind && pin.authorDisplayName) {
+      popup.appendChild(makeText("div", "pin-author", "By " + pin.authorDisplayName));
+    }
     popup.appendChild(makeText("div", "pin-type", pin.kind + " · " + (pin.category || "General")));
     if (pin.description) popup.appendChild(makeText("div", "pin-description", pin.description));
     popup.appendChild(makeText("div", "pin-status", "Status: " + (pin.status || "Unknown")));
@@ -204,7 +207,7 @@
           popup?.remove();
           const features = pins.map(pin => point([pin.longitude, pin.latitude], {
             id: pin.id, kind: pin.kind, title: pin.title, description: pin.description,
-            category: pin.category, status: pin.status
+            category: pin.category, status: pin.status, authorDisplayName: pin.authorDisplayName || ""
           }));
           map.getSource("community-pins").setData(pointCollection(features));
           if (fit && features.length) {

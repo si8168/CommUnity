@@ -22,6 +22,21 @@ namespace CommUnity.Api.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CommUnity.Api.Data.BadgeActivity", b =>
+                {
+                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.Property<int>("Kind").HasColumnType("int");
+                    b.Property<int?>("ReportId").HasColumnType("int");
+                    b.Property<int>("UserId").HasColumnType("int");
+                    b.HasKey("Id");
+                    b.HasIndex("UserId", "Kind");
+                    b.HasIndex("UserId", "Kind", "ReportId")
+                        .IsUnique()
+                        .HasFilter("[ReportId] IS NOT NULL");
+                    b.ToTable("BadgeActivities");
+                });
+
             modelBuilder.Entity("CommUnity.Api.Data.ModerationHistoryEntry", b =>
                 {
                     b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
@@ -309,6 +324,15 @@ namespace CommUnity.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("VolunteerTasks");
+                });
+
+            modelBuilder.Entity("CommUnity.Api.Data.BadgeActivity", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>

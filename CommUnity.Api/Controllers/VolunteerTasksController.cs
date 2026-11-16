@@ -50,6 +50,11 @@ public class VolunteerTasksController : ControllerBase
 
         volunteerTask.Id = 0;
         _context.VolunteerTasks.Add(volunteerTask);
+        _context.BadgeActivities.Add(new BadgeActivity
+        {
+            UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            Kind = BadgeActivityKind.VolunteerTaskPosted
+        });
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetVolunteerTasks), new { id = volunteerTask.Id }, volunteerTask);

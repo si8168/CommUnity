@@ -32,6 +32,11 @@ public class CareRequestsController : ControllerBase
         careRequest.RequesterEmail = User.FindFirstValue(ClaimTypes.Email)!;
         careRequest.DateCreated = DateTime.UtcNow;
         _context.CareRequests.Add(careRequest);
+        _context.BadgeActivities.Add(new BadgeActivity
+        {
+            UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            Kind = BadgeActivityKind.CareRequestPosted
+        });
         await _context.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetCareRequests), new { id = careRequest.Id }, careRequest);

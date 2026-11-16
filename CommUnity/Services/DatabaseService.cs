@@ -20,6 +20,7 @@ public class DatabaseService
     private const int MaxCachedReports = 250;
     private const int MaxReportsCacheBytes = 2 * 1024 * 1024;
     private const int MaxReportsCacheReadBytes = 16 * 1024 * 1024;
+    private const int ReportsCacheVersion = 1;
     private readonly LocationService _locationService;
     private readonly object _listCacheLock = new();
     private readonly Dictionary<string, (Task<object> Result, DateTimeOffset ExpiresAt)> _listCache = new();
@@ -41,6 +42,7 @@ public class DatabaseService
 
     private sealed class ReportsCacheDocument
     {
+        public int Version { get; set; }
         public List<Report> Reports { get; set; } = new();
         public long CursorUtcTicks { get; set; }
         public long LastFullRefreshUtcTicks { get; set; }
@@ -158,6 +160,17 @@ public class DatabaseService
         ClearListCache();
         return await response.Content.ReadFromJsonAsync<User>(_jsonOptions);
     }
+
+    internal async Task<ProfileBadgeCounts> GetProfileBadgeCountsAsync() =>
+        await _httpClient.GetFromJsonAsync<ProfileBadgeCounts>("api/Users/me/badges", _jsonOptions)
+        ?? throw new JsonException("The API returned empty badge progress.");
+
+    internal sealed record ProfileBadgeCounts(
+        int MessagesSent,
+        int ReportsSubmitted,
+        int CareRequestsPosted,
+        int VolunteerTasksPosted,
+        int ReportsVotedOn);
 
     public async Task<bool> RegisterAsync(string username, string email, string password)
     {
@@ -575,8 +588,16 @@ public class DatabaseService
                 loaded = JsonSerializer.Deserialize<ReportsCacheDocument>(json, _jsonOptions)
                     ?? new ReportsCacheDocument();
 
+            // Old snapshots can still show pins offline. Request a full sync to fill in author names.
+            if (loaded.Version != ReportsCacheVersion)
+            {
+                loaded.CursorUtcTicks = 0;
+                loaded.LastFullRefreshUtcTicks = 0;
+            }
+
             var nearby = BuildNearbyCacheDocument(loaded, location);
             if (new FileInfo(ReportsCachePath).Length > MaxReportsCacheBytes ||
+                nearby.Version != loaded.Version ||
                 nearby.Reports.Count != loaded.Reports.Count ||
                 nearby.CursorUtcTicks != loaded.CursorUtcTicks ||
                 loaded.Reports.Any(report =>
@@ -615,6 +636,7 @@ public class DatabaseService
         var isPartial = reports.Count != source.Reports.Count;
         var nearby = new ReportsCacheDocument
         {
+            Version = ReportsCacheVersion,
             Reports = reports,
             CursorUtcTicks = isPartial ? 0 : source.CursorUtcTicks,
             LastFullRefreshUtcTicks = isPartial ? 0 : source.LastFullRefreshUtcTicks
@@ -639,6 +661,7 @@ public class DatabaseService
         ImageUrl = IsHttpImageUrl(report.ImageUrl) ? report.ImageUrl : null,
         Status = report.Status,
         UserId = report.UserId,
+        AuthorDisplayName = report.AuthorDisplayName,
         Latitude = report.Latitude,
         Longitude = report.Longitude,
         DateSubmitted = report.DateSubmitted,

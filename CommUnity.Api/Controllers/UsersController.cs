@@ -28,6 +28,33 @@ public class UsersController : ControllerBase
         return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated });
     }
 
+    [HttpGet("me/badges")]
+    public async Task<IActionResult> GetBadgeCounts(CancellationToken cancellationToken)
+    {
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var counts = await _context.BadgeActivities
+            .Where(activity => activity.UserId == userId && activity.Kind != BadgeActivityKind.LegacyReportSubmitted)
+            .GroupBy(activity => activity.Kind)
+            .Select(group => new { Kind = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(group => group.Kind, group => group.Count, cancellationToken);
+
+        // Match the map's coordinate bounds and its exclusion of the legacy (0, 0) default.
+        var reportsSubmitted = await _context.Reports.CountAsync(report =>
+            report.UserId == userId &&
+            report.Latitude >= -90 && report.Latitude <= 90 &&
+            report.Longitude >= -180 && report.Longitude <= 180 &&
+            (report.Latitude != 0 || report.Longitude != 0), cancellationToken);
+
+        return Ok(new
+        {
+            MessagesSent = counts.GetValueOrDefault(BadgeActivityKind.MessageSent),
+            ReportsSubmitted = reportsSubmitted,
+            CareRequestsPosted = counts.GetValueOrDefault(BadgeActivityKind.CareRequestPosted),
+            VolunteerTasksPosted = counts.GetValueOrDefault(BadgeActivityKind.VolunteerTaskPosted),
+            ReportsVotedOn = counts.GetValueOrDefault(BadgeActivityKind.ReportVotedOn)
+        });
+    }
+
     public sealed record UpdateProfileRequest(string? Username, string? CurrentPassword, string? NewPassword);
 
     [HttpPut("me")]

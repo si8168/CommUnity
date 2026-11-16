@@ -9,6 +9,7 @@ namespace CommUnity.Api.Data
         {
         }
 
+        public DbSet<BadgeActivity> BadgeActivities { get; set; }
         public DbSet<CareRequest> CareRequests { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<Report> Reports { get; set; }
@@ -22,6 +23,15 @@ namespace CommUnity.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<BadgeActivity>(entity =>
+            {
+                entity.HasIndex(activity => new { activity.UserId, activity.Kind });
+                entity.HasIndex(activity => new { activity.UserId, activity.Kind, activity.ReportId })
+                    .IsUnique()
+                    .HasFilter("[ReportId] IS NOT NULL");
+                entity.HasOne<User>().WithMany().HasForeignKey(activity => activity.UserId).OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<Report>()
                 .HasIndex(report => report.LastChangedUtcTicks);
 
