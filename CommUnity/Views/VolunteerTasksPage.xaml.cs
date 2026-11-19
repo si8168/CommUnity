@@ -86,7 +86,7 @@ public partial class VolunteerTasksPage : ContentPage
         if (string.IsNullOrWhiteSpace(_session.CurrentUserEmail))
         {
             await DisplayAlert("Sign in required", "Sign in before posting a community service task.", "OK");
-            await Shell.Current.GoToAsync(nameof(LoginPage));
+            await Shell.Current.GoToAsync("//LoginPage");
             return;
         }
 

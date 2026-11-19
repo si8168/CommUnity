@@ -54,6 +54,7 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         TaskTitleLabel.Text = _task.Title;
         TaskDescriptionLabel.Text = _task.Description;
         TaskLocationLabel.Text = "Location: " + (string.IsNullOrWhiteSpace(_task.Location) ? "Not specified" : _task.Location);
+        OpenMapButton.IsVisible = _task.Latitude.HasValue && _task.Longitude.HasValue;
         TaskDateLabel.Text = "Scheduled: " + _task.DateScheduled.ToLocalTime().ToString("dd MMM yyyy, h:mm tt");
         TaskStatusLabel.Text = "Status: " + _task.Status;
 
@@ -128,4 +129,20 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
 
     private async void OnSignInClicked(object sender, EventArgs e) =>
         await Shell.Current.GoToAsync(nameof(LoginPage));
+
+    private async void OnOpenMapClicked(object sender, EventArgs e)
+    {
+        if (_task?.Latitude is not double latitude || _task.Longitude is not double longitude) return;
+        var lat = latitude.ToString("R", CultureInfo.InvariantCulture);
+        var lon = longitude.ToString("R", CultureInfo.InvariantCulture);
+        try
+        {
+            await Launcher.Default.OpenAsync(new Uri(
+                $"https://www.openstreetmap.org/?mlat={lat}&mlon={lon}#map=17/{lat}/{lon}"));
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Map unavailable", "Could not open the meeting point on this device.", "OK");
+        }
+    }
 }

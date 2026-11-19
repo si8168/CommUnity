@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>CommUnity uses your location only when you request it, to show your position or pin a community item.</string>
+	<string>CommUnity uses your location when you open a posting form to suggest a nearby map pin. You can remove the pin before posting.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIDeviceFamily</key>

@@ -11,6 +11,7 @@ namespace CommUnity.Api.Data
 
         public DbSet<BadgeActivity> BadgeActivities { get; set; }
         public DbSet<CareRequest> CareRequests { get; set; }
+        public DbSet<CareRequestComment> CareRequestComments { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<Report> Reports { get; set; }
         public DbSet<ReportVote> ReportVotes { get; set; }
@@ -23,6 +24,15 @@ namespace CommUnity.Api.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<CareRequestComment>(entity =>
+            {
+                entity.Property(comment => comment.AuthorEmail).HasMaxLength(256);
+                entity.Property(comment => comment.Body).HasMaxLength(2000);
+                entity.HasIndex(comment => new { comment.CareRequestId, comment.DateCreated });
+                entity.HasOne<CareRequest>().WithMany().HasForeignKey(comment => comment.CareRequestId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<BadgeActivity>(entity =>
             {
                 entity.HasIndex(activity => new { activity.UserId, activity.Kind });

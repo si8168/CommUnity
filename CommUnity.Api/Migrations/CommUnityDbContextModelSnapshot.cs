@@ -97,6 +97,19 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("Sessions");
                 });
 
+            modelBuilder.Entity("CommUnity.Shared.Models.CareRequestComment", b =>
+                {
+                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+                    b.Property<string>("AuthorEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
+                    b.Property<string>("Body").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
+                    b.Property<int>("CareRequestId").HasColumnType("int");
+                    b.Property<DateTime>("DateCreated").HasColumnType("datetime2");
+                    b.HasKey("Id");
+                    b.HasIndex("CareRequestId", "DateCreated");
+                    b.ToTable("CareRequestComments");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.CareRequest", b =>
                 {
                     b.Property<int>("Id")
@@ -302,6 +315,12 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
                     b.Property<DateTime>("DateScheduled")
                         .HasColumnType("datetime2");
 
@@ -342,6 +361,12 @@ namespace CommUnity.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+            modelBuilder.Entity("CommUnity.Shared.Models.CareRequestComment", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.CareRequest", null)
+                        .WithMany().HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
                 });
             modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
                 {

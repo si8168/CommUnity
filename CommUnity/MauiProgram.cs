@@ -48,6 +48,7 @@ namespace CommUnity
             builder.Services.AddTransient<AdminPanel>();
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<CreateCareRequestPage>();
+            builder.Services.AddTransient<CareRequestDetailsPage>();
             builder.Services.AddTransient<TaskDetailsPage>();
             builder.Services.AddTransient<ChatThreadPage>();
             builder.Services.AddTransient<ReportDetailsPage>();

@@ -328,6 +328,26 @@ public class DatabaseService
         return 1;
     }
 
+    public async Task<CareRequest?> GetCareRequestAsync(int id) =>
+        await _httpClient.GetFromJsonAsync<CareRequest>($"api/CareRequests/{id}", _jsonOptions);
+
+    public async Task<List<CareRequestComment>> GetCareRequestCommentsAsync(int id) =>
+        await _httpClient.GetFromJsonAsync<List<CareRequestComment>>($"api/CareRequests/{id}/comments", _jsonOptions)
+            ?? new List<CareRequestComment>();
+
+    public async Task AddCareRequestCommentAsync(int id, string body)
+    {
+        using var response = await _httpClient.PostAsJsonAsync($"api/CareRequests/{id}/comments", new { Body = body });
+        response.EnsureSuccessStatusCode();
+    }
+
+    public async Task SetCareRequestStatusAsync(int id, string status)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/CareRequests/{id}/status", new { Status = status });
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+    }
+
     public async Task<List<VolunteerTask>> GetVolunteerTasksAsync(bool forceRefresh = false) =>
         _httpClient.DefaultRequestHeaders.Authorization is null
             ? new List<VolunteerTask>()
@@ -508,6 +528,26 @@ public class DatabaseService
 
     public Task<Report?> GetReportAsync(int id) =>
         _httpClient.GetFromJsonAsync<Report>($"api/Reports/{id}", _jsonOptions);
+
+    public async Task<byte[]?> GetReportImageAsync(int id)
+    {
+        if (id <= 0) return null;
+        try
+        {
+            using var response = await _httpClient.GetAsync($"api/Reports/{id}/image");
+            if (!response.IsSuccessStatusCode ||
+                response.Content.Headers.ContentType?.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true ||
+                response.Content.Headers.ContentLength is > 12_000_000)
+                return null;
+            var bytes = await response.Content.ReadAsByteArrayAsync();
+            return bytes.Length is > 0 and <= 12_000_000 ? bytes : null;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Report image] {ex}");
+            return null;
+        }
+    }
 
     public async Task<int> SaveReportAsync(Report report)
     {

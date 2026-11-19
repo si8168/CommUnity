@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Choose a nearby location</title>
+  <style>
+    :root { --map-background: #f8f9f6; --map-surface: #e3eef6; --map-text: #243247;
+      --map-accent: #326fa8; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    #map { width: 100%; height: 100%; overflow: hidden; box-sizing: border-box;
+      border: 2px solid var(--map-accent); background: var(--map-background); }
+    #message { position: absolute; inset: 20%; display: grid; place-items: center; text-align: center;
+      color: var(--map-text); font: 13px system-ui, sans-serif; pointer-events: none; }
+    #message[hidden] { display: none; }
+    .leaflet-container { background: var(--map-background); }
+    .dark-map .leaflet-tile-pane { filter: brightness(.55) contrast(1.15) saturate(.65); }
+    .dark-map .maplibregl-ctrl-icon { filter: invert(1); }
+    .leaflet-control-attribution { font-size: 8px; }
+    .maplibregl-ctrl-attrib { font-size: 8px; }
+  </style>
+  <script src="location-picker.js" defer></script>
+</head>
+<body>
+  <div id="map" role="region" aria-label="Choose a location within one kilometre of your starting point"></div>
+  <div id="message" role="status">Finding your location…</div>
+</body>
+</html>
