@@ -283,12 +283,18 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("FcmToken")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("IsDisabled")
                         .HasColumnType("bit");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("PushNotificationsEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Role")
                         .IsRequired()

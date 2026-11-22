@@ -11,7 +11,6 @@ namespace CommUnity.Services
         private readonly HttpClient _httpClient;
         private readonly SessionService _sessionService;
 
-        private const string ApiBaseUrl = "https://community-app-f2ftfbczf2hba2ae.newzealandnorth-01.azurewebsites.net";
 
         public NotificationRegistrationService(HttpClient httpClient, SessionService sessionService)
         {
@@ -103,7 +102,7 @@ namespace CommUnity.Services
                         Platform = "Android"
                     };
 
-                    var response = await _httpClient.PostAsJsonAsync($"{ApiBaseUrl}/api/notifications/register-token", payload);
+                    var response = await _httpClient.PostAsJsonAsync($"{ApiConfiguration.BaseUrl}api/notifications/register-token", payload);
                     System.Diagnostics.Debug.WriteLine($"[FCM] Token registered for User {effectiveUserId}: {response.StatusCode}");
                 }
             }
@@ -131,7 +130,7 @@ namespace CommUnity.Services
                 }
 
                 var payload = new { UserId = effectiveUserId, FcmToken = token };
-                var response = await _httpClient.PostAsJsonAsync($"{ApiBaseUrl}/api/notifications/unregister-token", payload);
+                var response = await _httpClient.PostAsJsonAsync($"{ApiConfiguration.BaseUrl}api/notifications/unregister-token", payload);
                 System.Diagnostics.Debug.WriteLine($"[FCM] Token unregistered for User {effectiveUserId}: {response.StatusCode}");
                 Preferences.Remove("CurrentFcmToken");
             }

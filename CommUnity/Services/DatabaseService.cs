@@ -13,7 +13,6 @@ namespace CommUnity;
 
 public class DatabaseService
 {
-    private const string ApiBaseUrl = "https://community-app-f2ftfbczf2hba2ae.newzealandnorth-01.azurewebsites.net/";
     private const string SessionTokenKey = "session_token";
     private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(5);
     private const double ReportsCacheRadiusKilometers = 20;
@@ -62,7 +61,7 @@ public class DatabaseService
         ConnectTimeout = TimeSpan.FromSeconds(15)
     })
     {
-        BaseAddress = new Uri(ApiBaseUrl),
+        BaseAddress = new Uri(ApiConfiguration.BaseUrl),
         Timeout = TimeSpan.FromSeconds(60)
     };
 
