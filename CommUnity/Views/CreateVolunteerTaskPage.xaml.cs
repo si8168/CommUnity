@@ -17,6 +17,12 @@ public partial class CreateVolunteerTaskPage : ContentPage
         TaskTimePicker.Time = new TimeSpan(9, 0, 0);
     }
 
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        await LocationPicker.StartAsync();
+    }
+
     private async void OnPublishClicked(object sender, EventArgs e)
     {
         if (_saving) return;
@@ -48,6 +54,8 @@ public partial class CreateVolunteerTaskPage : ContentPage
                 Title = TitleEntry.Text.Trim(),
                 Description = DescriptionEditor.Text.Trim(),
                 Location = LocationEntry.Text.Trim(),
+                Latitude = LocationPicker.SelectedLatitude,
+                Longitude = LocationPicker.SelectedLongitude,
                 DateScheduled = localDateTime.ToUniversalTime(),
                 Status = "Pending"
             });

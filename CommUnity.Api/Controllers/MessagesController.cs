@@ -78,6 +78,11 @@ public class MessagesController : ControllerBase
         message.IsRead = false;
 
         _context.Messages.Add(message);
+        _context.BadgeActivities.Add(new BadgeActivity
+        {
+            UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            Kind = BadgeActivityKind.MessageSent
+        });
         await _context.SaveChangesAsync();
 
         var senderName = !string.IsNullOrWhiteSpace(sender?.Username) ? sender.Username : senderEmail;

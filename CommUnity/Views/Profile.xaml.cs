@@ -1,4 +1,6 @@
 using CommUnity.Shared.Models;
+using CommUnity.ViewModels;
+using System.Text.Json;
 
 namespace CommUnity.Views;
 
@@ -18,6 +20,7 @@ public partial class ProfilePage : ContentPage
     private List<ProfileActivityItem> _allActivity = [];
     private List<ProfileActivityItem> _myReportItems = [];
     private bool _showingAllReportsOnly;
+    private int _badgeLoadVersion;
 
     public ProfilePage(DatabaseService databaseService)
     {
@@ -29,7 +32,43 @@ public partial class ProfilePage : ContentPage
     {
         base.OnAppearing();
         BindUserProfile();
-        await LoadCommunityStatsAndActivityAsync();
+        await Task.WhenAll(LoadCommunityStatsAndActivityAsync(), LoadBadgesAsync());
+    }
+
+    private async Task LoadBadgesAsync()
+    {
+        if (UserSession.CurrentUser is null)
+            return;
+
+        var sessionGeneration = UserSession.Generation;
+        var loadVersion = ++_badgeLoadVersion;
+        BindableLayout.SetItemsSource(BadgesList, null);
+        BadgeStatusLabel.Text = "Loading badge progress...";
+        BadgeStatusLabel.IsVisible = true;
+
+        try
+        {
+            var counts = await _databaseService.GetProfileBadgeCountsAsync();
+            if (sessionGeneration != UserSession.Generation || loadVersion != _badgeLoadVersion)
+                return;
+
+            ProfileBadge[] badges =
+            [
+                ProfileBadge.FromCount("Messages Sent", "messages", counts.MessagesSent, [1, 100]),
+                ProfileBadge.FromCount("Reports Submitted", "reports", counts.ReportsSubmitted, [1, 10, 25, 50]),
+                ProfileBadge.FromCount("Care Requests Posted", "care", counts.CareRequestsPosted, [1, 3, 10, 25]),
+                ProfileBadge.FromCount("Volunteer Tasks Posted", "volunteer", counts.VolunteerTasksPosted, [1, 5, 20, 50]),
+                ProfileBadge.FromCount("Community Voter", "voting", counts.ReportsVotedOn, [1, 10, 25, 100])
+            ];
+
+            BindableLayout.SetItemsSource(BadgesList, badges);
+            BadgeStatusLabel.IsVisible = false;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or JsonException)
+        {
+            if (sessionGeneration == UserSession.Generation && loadVersion == _badgeLoadVersion)
+                BadgeStatusLabel.Text = "Badge progress is unavailable right now.";
+        }
     }
 
     private void BindUserProfile()

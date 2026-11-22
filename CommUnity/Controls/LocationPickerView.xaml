@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Controls.LocationPickerView">
+    <VerticalStackLayout Spacing="10">
+        <Label Text="Choose a location" FontSize="16" FontAttributes="Bold"
+               TextColor="{DynamicResource ThemeTextColor}" />
+        <Label Text="Your current location is used by default. Tap within 1 km to place a more precise pin, or zoom in for detail."
+               FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+        <WebView x:Name="PickerWebView" Source="location-picker.html"
+                 WidthRequest="280" HeightRequest="280" HorizontalOptions="Center"
+                 BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                 Navigated="OnMapNavigated" Navigating="OnMapNavigating" />
+        <Label x:Name="LocationStatusLabel" Text="Finding your location..."
+               FontSize="12" HorizontalTextAlignment="Center"
+               TextColor="{DynamicResource ThemeMutedTextColor}" />
+        <FlexLayout Wrap="Wrap" JustifyContent="Center" AlignItems="Center">
+            <Button x:Name="RetryLocationButton" Text="Retry location" Clicked="OnRetryLocationClicked"
+                    IsVisible="False" Margin="4" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                    TextColor="{DynamicResource ThemeTextColor}" />
+            <Button x:Name="ClearPinButton" Text="Reset to my location" Clicked="OnClearPinClicked"
+                    IsVisible="False" Margin="4" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                    TextColor="{DynamicResource ThemeTextColor}" />
+            <Button x:Name="RestoreLocationButton" Text="Use my location" Clicked="OnRestoreLocationClicked"
+                    IsVisible="False" Margin="4" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                    TextColor="{DynamicResource ThemeTextColor}" />
+        </FlexLayout>
+    </VerticalStackLayout>
+</ContentView>

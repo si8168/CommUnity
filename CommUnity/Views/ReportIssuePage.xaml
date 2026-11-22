@@ -76,7 +76,7 @@
                     <VerticalStackLayout Spacing="10">
                         <VerticalStackLayout Spacing="4">
                             <Label Text="Location" Style="{StaticResource SectionHeadingStyle}" />
-                            <Label Text="Add a nearby landmark or an optional map pin. Leave both coordinates blank to post without a pin."
+                            <Label Text="Add a nearby landmark or fine tune the map location. You can also post without a map location."
                                    Style="{StaticResource HelpTextStyle}" />
                         </VerticalStackLayout>
                         <VerticalStackLayout Spacing="4">
@@ -86,18 +86,7 @@
                                        SemanticProperties.Description="Location description, optional" />
                             </Border>
                         </VerticalStackLayout>
-                        <Button x:Name="UseLocationButton" Text="Use my current location"
-                                Style="{StaticResource SecondaryButtonStyle}" Clicked="OnUseLocationClicked" />
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <Border Style="{StaticResource FormFieldBorderStyle}">
-                                <Entry x:Name="LatitudeEntry" Placeholder="Latitude" Keyboard="Numeric"
-                                       Text="{Binding Latitude}" SemanticProperties.Description="Latitude" />
-                            </Border>
-                            <Border Grid.Column="1" Style="{StaticResource FormFieldBorderStyle}">
-                                <Entry x:Name="LongitudeEntry" Placeholder="Longitude" Keyboard="Numeric"
-                                       Text="{Binding Longitude}" SemanticProperties.Description="Longitude" />
-                            </Border>
-                        </Grid>
+                        <controls:LocationPickerView x:Name="LocationPicker" />
                     </VerticalStackLayout>
                 </Border>
 
@@ -131,8 +120,11 @@
 
                 <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Reports}">
                     <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="models:Report">
+                        <DataTemplate x:DataType="viewmodels:RecentReportItem">
                             <Border Style="{StaticResource SurfaceCardStyle}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnRecentReportTapped" CommandParameter="{Binding Id}" />
+                                </Border.GestureRecognizers>
                                 <VerticalStackLayout Spacing="7">
                                     <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
                                            TextColor="{DynamicResource ThemeLinkColor}" />
@@ -140,21 +132,14 @@
                                            TextColor="{DynamicResource ThemeTextColor}" />
                                     <Label Text="{Binding Description}" Style="{StaticResource HelpTextStyle}"
                                            MaxLines="2" LineBreakMode="TailTruncation" />
-                                    <Image HeightRequest="120" Aspect="AspectFill">
-                                        <Image.Source>
-                                            <UriImageSource Uri="{Binding ImageUrl}" CachingEnabled="False" />
-                                        </Image.Source>
-                                        <Image.Triggers>
-                                            <DataTrigger TargetType="Image" Binding="{Binding ImageUrl}" Value="{x:Null}">
-                                                <Setter Property="IsVisible" Value="False" />
-                                            </DataTrigger>
-                                            <DataTrigger TargetType="Image" Binding="{Binding ImageUrl}" Value="">
-                                                <Setter Property="IsVisible" Value="False" />
-                                            </DataTrigger>
-                                        </Image.Triggers>
-                                    </Image>
-                                    <Label Text="{Binding DateCreated, StringFormat='Posted {0:g}'}"
+                                    <Image HeightRequest="240" MaximumWidthRequest="560"
+                                           HorizontalOptions="Fill" Aspect="AspectFit"
+                                           Source="{Binding PhotoSource}" IsVisible="{Binding HasPhoto}"
+                                           SemanticProperties.Description="Photo attached to this report" />
+                                    <Label Text="{Binding DateSubmitted, StringFormat='Posted {0:g}'}"
                                            Style="{StaticResource HelpTextStyle}" FontSize="12" />
+                                    <Label Text="View report details →" FontSize="12" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeLinkColor}" />
                                 </VerticalStackLayout>
                             </Border>
                         </DataTemplate>

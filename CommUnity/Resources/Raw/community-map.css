@@ -31,7 +31,7 @@ html, body, #map {
 
 .pin-popup { min-width: 140px; max-width: 225px; overflow-wrap: anywhere; }
 .pin-title { margin-bottom: 4px; font-size: 15px; font-weight: 700; }
-.pin-type, .pin-status { margin: 4px 0; color: var(--map-muted); font-size: 12px; }
+.pin-author, .pin-type, .pin-status { margin: 4px 0; color: var(--map-muted); font-size: 12px; }
 .pin-link { display: inline-block; margin-top: 8px; font-weight: 650; }
 
 #map .maplibregl-popup-content, #map .leaflet-popup-content-wrapper,

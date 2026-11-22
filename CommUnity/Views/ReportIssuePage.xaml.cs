@@ -6,25 +6,30 @@ namespace CommUnity.Views;
 
 public partial class ReportIssuePage : ContentPage
 {
-    private readonly LocationService _locationService;
     private readonly BackgroundDataSyncService _backgroundSync;
     private readonly ReportIssueViewModel _viewModel;
 
-    public ReportIssuePage(ReportIssueViewModel viewModel, LocationService locationService,
-        BackgroundDataSyncService backgroundSync)
+    public ReportIssuePage(ReportIssueViewModel viewModel, BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _viewModel = viewModel;
-        _locationService = locationService;
         _backgroundSync = backgroundSync;
         BindingContext = viewModel;
+        LocationPicker.LocationChanged += (_, _) =>
+        {
+            _viewModel.Latitude = LocationPicker.SelectedLatitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
+            _viewModel.Longitude = LocationPicker.SelectedLongitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
+        };
+        _viewModel.ReportSubmitted += OnReportSubmitted;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
+        var locationTask = LocationPicker.StartAsync(true);
         await _viewModel.LoadReportsAsync();
+        await locationTask;
     }
 
     protected override void OnDisappearing()
@@ -40,27 +45,13 @@ public partial class ReportIssuePage : ContentPage
                 await _viewModel.LoadReportsAsync();
         });
 
-    private async void OnUseLocationClicked(object sender, EventArgs e)
+    private async void OnReportSubmitted(object? sender, EventArgs e) =>
+        await LocationPicker.StartAsync(true);
+
+    private async void OnRecentReportTapped(object sender, TappedEventArgs e)
     {
-        UseLocationButton.IsEnabled = false;
-        try
-        {
-            var location = await _locationService.GetCurrentLocationAsync();
-            if (location is null)
-            {
-                await DisplayAlert("Location unavailable", "Enter coordinates manually, or save without a map pin.", "OK");
-                return;
-            }
-            LatitudeEntry.Text = location.Latitude.ToString("F6", CultureInfo.InvariantCulture);
-            LongitudeEntry.Text = location.Longitude.ToString("F6", CultureInfo.InvariantCulture);
-        }
-        catch (Exception)
-        {
-            await DisplayAlert("Location unavailable", "Location permission was denied or unavailable.", "OK");
-        }
-        finally
-        {
-            UseLocationButton.IsEnabled = true;
-        }
+        if (e.Parameter is int id && id > 0)
+            await Shell.Current.GoToAsync(nameof(ReportDetailsPage),
+                new Dictionary<string, object> { ["ReportId"] = id });
     }
 }

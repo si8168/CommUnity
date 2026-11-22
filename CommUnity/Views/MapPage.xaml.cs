@@ -169,7 +169,8 @@ public partial class MapPage : ContentPage
             .Where(report => report.Latitude.HasValue && report.Longitude.HasValue &&
                              GeoCoordinateHelper.IsMappable(report.Latitude.Value, report.Longitude.Value))
             .Select(report => new MapPinData(report.Id, "Report", report.Title, report.Description,
-                report.Category, report.Status, report.Latitude!.Value, report.Longitude!.Value));
+                report.Category, report.Status, report.Latitude!.Value, report.Longitude!.Value,
+                report.AuthorDisplayName));
 
     private Task DrawPinsAsync()
     {
@@ -178,6 +179,7 @@ public partial class MapPage : ContentPage
             id = p.Id,
             kind = p.Kind,
             title = p.Title,
+            authorDisplayName = p.AuthorDisplayName,
             description = p.Description,
             category = p.Category,
             status = p.Status,
@@ -295,5 +297,5 @@ public partial class MapPage : ContentPage
     }
 
     private sealed record MapPinData(int Id, string Kind, string Title, string Description,
-        string Category, string Status, double Latitude, double Longitude);
+        string Category, string Status, double Latitude, double Longitude, string? AuthorDisplayName = null);
 }

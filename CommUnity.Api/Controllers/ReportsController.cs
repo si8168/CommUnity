@@ -24,7 +24,7 @@ public class ReportsController : ControllerBase
 
     // Project only the small fields used by lists and details. ImageUrl can contain megabytes
     // of base64 data, so the query reads only whether an image exists.
-    private static IQueryable<Report> ProjectReports(IQueryable<Report> reports) =>
+    private IQueryable<Report> ProjectReports(IQueryable<Report> reports) =>
         reports.AsNoTracking().Select(report => new Report
         {
             Id = report.Id,
@@ -36,6 +36,10 @@ public class ReportsController : ControllerBase
                 ? "image" : null,
             Status = report.Status,
             UserId = report.UserId,
+            AuthorDisplayName = _context.Users
+                .Where(user => user.Id == report.UserId)
+                .Select(user => user.Username)
+                .FirstOrDefault(),
             Latitude = report.Latitude,
             Longitude = report.Longitude,
             DateSubmitted = report.DateSubmitted,
@@ -151,6 +155,9 @@ public class ReportsController : ControllerBase
             report.Votes = 0;
             report.DateSubmitted = DateTime.UtcNow;
             report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
+            report.UserId = userId;
+            report.AuthorDisplayName = userId > 0 ? User.Identity?.Name : null;
 
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
@@ -214,6 +221,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("{id:int}/vote")]
+    [Authorize]
     public async Task<ActionResult<bool>> HasVoted(int id)
     {
         if (!await _context.Reports.AnyAsync(report => report.Id == id)) return NotFound();
@@ -222,6 +230,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpPost("{id:int}/vote")]
+    [Authorize]
     public async Task<IActionResult> AddVote(int id)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -230,6 +239,19 @@ public class ReportsController : ControllerBase
         var email = User.FindFirstValue(ClaimTypes.Email)!;
         if (await _context.ReportVotes.AnyAsync(vote => vote.ReportId == id && vote.VoterEmail == email)) return Conflict();
         _context.ReportVotes.Add(new ReportVote { ReportId = id, VoterEmail = email, DateVotedUtcTicks = DateTime.UtcNow.Ticks });
+
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (!await _context.BadgeActivities.AnyAsync(activity =>
+                activity.UserId == userId && activity.Kind == BadgeActivityKind.ReportVotedOn && activity.ReportId == id))
+        {
+            _context.BadgeActivities.Add(new BadgeActivity
+            {
+                UserId = userId,
+                Kind = BadgeActivityKind.ReportVotedOn,
+                ReportId = id
+            });
+        }
+
         report.Votes++;
         report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
@@ -238,6 +260,7 @@ public class ReportsController : ControllerBase
     }
 
     [HttpDelete("{id:int}/vote")]
+    [Authorize]
     public async Task<IActionResult> RemoveVote(int id)
     {
         await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);

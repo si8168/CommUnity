@@ -6,8 +6,39 @@ using Microsoft.Maui.Graphics.Platform;
 
 namespace CommUnity.ViewModels;
 
+public sealed class RecentReportItem : BindableObject
+{
+    private ImageSource? _photoSource;
+    public int Id { get; }
+    public string Title { get; }
+    public string Description { get; }
+    public string Category { get; }
+    public DateTime DateSubmitted { get; }
+    public bool HasPhoto => _photoSource is not null;
+    public ImageSource? PhotoSource
+    {
+        get => _photoSource;
+        set
+        {
+            _photoSource = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasPhoto));
+        }
+    }
+
+    public RecentReportItem(Report report)
+    {
+        Id = report.Id;
+        Title = report.Title;
+        Description = report.Description;
+        Category = report.Category;
+        DateSubmitted = report.DateSubmitted;
+    }
+}
+
 public class ReportIssueViewModel : BindableObject
 {
+    public event EventHandler? ReportSubmitted;
     private readonly DatabaseService _databaseService;
     private bool _isLoadingReports;
     private bool _isSubmitting;
@@ -20,7 +51,7 @@ public class ReportIssueViewModel : BindableObject
     private string _longitude = string.Empty;
     private string? _selectedPhotoPath;
 
-    public ObservableCollection<Report> Reports { get; } = new();
+    public ObservableCollection<RecentReportItem> Reports { get; } = new();
 
     public bool IsBusy => _isLoadingReports || _isSubmitting;
 
@@ -122,8 +153,21 @@ public class ReportIssueViewModel : BindableObject
     private void ShowRecentReports(List<Report> reports)
     {
         Reports.Clear();
-        foreach (var report in reports.OrderByDescending(report => report.DateCreated).Take(10))
-            Reports.Add(report);
+        foreach (var report in reports.OrderByDescending(report => report.DateSubmitted)
+                     .ThenByDescending(report => report.Id).Take(5))
+        {
+            var item = new RecentReportItem(report);
+            Reports.Add(item);
+            if (!string.IsNullOrWhiteSpace(report.ImageUrl))
+                _ = LoadRecentImageAsync(item);
+        }
+    }
+
+    private async Task LoadRecentImageAsync(RecentReportItem item)
+    {
+        var bytes = await _databaseService.GetReportImageAsync(item.Id);
+        if (bytes is not null)
+            item.PhotoSource = ImageSource.FromStream(() => new MemoryStream(bytes));
     }
 
     public async Task TakePhotoAsync()
@@ -275,6 +319,7 @@ public class ReportIssueViewModel : BindableObject
             Latitude = string.Empty;
             Longitude = string.Empty;
             SelectedPhotoPath = null;
+            ReportSubmitted?.Invoke(this, EventArgs.Empty);
 
             if (Shell.Current != null)
             {

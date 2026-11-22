@@ -1,5 +1,7 @@
 ﻿namespace CommUnity.Shared.Models;
 
+using System.ComponentModel.DataAnnotations.Schema;
+
 public class Report
 {
     public int Id { get; set; }
@@ -10,6 +12,9 @@ public class Report
     public string? ImageUrl { get; set; }
     public string Status { get; set; } = "Active";
     public int UserId { get; set; }
+
+    [NotMapped]
+    public string? AuthorDisplayName { get; set; }
 
     public double? Latitude { get; set; }
     public double? Longitude { get; set; }

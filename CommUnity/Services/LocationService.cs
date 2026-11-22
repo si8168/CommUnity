@@ -9,7 +9,7 @@ public class LocationService
     private Location? _lastRequestedLocation;
     private DateTimeOffset _lastRequestedAt;
 
-    // Called only after the person chooses "Use my location".
+    // Called when a creation form opens or the person explicitly requests their location.
     public async Task<Location?> GetCurrentLocationAsync()
     {
         var request = new GeolocationRequest(GeolocationAccuracy.Medium, TimeSpan.FromSeconds(15));

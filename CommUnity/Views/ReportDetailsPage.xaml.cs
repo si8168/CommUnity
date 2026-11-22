@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommUnity.Helpers;
 using CommUnity.Services;
 using CommUnity.Shared.Models;
 
@@ -38,6 +39,9 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
     {
         if (_reportId <= 0)
         {
+            ReportImageContainer.IsVisible = false;
+            ReportImageStatusLabel.IsVisible = false;
+            MapPreview.IsVisible = false;
             ReportTitleLabel.Text = "Choose a report from the Community Reports page";
             VoteButton.IsEnabled = false;
             AdminControls.IsVisible = false;
@@ -49,6 +53,9 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             _report = await _database.GetReportAsync(_reportId);
             if (_report is null)
             {
+                ReportImageContainer.IsVisible = false;
+                ReportImageStatusLabel.IsVisible = false;
+                MapPreview.IsVisible = false;
                 ReportTitleLabel.Text = "Report no longer available";
                 VoteButton.IsEnabled = false;
                 AdminControls.IsVisible = false;
@@ -59,8 +66,21 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
 
             ReportTitleLabel.Text = _report.Title;
             ReportDescriptionLabel.Text = _report.Description;
+            ReportImageContainer.IsVisible = false;
+            ReportImageStatusLabel.IsVisible = false;
+            ReportImage.Source = null;
+            if (!string.IsNullOrWhiteSpace(_report.ImageUrl))
+                _ = LoadReportImageAsync(_report.Id);
+            ReportLocationLabel.IsVisible = !string.IsNullOrWhiteSpace(_report.Location) &&
+                !string.Equals(_report.Location, "Unspecified", StringComparison.OrdinalIgnoreCase);
+            ReportLocationLabel.Text = ReportLocationLabel.IsVisible ? $"Location: {_report.Location}" : string.Empty;
+            if (_report.Latitude.HasValue && _report.Longitude.HasValue &&
+                GeoCoordinateHelper.IsMappable(_report.Latitude.Value, _report.Longitude.Value))
+                _ = LoadMapPreviewAsync(_report.Latitude, _report.Longitude);
+            else
+                MapPreview.IsVisible = false;
             ReportCategoryLabel.Text = _report.Category;
-            ReportSubmittedLabel.Text = "Submitted: " + _report.DateCreated.ToLocalTime().ToString("dd MMM yyyy");
+            ReportSubmittedLabel.Text = "Submitted: " + _report.DateSubmitted.ToLocalTime().ToString("dd MMM yyyy");
             ReportStatusLabel.Text = "Status: " + _report.Status;
             ReportVotesLabel.Text = $"Community votes: {_report.Votes}";
 
@@ -94,6 +114,26 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
         {
             await DisplayAlert("Report unavailable", "Unable to load report details.", "OK");
         }
+    }
+
+    private async Task LoadMapPreviewAsync(double? latitude, double? longitude)
+    {
+        try { await MapPreview.ShowLocationAsync(latitude, longitude); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Report map preview] {ex}"); }
+    }
+
+    private async Task LoadReportImageAsync(int reportId)
+    {
+        var bytes = await _database.GetReportImageAsync(reportId);
+        if (_report?.Id != reportId) return;
+        if (bytes is null)
+        {
+            ReportImageStatusLabel.IsVisible = true;
+            return;
+        }
+
+        ReportImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
+        ReportImageContainer.IsVisible = true;
     }
 
     private async void OnVoteClicked(object sender, EventArgs e)

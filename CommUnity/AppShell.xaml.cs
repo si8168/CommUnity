@@ -35,6 +35,7 @@ namespace CommUnity
             Routing.RegisterRoute(nameof(Views.ReportsPage), typeof(Views.ReportsPage));
             Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
+            Routing.RegisterRoute(nameof(Views.CareRequestDetailsPage), typeof(Views.CareRequestDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateVolunteerTaskPage), typeof(Views.CreateVolunteerTaskPage));
             Routing.RegisterRoute(nameof(Views.TaskDetailsPage), typeof(Views.TaskDetailsPage));
 
@@ -74,9 +75,9 @@ namespace CommUnity
                 _backgroundSync.RequestSync();
                 await GoToAsync("//MainPage");
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // A failed restore leaves the login page available.
+                System.Diagnostics.Debug.WriteLine($"[Session restore] {ex.Message}");
             }
         }
 
