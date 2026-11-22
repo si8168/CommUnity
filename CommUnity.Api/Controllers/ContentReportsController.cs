@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,7 @@ namespace CommUnity.Api.Controllers;
 [ApiController]
 [Route("api/content-reports")]
 [Authorize]
-public sealed class ContentReportsController(CommUnityDbContext database) : ControllerBase
+public sealed class ContentReportsController(CommUnityDbContext database, PushNotificationService pushService) : ControllerBase
 {
     public sealed record CreateReport(string SubjectType, int SubjectId, string Reason, string? Details);
 
@@ -44,6 +45,28 @@ public sealed class ContentReportsController(CommUnityDbContext database) : Cont
         };
         database.ReportedContent.Add(report);
         await database.SaveChangesAsync();
+
+        var adminIds = await database.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDisabled && u.Role == "Admin")
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        foreach (var adminId in adminIds)
+        {
+            await pushService.SendToUserAsync(
+                recipientUserId: adminId,
+                title: "Content Flagged for Review",
+                body: $"{request.SubjectType} #{request.SubjectId} reported: {request.Reason}",
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "content_report",
+                    ["contentReportId"] = report.Id.ToString(),
+                    ["subjectType"] = request.SubjectType,
+                    ["subjectId"] = request.SubjectId.ToString()
+                });
+        }
+
         return Ok(new { report.Id, report.Status });
     }
 }

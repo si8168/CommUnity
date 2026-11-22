@@ -100,7 +100,7 @@ public partial class NavigationBar : ContentView
         if (Shell.Current.CurrentPage is not Views.ReportIssuePage)
         {
             _navigating = true;
-            try { await Shell.Current.GoToAsync(nameof(Views.ReportIssuePage), false); }
+            try { await Shell.Current.GoToAsync($"//{nameof(Views.ReportIssuePage)}", false); }
             finally { _navigating = false; }
         }
     }

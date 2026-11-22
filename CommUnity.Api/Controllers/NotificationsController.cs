@@ -1,17 +1,74 @@
 using System.Net;
 using System.Net.Mail;
 using System.Security.Claims;
+using CommUnity.Api.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 
 namespace CommUnity.Api.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/Notifications")]
-public sealed class NotificationsController(IConfiguration configuration, ILogger<NotificationsController> logger) : ControllerBase
+[Route("api/[controller]")]
+public sealed class NotificationsController(
+    CommUnityDbContext dbContext,
+    IConfiguration configuration,
+    ILogger<NotificationsController> logger) : ControllerBase
 {
+    public sealed record RegisterTokenRequest(int UserId, string FcmToken, string? Platform = null);
+
+    public sealed record UnregisterTokenRequest(int UserId, string? FcmToken = null);
+
+    private async Task<CommUnity.Shared.Models.User?> ResolveTargetUserAsync(int requestedUserId, CancellationToken cancellationToken)
+    {
+        var currentUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var currentEmailClaim = User.FindFirstValue(ClaimTypes.Email);
+
+        if (int.TryParse(currentUserIdClaim, out var authUserId) && authUserId > 0)
+            return await dbContext.Users.FirstOrDefaultAsync(u => u.Id == authUserId, cancellationToken);
+
+        if (!string.IsNullOrWhiteSpace(currentEmailClaim))
+            return await dbContext.Users.FirstOrDefaultAsync(u => u.Email == currentEmailClaim, cancellationToken);
+
+        if (requestedUserId > 0)
+            return await dbContext.Users.FirstOrDefaultAsync(u => u.Id == requestedUserId, cancellationToken);
+
+        return null;
+    }
+
+    [HttpPost("register-token")]
+    public async Task<IActionResult> RegisterToken([FromBody] RegisterTokenRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.FcmToken))
+            return BadRequest("FCM token is required.");
+
+        var user = await ResolveTargetUserAsync(request.UserId, cancellationToken);
+        if (user is null)
+            return NotFound();
+
+        user.FcmToken = request.FcmToken.Trim();
+        user.PushNotificationsEnabled = true;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { user.Id, user.PushNotificationsEnabled });
+    }
+
+    [HttpPost("unregister-token")]
+    public async Task<IActionResult> UnregisterToken([FromBody] UnregisterTokenRequest request, CancellationToken cancellationToken)
+    {
+        var user = await ResolveTargetUserAsync(request.UserId, cancellationToken);
+        if (user is null)
+            return NotFound();
+
+        user.PushNotificationsEnabled = false;
+        user.FcmToken = null;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { user.Id, user.PushNotificationsEnabled });
+    }
+
     [HttpPost("send-email")]
     [EnableRateLimiting("email-test")]
     public async Task<IActionResult> SendTestEmail(CancellationToken cancellationToken)

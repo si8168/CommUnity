@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -13,10 +14,12 @@ namespace CommUnity.Api.Controllers;
 public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly PushNotificationService _pushService;
 
-    public ReportsController(CommUnityDbContext context)
+    public ReportsController(CommUnityDbContext context, PushNotificationService pushService)
     {
         _context = context;
+        _pushService = pushService;
     }
 
     // Project only the small fields used by lists and details. ImageUrl can contain megabytes
@@ -152,6 +155,55 @@ public class ReportsController : ControllerBase
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
 
+            var adminIds = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Role == "Admin")
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: adminId,
+                    title: "New Community Report",
+                    body: string.IsNullOrWhiteSpace(report.Title)
+                        ? $"New {report.Category} report submitted."
+                        : $"{report.Title} ({report.Category})",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "community_report",
+                        ["reportId"] = report.Id.ToString()
+                    });
+            }
+
+            var submitterEmail = User.FindFirstValue(ClaimTypes.Email);
+            var submitterId = report.UserId > 0
+                ? report.UserId
+                : (!string.IsNullOrWhiteSpace(submitterEmail)
+                    ? await _context.Users
+                        .AsNoTracking()
+                        .Where(u => !u.IsDisabled && u.Email == submitterEmail)
+                        .Select(u => u.Id)
+                        .FirstOrDefaultAsync()
+                    : 0);
+
+            if (submitterId > 0)
+            {
+                var reportSummary = string.IsNullOrWhiteSpace(report.Title)
+                    ? $"your {report.Category} report"
+                    : $"'{report.Title}'";
+
+                await _pushService.SendToUserAsync(
+                    recipientUserId: submitterId,
+                    title: "Report Submitted",
+                    body: $"We received {reportSummary}.",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "report_submitted",
+                        ["reportId"] = report.Id.ToString()
+                    });
+            }
+
             // The saved image remains in the database; return its small URL instead of echoing the upload.
             return CreatedAtAction(nameof(GetReport), new { id = report.Id }, WithImageUrl(report));
         }
@@ -233,6 +285,21 @@ public class ReportsController : ControllerBase
         report.Status = update.Status;
         report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
+
+        if (report.UserId > 0)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: report.UserId,
+                title: "Report Status Updated",
+                body: $"Your report '{report.Title}' is now {update.Status}.",
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "report_status",
+                    ["reportId"] = report.Id.ToString(),
+                    ["status"] = update.Status
+                });
+        }
+
         return NoContent();
     }
 }

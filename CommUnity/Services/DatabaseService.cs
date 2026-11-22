@@ -13,7 +13,7 @@ namespace CommUnity;
 
 public class DatabaseService
 {
-    private const string ApiBaseUrl = "https://chargedpi.tail0bd009.ts.net/";
+    private const string ApiBaseUrl = "https://community-app-f2ftfbczf2hba2ae.newzealandnorth-01.azurewebsites.net/";
     private const string SessionTokenKey = "session_token";
     private static readonly TimeSpan ListCacheDuration = TimeSpan.FromMinutes(5);
     private const double ReportsCacheRadiusKilometers = 20;
@@ -870,6 +870,21 @@ public class DatabaseService
         catch
         {
             return null;
+        }
+    }
+
+    public async Task<bool> UpdateEmailPreferencesAsync(string userEmail, bool receiveEmails)
+    {
+        try
+        {
+            var preferencePayload = new { Email = userEmail, ReceiveEmailAlerts = receiveEmails };
+            var response = await _httpClient.PostAsJsonAsync("api/Notifications/preferences", preferencePayload);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error updating email preferences: {ex.Message}");
+            return false;
         }
     }
 }

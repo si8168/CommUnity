@@ -102,7 +102,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
         var email = _session.CurrentUserEmail;
         if (string.IsNullOrWhiteSpace(email))
         {
-            await Shell.Current.GoToAsync(nameof(LoginPage));
+            await Shell.Current.GoToAsync("//LoginPage");
             return;
         }
 
@@ -157,7 +157,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
 
         if (UserSession.IsGuest)
         {
-            await Shell.Current.GoToAsync(nameof(LoginPage));
+            await Shell.Current.GoToAsync("//LoginPage");
             return;
         }
 

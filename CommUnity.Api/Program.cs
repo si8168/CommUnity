@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore.Migrations;
 using System.Threading.RateLimiting;
 using System.Security.Claims;
+using CommUnity.Api.Services;
 
 var migrateOnly = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
 var checkMigrationsOnly = args.Contains("--check-migrations", StringComparer.OrdinalIgnoreCase);
@@ -71,6 +72,23 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<CommUnityDbContext>(options =>
     options.UseSqlServer(connectionString));
+
+builder.Services.AddScoped<PushNotificationService>();
+
+if (!checkMigrationsOnly && !migrateOnly && FirebaseAdmin.FirebaseApp.DefaultInstance == null)
+{
+    var firebaseCredPath = builder.Configuration["Firebase:ServiceAccountPath"]
+        ?? Environment.GetEnvironmentVariable("FIREBASE_CREDENTIALS_PATH")
+        ?? "/etc/community/firebase-service-account.json";
+
+    if (File.Exists(firebaseCredPath))
+    {
+        FirebaseAdmin.FirebaseApp.Create(new FirebaseAdmin.AppOptions
+        {
+            Credential = Google.Apis.Auth.OAuth2.GoogleCredential.FromFile(firebaseCredPath)
+        });
+    }
+}
 
 var app = builder.Build();
 
@@ -180,6 +198,7 @@ app.MapGet("/api/version", async (CommUnityDbContext database, CancellationToken
         ApiVersion = typeof(CommUnityDbContext).Assembly.GetName().Version?.ToString(3) ?? "Unknown"
     });
 });
+
 app.MapControllers();
 app.MapStaticAssets();
 app.MapRazorPages()

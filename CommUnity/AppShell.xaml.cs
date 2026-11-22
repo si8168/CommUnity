@@ -33,9 +33,10 @@ namespace CommUnity
             // Shell route registrations for app-wide navigation
             Routing.RegisterRoute("SignupPage", typeof(Views.Signup));
             Routing.RegisterRoute(nameof(Views.ReportsPage), typeof(Views.ReportsPage));
-            Routing.RegisterRoute(nameof(Views.ReportIssuePage), typeof(Views.ReportIssuePage));
             Routing.RegisterRoute(nameof(Views.ReportDetailsPage), typeof(Views.ReportDetailsPage));
             Routing.RegisterRoute(nameof(Views.CreateCareRequestPage), typeof(Views.CreateCareRequestPage));
+            Routing.RegisterRoute(nameof(Views.CreateVolunteerTaskPage), typeof(Views.CreateVolunteerTaskPage));
+            Routing.RegisterRoute(nameof(Views.TaskDetailsPage), typeof(Views.TaskDetailsPage));
 
             Loaded += (_, _) => AddNavigationBar();
             Loaded += RestoreSessionOnLaunch;
@@ -71,7 +72,7 @@ namespace CommUnity
 
                 UserSession.SignIn(user);
                 _backgroundSync.RequestSync();
-                await GoToAsync("//Home");
+                await GoToAsync("//MainPage");
             }
             catch (Exception)
             {
