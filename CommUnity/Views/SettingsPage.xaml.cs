@@ -1,4 +1,5 @@
 using CommUnity.Helpers;
+using CommUnity.Services;
 using System.Net;
 
 namespace CommUnity.Views;
@@ -6,11 +7,15 @@ namespace CommUnity.Views;
 public partial class SettingsPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly NotificationRegistrationService? _notificationRegistration;
 
-    public SettingsPage(DatabaseService databaseService)
+    public SettingsPage(
+        DatabaseService databaseService,
+        NotificationRegistrationService notificationRegistration)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _notificationRegistration = notificationRegistration;
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
         DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
         DarkModeSwitch.Toggled += OnDarkModeToggled;
@@ -20,17 +25,39 @@ public partial class SettingsPage : ContentPage
         SecondPinPicker.SelectedIndexChanged += OnSecondPinChanged;
     }
 
-    protected override void OnAppearing()
+    public SettingsPage(DatabaseService databaseService)
+        : this(databaseService, null!)
+    {
+    }
+
+    protected override async void OnAppearing()
     {
         base.OnAppearing();
         var isGuest = UserSession.IsGuest;
         GuestAccountActions.IsVisible = isGuest;
         SignedInAccountActions.IsVisible = !isGuest;
-        EmailTestActions.IsVisible = !isGuest;
         GuestThemeLock.IsVisible = isGuest;
         GuestNavigationLock.IsVisible = isGuest;
         ThemeSamples.IsEnabled = !isGuest;
         NavigationPins.IsEnabled = !isGuest;
+
+        bool pushEnabled = Preferences.Get("PushNotificationsEnabled", true);
+        NotificationsSwitch.IsToggled = pushEnabled;
+
+        if (!isGuest && UserSession.CurrentUser != null && _notificationRegistration != null)
+        {
+            if (pushEnabled)
+            {
+                if (string.IsNullOrWhiteSpace(Preferences.Get("CurrentFcmToken", string.Empty)))
+                {
+                    await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+                }
+            }
+            else
+            {
+                await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+            }
+        }
 
         var destinations = NavigationPinService.VisibleDestinations.ToList();
         FirstPinPicker.ItemsSource = destinations;
@@ -83,11 +110,34 @@ public partial class SettingsPage : ContentPage
             NavigationPinService.SetSecondPin(destination);
     }
 
+    private async void OnPushNotificationsToggled(object? sender, ToggledEventArgs e)
+    {
+        Preferences.Set("PushNotificationsEnabled", e.Value);
+
+        if (UserSession.IsGuest || UserSession.CurrentUser == null || _notificationRegistration == null)
+            return;
+
+        try
+        {
+            if (e.Value)
+                await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+            else
+                await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Exception toggling push notifications: {ex.Message}");
+        }
+    }
+
     private async void OnLogoutClicked(object sender, EventArgs e)
     {
         bool confirm = await DisplayAlert("Log Out", "Are you sure you want to log out?", "Yes", "No");
         if (confirm)
         {
+            if (UserSession.CurrentUser != null && _notificationRegistration != null)
+                await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+
             await _databaseService.SignOutAsync();
             UserSession.SignOut();
             await Shell.Current.GoToAsync("//LoginPage");
@@ -130,4 +180,26 @@ public partial class SettingsPage : ContentPage
         }
     }
 
+    private async void OnEmailAlertsToggled(object? sender, ToggledEventArgs e)
+    {
+        if (UserSession.IsGuest)
+            return;
+
+        try
+        {
+            string userEmail = UserSession.CurrentUser?.Email ?? string.Empty;
+            if (string.IsNullOrEmpty(userEmail))
+                return;
+
+            bool success = await _databaseService.UpdateEmailPreferencesAsync(userEmail, e.Value);
+            if (!success)
+            {
+                System.Diagnostics.Debug.WriteLine("Failed to sync email preference with backend.");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Exception toggling email alerts: {ex.Message}");
+        }
+    }
 }

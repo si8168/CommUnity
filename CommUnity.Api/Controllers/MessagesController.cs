@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -13,10 +14,12 @@ namespace CommUnity.Api.Controllers;
 public class MessagesController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly PushNotificationService _pushService;
 
-    public MessagesController(CommUnityDbContext context)
+    public MessagesController(CommUnityDbContext context, PushNotificationService pushService)
     {
         _context = context;
+        _pushService = pushService;
     }
 
     [HttpGet]
@@ -62,8 +65,13 @@ public class MessagesController : ControllerBase
         if (receiver is null)
             return NotFound("Recipient user was not found.");
 
+        var senderEmail = User.FindFirstValue(ClaimTypes.Email)!;
+        var sender = await _context.Users
+            .AsNoTracking()
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == senderEmail.ToLower());
+
         message.Id = 0;
-        message.SenderEmail = User.FindFirstValue(ClaimTypes.Email)!;
+        message.SenderEmail = senderEmail;
         message.ReceiverEmail = receiver.Email;
         message.Content = message.Content.Trim();
         message.Timestamp = DateTime.UtcNow;
@@ -76,6 +84,23 @@ public class MessagesController : ControllerBase
             Kind = BadgeActivityKind.MessageSent
         });
         await _context.SaveChangesAsync();
+
+        var senderName = !string.IsNullOrWhiteSpace(sender?.Username) ? sender.Username : senderEmail;
+        var preview = message.Content.Length > 80
+            ? message.Content[..80] + "..."
+            : message.Content;
+
+        await _pushService.SendToUserAsync(
+            recipientUserId: receiver.Id,
+            title: $"New message from {senderName}",
+            body: preview,
+            data: new Dictionary<string, string>
+            {
+                ["type"] = "message",
+                ["messageId"] = message.Id.ToString(),
+                ["senderId"] = sender?.Id.ToString() ?? string.Empty,
+                ["senderEmail"] = senderEmail
+            });
 
         return CreatedAtAction(nameof(GetMessages), new { id = message.Id }, message);
     }

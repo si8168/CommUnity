@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -13,10 +14,12 @@ namespace CommUnity.Api.Controllers;
 public class VolunteerTasksController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly PushNotificationService _pushService;
 
-    public VolunteerTasksController(CommUnityDbContext context)
+    public VolunteerTasksController(CommUnityDbContext context, PushNotificationService pushService)
     {
         _context = context;
+        _pushService = pushService;
     }
 
     private async Task<bool> IsOrganizerOrVolunteerAsync()
@@ -34,6 +37,30 @@ public class VolunteerTasksController : ControllerBase
                string.Equals(role, "Organizer", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(role, "Community Organizer", StringComparison.OrdinalIgnoreCase) ||
                string.Equals(role, "Admin", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task NotifyStaffAsync(string title, string body, int taskId, string eventType, string excludeEmail)
+    {
+        var recipients = await _context.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDisabled &&
+                        u.Email != excludeEmail &&
+                        (u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        foreach (var userId in recipients)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: userId,
+                title: title,
+                body: body,
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = eventType,
+                    ["taskId"] = taskId.ToString()
+                });
+        }
     }
 
     [HttpGet]
@@ -57,6 +84,33 @@ public class VolunteerTasksController : ControllerBase
         });
         await _context.SaveChangesAsync();
 
+        var creatorEmail = User.FindFirstValue(ClaimTypes.Email);
+        if (!string.IsNullOrWhiteSpace(creatorEmail))
+        {
+            var creatorId = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Email == creatorEmail)
+                .Select(u => u.Id)
+                .FirstOrDefaultAsync();
+
+            if (creatorId > 0)
+            {
+                var taskLabel = string.IsNullOrWhiteSpace(volunteerTask.Title)
+                    ? $"Volunteer task #{volunteerTask.Id}"
+                    : $"'{volunteerTask.Title}' (#{volunteerTask.Id})";
+
+                await _pushService.SendToUserAsync(
+                    recipientUserId: creatorId,
+                    title: "Volunteer Task Created",
+                    body: $"{taskLabel} is now open for volunteers.",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "task_created",
+                        ["taskId"] = volunteerTask.Id.ToString()
+                    });
+            }
+        }
+
         return CreatedAtAction(nameof(GetVolunteerTasks), new { id = volunteerTask.Id }, volunteerTask);
     }
 
@@ -79,8 +133,19 @@ public class VolunteerTasksController : ControllerBase
             .ExecuteUpdateAsync(update => update
                 .SetProperty(task => task.AssignedVolunteerEmail, email)
                 .SetProperty(task => task.Status, "In Progress"));
-        return changed == 1 ? NoContent() :
-            await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
+
+        if (changed == 1)
+        {
+            await NotifyStaffAsync(
+                title: "Volunteer Task Claimed",
+                body: $"{email} claimed task #{id}.",
+                taskId: id,
+                eventType: "task_claimed",
+                excludeEmail: email);
+            return NoContent();
+        }
+
+        return await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
     }
 
     [HttpPost("{id:int}/complete")]
@@ -93,7 +158,18 @@ public class VolunteerTasksController : ControllerBase
         var changed = await _context.VolunteerTasks
             .Where(task => task.Id == id && task.Status == "In Progress" && task.AssignedVolunteerEmail == email)
             .ExecuteUpdateAsync(update => update.SetProperty(task => task.Status, "Completed"));
-        return changed == 1 ? NoContent() :
-            await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
+
+        if (changed == 1)
+        {
+            await NotifyStaffAsync(
+                title: "Volunteer Task Completed",
+                body: $"{email} completed task #{id}.",
+                taskId: id,
+                eventType: "task_completed",
+                excludeEmail: email);
+            return NoContent();
+        }
+
+        return await _context.VolunteerTasks.AnyAsync(task => task.Id == id) ? Conflict() : NotFound();
     }
 }

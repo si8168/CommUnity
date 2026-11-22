@@ -7,40 +7,40 @@
         <VerticalStackLayout Padding="20" Spacing="20">
 
             <!-- Welcome Header -->
-            <Label x:Name="WelcomeLabel" Text="Welcome to CommUnity" FontSize="24" FontAttributes="Bold"/>
+            <Label x:Name="WelcomeLabel" Text="Welcome to CommUnity" FontSize="24" FontAttributes="Bold" />
 
             <!-- ================= RESIDENT PANEL ================= -->
-            <VerticalStackLayout x:Name="ResidentPanel" Spacing="15" IsVisible="false">
-                <Frame Style="{StaticResource CardStyle}">
+            <VerticalStackLayout x:Name="ResidentPanel" Spacing="15" IsVisible="False">
+                <Border Padding="14" StrokeThickness="1" StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Resident Dashboard" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}"/>
-                        <Label Text="Request community care or browse local reports near you." FontSize="14"/>
-                        <Button Text="Browse Local Reports" Clicked="OnViewReportsClicked"/>
-                        <Button Text="Request Care" Clicked="OnRequestCareClicked"/>
+                        <Label Text="Resident Dashboard" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="Request community care or browse local reports near you." FontSize="14" />
+                        <Button Text="Browse Local Reports" Clicked="OnViewReportsClicked" />
+                        <Button Text="Request Care" Clicked="OnRequestCareClicked" />
                     </VerticalStackLayout>
-                </Frame>
+                </Border>
             </VerticalStackLayout>
 
             <!-- ================= VOLUNTEER PANEL ================= -->
-            <VerticalStackLayout x:Name="VolunteerPanel" Spacing="15" IsVisible="false">
-                <Frame Style="{StaticResource CardStyle}">
+            <VerticalStackLayout x:Name="VolunteerPanel" Spacing="15" IsVisible="False">
+                <Border Padding="14" StrokeThickness="1" StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Volunteer Portal" FontSize="18" FontAttributes="Bold" TextColor="{DynamicResource PrimaryColor}"/>
-                        <Label Text="View open community tasks and track your active commitments." FontSize="14"/>
-                        <Button Text="View Open Volunteer Tasks" Clicked="OnViewTasksClicked"/>
+                        <Label Text="Volunteer Portal" FontSize="18" FontAttributes="Bold" />
+                        <Label Text="View open community tasks and track your active commitments." FontSize="14" />
+                        <Button Text="View Open Volunteer Tasks" Clicked="OnViewTasksClicked" />
                     </VerticalStackLayout>
-                </Frame>
+                </Border>
             </VerticalStackLayout>
 
             <!-- ================= ADMIN / ORGANIZER PANEL ================= -->
-            <VerticalStackLayout x:Name="AdminPanel" Spacing="15" IsVisible="false">
-                <Frame Style="{StaticResource CardStyle}" BorderColor="Orange">
+            <VerticalStackLayout x:Name="AdminPanel" Spacing="15" IsVisible="False">
+                <Border Padding="14" StrokeThickness="1" Stroke="Orange" StrokeShape="RoundRectangle 12">
                     <VerticalStackLayout Spacing="8">
-                        <Label Text="Admin &amp; Organizer Dashboard" FontSize="18" FontAttributes="Bold" TextColor="Orange"/>
-                        <Label Text="Manage system users, review reported content, and monitor metrics." FontSize="14"/>
-                        <Button Text="Open Admin Panel" Clicked="OnOpenAdminPanelClicked"/>
+                        <Label Text="Admin &amp; Organizer Dashboard" FontSize="18" FontAttributes="Bold" TextColor="Orange" />
+                        <Label Text="Manage system users, review reported content, and monitor metrics." FontSize="14" />
+                        <Button Text="Open Admin Panel" Clicked="OnOpenAdminPanelClicked" />
                     </VerticalStackLayout>
-                </Frame>
+                </Border>
             </VerticalStackLayout>
 
         </VerticalStackLayout>

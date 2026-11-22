@@ -131,7 +131,7 @@ public partial class ReportsPage : ContentPage
     }
 
     private async void OnNewReportClicked(object sender, EventArgs e) =>
-        await Shell.Current.GoToAsync(nameof(ReportIssuePage));
+        await Shell.Current.GoToAsync($"//{nameof(ReportIssuePage)}");
 
     private async void OnDetailsClicked(object sender, EventArgs e)
     {

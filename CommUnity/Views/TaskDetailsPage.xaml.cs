@@ -128,7 +128,7 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
     }
 
     private async void OnSignInClicked(object sender, EventArgs e) =>
-        await Shell.Current.GoToAsync(nameof(LoginPage));
+        await Shell.Current.GoToAsync("//LoginPage");
 
     private async void OnOpenMapClicked(object sender, EventArgs e)
     {

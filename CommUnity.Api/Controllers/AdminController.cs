@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using CommUnity.Api.Auth;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +12,7 @@ namespace CommUnity.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "Admin")]
-public sealed class AdminController(CommUnityDbContext database) : ControllerBase
+public sealed class AdminController(CommUnityDbContext database, PushNotificationService pushService) : ControllerBase
 {
     public sealed record RoleChange(string Role);
     public sealed record StatusChange(bool IsDisabled);
@@ -46,6 +47,18 @@ public sealed class AdminController(CommUnityDbContext database) : ControllerBas
         report.ReviewedAtUtc = DateTime.UtcNow;
         RecordAction($"Report {decision.Status.ToLowerInvariant()}", $"{report.SubjectType} #{report.SubjectId}", report.ResolutionNote);
         await database.SaveChangesAsync();
+
+        await pushService.SendToUserAsync(
+            recipientUserId: report.ReporterUserId,
+            title: $"Content Report {decision.Status}",
+            body: $"Your report on {report.SubjectType} #{report.SubjectId} was marked {decision.Status.ToLowerInvariant()}.",
+            data: new Dictionary<string, string>
+            {
+                ["type"] = "content_report_reviewed",
+                ["contentReportId"] = report.Id.ToString(),
+                ["status"] = decision.Status
+            });
+
         return NoContent();
     }
 
@@ -104,6 +117,19 @@ public sealed class AdminController(CommUnityDbContext database) : ControllerBas
         if (change.IsDisabled)
             await database.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync();
         await database.SaveChangesAsync();
+
+        await pushService.SendToUserAsync(
+            recipientUserId: user.Id,
+            title: change.IsDisabled ? "Account Disabled" : "Account Re-enabled",
+            body: change.IsDisabled
+                ? "Your CommUnity account has been disabled by an administrator."
+                : "Your CommUnity account is active again.",
+            data: new Dictionary<string, string>
+            {
+                ["type"] = "account_status",
+                ["isDisabled"] = change.IsDisabled.ToString().ToLowerInvariant()
+            });
+
         return NoContent();
     }
 

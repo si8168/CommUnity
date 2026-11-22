@@ -1,8 +1,10 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks>
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
+		<!-- Dynamically target only Android/Windows when building on Windows to avoid iOS path limit errors -->
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net9.0-android;net9.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('windows'))">net9.0-android;net9.0-ios;net9.0-maccatalyst</TargetFrameworks>
+
 		<OutputType>Exe</OutputType>
 		<RootNamespace>CommUnity</RootNamespace>
 		<UseMaui>true</UseMaui>
@@ -18,7 +20,7 @@
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 
@@ -40,8 +42,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Remove="Platforms\Android\google-services.json" />
 		<None Remove="Platforms\Android\Resources\xml\network_security_config.xml" />
 		<AndroidResource Include="Platforms\Android\Resources\xml\network_security_config.xml" />
+		<AndroidResource Include="Platforms\Android\Resources\values\strings.xml" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -49,12 +53,17 @@
 		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
 		<PackageReference Include="Microsoft.Maui.Controls.Maps" Version="9.0.111" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="9.0.8" />
+		<PackageReference Include="Plugin.Firebase" Version="4.2.1" />
+		<PackageReference Include="Plugin.Firebase.CloudMessaging" Version="4.0.1" />
 		<PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<ProjectReference Include="..\CommUnity.Shared\CommUnity.Shared.csproj" />
-		<Compile Include="$(IntermediateOutputPath)ClientDatabaseMigration.g.cs" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<GoogleServicesJson Include="Platforms\Android\google-services.json" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -129,18 +138,21 @@
 		</MauiXaml>
 	</ItemGroup>
 
-	<Target Name="GenerateClientDatabaseMigrationVersion" BeforeTargets="CoreCompile">
+	<Target Name="GenerateClientDatabaseMigrationVersion" BeforeTargets="BeforeBuild;CoreCompile">
 		<ItemGroup>
-			<_ClientApiMigration Include="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.cs"
-				Exclude="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.Designer.cs;$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\CommUnityDbContextModelSnapshot.cs" />
+			<_ClientApiMigration Include="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.cs" Exclude="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.Designer.cs;$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\CommUnityDbContextModelSnapshot.cs" />
 		</ItemGroup>
 		<Error Condition="'@(_ClientApiMigration)' == ''" Text="No API migrations were found for the client database version." />
+		<MakeDir Directories="$(IntermediateOutputPath)" />
 		<PropertyGroup>
 			<_ClientMigrationIds>@(_ClientApiMigration->'%(Filename)', '|')</_ClientMigrationIds>
+			<_MigrationGeneratedFile>$(IntermediateOutputPath)ClientDatabaseMigration.g.cs</_MigrationGeneratedFile>
 		</PropertyGroup>
-		<WriteLinesToFile File="$(IntermediateOutputPath)ClientDatabaseMigration.g.cs"
-			Lines="namespace CommUnity%3B internal static class ClientDatabaseMigration { public const string Ids = &quot;$(_ClientMigrationIds)&quot;%3B }"
-			Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<WriteLinesToFile File="$(_MigrationGeneratedFile)" Lines="namespace CommUnity%3B internal static class ClientDatabaseMigration { public const string Ids = &quot;$(_ClientMigrationIds)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+		<ItemGroup>
+			<Compile Remove="$(_MigrationGeneratedFile)" />
+			<Compile Include="$(_MigrationGeneratedFile)" />
+		</ItemGroup>
 	</Target>
 
 </Project>
