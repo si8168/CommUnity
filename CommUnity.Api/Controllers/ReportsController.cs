@@ -15,11 +15,19 @@ public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
     private readonly PushNotificationService _pushService;
+    private readonly EmailService _emailService;
+    private readonly ILogger<ReportsController> _logger;
 
-    public ReportsController(CommUnityDbContext context, PushNotificationService pushService)
+    public ReportsController(
+        CommUnityDbContext context,
+        PushNotificationService pushService,
+        EmailService emailService,
+        ILogger<ReportsController> logger)
     {
         _context = context;
         _pushService = pushService;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     // Project only the small fields used by lists and details. ImageUrl can contain megabytes
@@ -155,53 +163,76 @@ public class ReportsController : ControllerBase
             report.Votes = 0;
             report.DateSubmitted = DateTime.UtcNow;
             report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
-            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
-            report.UserId = userId;
-            report.AuthorDisplayName = userId > 0 ? User.Identity?.Name : null;
+            if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var claimUserId) && claimUserId > 0)
+                report.UserId = claimUserId;
+            report.AuthorDisplayName = report.UserId > 0
+                ? (User.Identity?.Name ?? report.AuthorDisplayName)
+                : null;
 
             _context.Reports.Add(report);
             await _context.SaveChangesAsync();
 
-            var adminIds = await _context.Users
+            var reportSummary = string.IsNullOrWhiteSpace(report.Title)
+                ? $"your {report.Category} report"
+                : $"'{report.Title}'";
+            var adminSummary = string.IsNullOrWhiteSpace(report.Title)
+                ? $"New {report.Category} report (#{report.Id}) submitted."
+                : $"{report.Title} ({report.Category}, #{report.Id})";
+
+            var admins = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Role == "Admin")
-                .Select(u => u.Id)
+                .Select(u => new { u.Id, u.Email })
                 .ToListAsync();
 
-            foreach (var adminId in adminIds)
+            foreach (var admin in admins)
             {
                 await _pushService.SendToUserAsync(
-                    recipientUserId: adminId,
+                    recipientUserId: admin.Id,
                     title: "New Community Report",
-                    body: string.IsNullOrWhiteSpace(report.Title)
-                        ? $"New {report.Category} report submitted."
-                        : $"{report.Title} ({report.Category})",
+                    body: adminSummary,
                     data: new Dictionary<string, string>
                     {
                         ["type"] = "community_report",
                         ["reportId"] = report.Id.ToString()
                     });
+
+                if (!string.IsNullOrWhiteSpace(admin.Email))
+                {
+                    try
+                    {
+                        await _emailService.SendEmailAsync(
+                            toEmail: admin.Email,
+                            subject: $"New Community Report #{report.Id}",
+                            body: $"{adminSummary}\nLocation: {report.Location}\nDescription: {report.Description}");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to send new report email to admin {AdminEmail} for report {ReportId}",
+                            admin.Email, report.Id);
+                    }
+                }
             }
 
             var submitterEmail = User.FindFirstValue(ClaimTypes.Email);
-            var submitterId = report.UserId > 0
-                ? report.UserId
+            var submitter = report.UserId > 0
+                ? await _context.Users
+                    .AsNoTracking()
+                    .Where(u => !u.IsDisabled && u.Id == report.UserId)
+                    .Select(u => new { u.Id, u.Email })
+                    .FirstOrDefaultAsync()
                 : (!string.IsNullOrWhiteSpace(submitterEmail)
                     ? await _context.Users
                         .AsNoTracking()
                         .Where(u => !u.IsDisabled && u.Email == submitterEmail)
-                        .Select(u => u.Id)
+                        .Select(u => new { u.Id, u.Email })
                         .FirstOrDefaultAsync()
-                    : 0);
+                    : null);
 
-            if (submitterId > 0)
+            if (submitter is not null && submitter.Id > 0)
             {
-                var reportSummary = string.IsNullOrWhiteSpace(report.Title)
-                    ? $"your {report.Category} report"
-                    : $"'{report.Title}'";
-
                 await _pushService.SendToUserAsync(
-                    recipientUserId: submitterId,
+                    recipientUserId: submitter.Id,
                     title: "Report Submitted",
                     body: $"We received {reportSummary}.",
                     data: new Dictionary<string, string>
@@ -209,6 +240,26 @@ public class ReportsController : ControllerBase
                         ["type"] = "report_submitted",
                         ["reportId"] = report.Id.ToString()
                     });
+            }
+
+            var targetSubmitterEmail = !string.IsNullOrWhiteSpace(submitter?.Email)
+                ? submitter.Email
+                : submitterEmail;
+
+            if (!string.IsNullOrWhiteSpace(targetSubmitterEmail))
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        toEmail: targetSubmitterEmail,
+                        subject: $"Report Submitted (#{report.Id})",
+                        body: $"We received {reportSummary} (#{report.Id}).");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send report confirmation email to {SubmitterEmail} for report {ReportId}",
+                        targetSubmitterEmail, report.Id);
+                }
             }
 
             // The saved image remains in the database; return its small URL instead of echoing the upload.
@@ -311,16 +362,39 @@ public class ReportsController : ControllerBase
 
         if (report.UserId > 0)
         {
+            var statusBody = $"Your report '{report.Title}' is now {update.Status}.";
             await _pushService.SendToUserAsync(
                 recipientUserId: report.UserId,
                 title: "Report Status Updated",
-                body: $"Your report '{report.Title}' is now {update.Status}.",
+                body: statusBody,
                 data: new Dictionary<string, string>
                 {
                     ["type"] = "report_status",
                     ["reportId"] = report.Id.ToString(),
                     ["status"] = update.Status
                 });
+
+            var ownerEmail = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Id == report.UserId)
+                .Select(u => u.Email)
+                .FirstOrDefaultAsync();
+
+            if (!string.IsNullOrWhiteSpace(ownerEmail))
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        toEmail: ownerEmail,
+                        subject: $"Report #{report.Id} Status Updated: {update.Status}",
+                        body: statusBody);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send status email to {OwnerEmail} for report {ReportId}",
+                        ownerEmail, report.Id);
+                }
+            }
         }
 
         return NoContent();

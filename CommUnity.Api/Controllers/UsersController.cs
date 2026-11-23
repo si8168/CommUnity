@@ -13,10 +13,17 @@ namespace CommUnity.Api.Controllers;
 public class UsersController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly EmailService _emailService;
+    private readonly ILogger<UsersController> _logger;
 
-    public UsersController(CommUnityDbContext context)
+    public UsersController(
+        CommUnityDbContext context,
+        EmailService emailService,
+        ILogger<UsersController> logger)
     {
         _context = context;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     [HttpGet("me")]
@@ -64,6 +71,8 @@ public class UsersController : ControllerBase
         var user = await _context.Users.FindAsync(id);
         if (user is null) return NotFound();
 
+        var passwordChanged = false;
+
         if (!string.IsNullOrWhiteSpace(request.Username))
         {
             var trimmed = request.Username.Trim();
@@ -88,9 +97,27 @@ public class UsersController : ControllerBase
                 return BadRequest("New password must be at least 8 characters.");
 
             user.PasswordHash = PasswordHashing.Hash(request.NewPassword);
+            passwordChanged = true;
         }
 
         await _context.SaveChangesAsync();
+
+        if (passwordChanged && !string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                await _emailService.SendEmailAsync(
+                    toEmail: user.Email,
+                    subject: "CommUnity Password Changed",
+                    body: "Your CommUnity account password was recently changed. If you did not make this change, contact an administrator immediately.");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send password changed email to {Email} for user {UserId}",
+                    user.Email, user.Id);
+            }
+        }
+
         return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated });
     }
 }

@@ -15,11 +15,19 @@ public class VolunteerTasksController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
     private readonly PushNotificationService _pushService;
+    private readonly EmailService _emailService;
+    private readonly ILogger<VolunteerTasksController> _logger;
 
-    public VolunteerTasksController(CommUnityDbContext context, PushNotificationService pushService)
+    public VolunteerTasksController(
+        CommUnityDbContext context,
+        PushNotificationService pushService,
+        EmailService emailService,
+        ILogger<VolunteerTasksController> logger)
     {
         _context = context;
         _pushService = pushService;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     private async Task<bool> IsOrganizerOrVolunteerAsync()
@@ -46,13 +54,13 @@ public class VolunteerTasksController : ControllerBase
             .Where(u => !u.IsDisabled &&
                         u.Email != excludeEmail &&
                         (u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
-            .Select(u => u.Id)
+            .Select(u => new { u.Id, u.Email })
             .ToListAsync();
 
-        foreach (var userId in recipients)
+        foreach (var recipient in recipients)
         {
             await _pushService.SendToUserAsync(
-                recipientUserId: userId,
+                recipientUserId: recipient.Id,
                 title: title,
                 body: body,
                 data: new Dictionary<string, string>
@@ -60,6 +68,19 @@ public class VolunteerTasksController : ControllerBase
                     ["type"] = eventType,
                     ["taskId"] = taskId.ToString()
                 });
+
+            if (!string.IsNullOrWhiteSpace(recipient.Email))
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(recipient.Email, title, body);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send volunteer task email to {Email} for task {TaskId}",
+                        recipient.Email, taskId);
+                }
+            }
         }
     }
 
@@ -87,27 +108,41 @@ public class VolunteerTasksController : ControllerBase
         var creatorEmail = User.FindFirstValue(ClaimTypes.Email);
         if (!string.IsNullOrWhiteSpace(creatorEmail))
         {
-            var creatorId = await _context.Users
+            var creator = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Email == creatorEmail)
-                .Select(u => u.Id)
+                .Select(u => new { u.Id, u.Email })
                 .FirstOrDefaultAsync();
 
-            if (creatorId > 0)
+            if (creator is not null && creator.Id > 0)
             {
                 var taskLabel = string.IsNullOrWhiteSpace(volunteerTask.Title)
                     ? $"Volunteer task #{volunteerTask.Id}"
                     : $"'{volunteerTask.Title}' (#{volunteerTask.Id})";
+                var body = $"{taskLabel} is now open for volunteers.";
 
                 await _pushService.SendToUserAsync(
-                    recipientUserId: creatorId,
+                    recipientUserId: creator.Id,
                     title: "Volunteer Task Created",
-                    body: $"{taskLabel} is now open for volunteers.",
+                    body: body,
                     data: new Dictionary<string, string>
                     {
                         ["type"] = "task_created",
                         ["taskId"] = volunteerTask.Id.ToString()
                     });
+
+                if (!string.IsNullOrWhiteSpace(creator.Email))
+                {
+                    try
+                    {
+                        await _emailService.SendEmailAsync(creator.Email, "Volunteer Task Created", body);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to send task creation email to {Email} for task {TaskId}",
+                            creator.Email, volunteerTask.Id);
+                    }
+                }
             }
         }
 

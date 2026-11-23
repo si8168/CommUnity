@@ -10,7 +10,11 @@ namespace CommUnity.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [EnableRateLimiting("auth")]
-public sealed class AuthController(CommUnityDbContext database, SessionStore sessions) : ControllerBase
+public sealed class AuthController(
+    CommUnityDbContext database,
+    SessionStore sessions,
+    EmailService emailService,
+    ILogger<AuthController> logger) : ControllerBase
 {
     public sealed record RegisterRequest(string Username, string Email, string Password);
     public sealed record LoginRequest(string Email, string Password);
@@ -39,6 +43,19 @@ public sealed class AuthController(CommUnityDbContext database, SessionStore ses
             Role = "Standard"
         });
         await database.SaveChangesAsync();
+
+        try
+        {
+            await emailService.SendEmailAsync(
+                toEmail: email,
+                subject: "Welcome to CommUnity!",
+                body: $"Hi {username},\n\nWelcome to CommUnity! Your account ({email}) has been created and is ready to use.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to send welcome email to {Email} during registration", email);
+        }
+
         return Ok();
     }
 
