@@ -647,24 +647,16 @@ public partial class Home : ContentPage
     private void UpdateFrequencyButtonsUI(int activeFreq)
     {
         Button[] buttons = [Freq0Btn, Freq1Btn, Freq2Btn, Freq3Btn];
-        var activeBg = ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"));
-        var inactiveBg = ResolveThemeColor("ThemeProfileBackgroundColor", Color.FromArgb("#E3EEF6"));
-        var inactiveFg = ResolveThemeColor("ThemeTextColor", Color.FromArgb("#172B54"));
 
         for (int i = 0; i < buttons.Length; i++)
         {
             bool isSelected = i == activeFreq;
-            buttons[i].BackgroundColor = isSelected ? activeBg : inactiveBg;
-            buttons[i].TextColor = isSelected ? Colors.White : inactiveFg;
+            buttons[i].SetDynamicResource(BackgroundColorProperty,
+                isSelected ? "ThemeAccentColor" : "ThemeProfileBackgroundColor");
+            buttons[i].SetDynamicResource(Button.TextColorProperty,
+                isSelected ? "ThemeButtonTextColor" : "ThemeTextColor");
             buttons[i].FontAttributes = isSelected ? FontAttributes.Bold : FontAttributes.None;
         }
-    }
-
-    private static Color ResolveThemeColor(string key, Color fallback)
-    {
-        if (Application.Current?.Resources.TryGetValue(key, out var val) == true && val is Color color)
-            return color;
-        return fallback;
     }
 
     private void StartWellnessTimerIfConfigured()
@@ -861,14 +853,12 @@ public sealed class BulletinNoteItem : INotifyPropertyChanged
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanExpressInterest));
                 OnPropertyChanged(nameof(ActionButtonText));
-                OnPropertyChanged(nameof(ActionButtonBgColor));
             }
         }
     }
 
     public bool CanExpressInterest => !IsInterested;
     public string ActionButtonText => IsInterested ? "✓ Interested (+2 ★)" : "🙋 I'm Interested";
-    public string ActionButtonBgColor => IsInterested ? "#059669" : "#0F172A";
 
     public int InterestedCount
     {
@@ -926,14 +916,12 @@ public sealed class LearningHubItem : INotifyPropertyChanged
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanJoin));
                 OnPropertyChanged(nameof(ActionButtonText));
-                OnPropertyChanged(nameof(ActionButtonBgColor));
             }
         }
     }
 
     public bool CanJoin => !IsJoined;
     public string ActionButtonText => IsJoined ? "✓ Saved (+3 ★)" : "Save / Join (+3 Karma)";
-    public string ActionButtonBgColor => IsJoined ? "#059669" : "#475569";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -967,14 +955,12 @@ public sealed class LocalEventItem : INotifyPropertyChanged
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanRsvp));
                 OnPropertyChanged(nameof(RsvpButtonText));
-                OnPropertyChanged(nameof(RsvpButtonBgColor));
             }
         }
     }
 
     public bool CanRsvp => !IsGoing;
     public string RsvpButtonText => IsGoing ? "✓ Going (+5 ★)" : "I'm Going (+5 Karma)";
-    public string RsvpButtonBgColor => IsGoing ? "#059669" : "#0284C7";
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

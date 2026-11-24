@@ -116,6 +116,8 @@ public static class ThemeColorService
         }
 
         var borderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(border);
+        var accentBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(accent);
+        var dangerBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(danger);
         var pageBackgroundBrush = new SolidColorBrush(background);
         var navigationBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(navigationBorder);
         var reportColor = isNeonRainbow ? Color.FromArgb("#B98CFA")
@@ -153,6 +155,8 @@ public static class ThemeColorService
             ["ThemeSurfaceColor"] = surface,
             ["ThemeBorderColor"] = border,
             ["ThemeBorderBrush"] = borderBrush,
+            ["ThemeAccentBorderBrush"] = accentBorderBrush,
+            ["ThemeDangerBorderBrush"] = dangerBorderBrush,
             ["ThemeMutedTextColor"] = muted,
             ["ThemeAccentColor"] = accent,
             ["ThemeButtonBorderColor"] = isNeonRainbow ? Color.FromArgb("#FF4CA8") : accent,

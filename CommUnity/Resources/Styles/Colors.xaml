@@ -35,6 +35,8 @@
     <Color x:Key="ThemeSurfaceColor">#F1EEFC</Color>
     <Color x:Key="ThemeBorderColor">#B5A6EC</Color>
     <SolidColorBrush x:Key="ThemeBorderBrush" Color="#B5A6EC" />
+    <SolidColorBrush x:Key="ThemeAccentBorderBrush" Color="#9880E5" />
+    <SolidColorBrush x:Key="ThemeDangerBorderBrush" Color="#B3261E" />
     <Color x:Key="ThemeMutedTextColor">#7455DD</Color>
     <Color x:Key="ThemeAccentColor">#9880E5</Color>
     <Color x:Key="ThemeButtonBorderColor">#9880E5</Color>

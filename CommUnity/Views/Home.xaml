@@ -26,7 +26,7 @@
 
                     <VerticalStackLayout Grid.Column="1" Spacing="5" HorizontalOptions="End">
                         <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                Stroke="{DynamicResource ThemeAccentColor}"
+                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                 StrokeThickness="1.2"
                                 StrokeShape="RoundRectangle 18"
                                 Padding="10,4">
@@ -34,7 +34,7 @@
                                 <TapGestureRecognizer Tapped="OnKarmaStreakTapped" />
                             </Border.GestureRecognizers>
                             <HorizontalStackLayout Spacing="5">
-                                <Label Text="★" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
+                                <Label Text="★" TextColor="{DynamicResource ThemeLinkColor}" FontSize="13" VerticalOptions="Center" />
                                 <Label x:Name="KarmaLabel"
                                        Text="140 Karma"
                                        TextColor="{DynamicResource ThemeTextColor}"
@@ -45,7 +45,7 @@
                         </Border>
 
                         <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                Stroke="{DynamicResource ThemeBorderColor}"
+                                Stroke="{DynamicResource ThemeBorderBrush}"
                                 StrokeThickness="1.2"
                                 StrokeShape="RoundRectangle 18"
                                 Padding="10,4">
@@ -68,7 +68,7 @@
                 <!-- ================= HERO COMMUNITY FOCAL CENTERPIECE ================= -->
                 <Border x:Name="HeroFocalCard"
                         BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeAccentColor}"
+                        Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.6"
                         StrokeShape="RoundRectangle 24"
                         Padding="18,16">
@@ -89,7 +89,7 @@
                         <Border WidthRequest="176"
                                 HeightRequest="176"
                                 StrokeShape="RoundRectangle 88"
-                                Stroke="{DynamicResource ThemeAccentColor}"
+                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                 StrokeThickness="3"
                                 BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
                                 HorizontalOptions="Center">
@@ -113,7 +113,7 @@
                                        TextColor="{DynamicResource ThemeMutedTextColor}"
                                        HorizontalOptions="Center" />
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 12"
                                         Padding="8,3"
@@ -137,20 +137,24 @@
 
                 <!-- Quick Hero Actions -->
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                    <Button Grid.Column="0"
-                            Text="🤝 Offer a Hand"
+                    <Border Grid.Column="0"
                             BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                            TextColor="{DynamicResource ThemeTextColor}"
-                            BorderColor="{DynamicResource ThemeAccentColor}"
-                            BorderWidth="1.2"
-                            FontAttributes="Bold"
-                            CornerRadius="12"
-                            HeightRequest="46"
-                            Clicked="OnViewTasksClicked" />
+                            Stroke="{DynamicResource ThemeAccentBorderBrush}"
+                            StrokeThickness="1.2"
+                            StrokeShape="RoundRectangle 12">
+                        <Button Text="🤝 Offer a Hand"
+                                BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                                TextColor="{DynamicResource ThemeTextColor}"
+                                BorderWidth="0"
+                                FontAttributes="Bold"
+                                CornerRadius="12"
+                                HeightRequest="46"
+                                Clicked="OnViewTasksClicked" />
+                    </Border>
                     <Button Grid.Column="1"
                             Text="🙋 Ask Neighbours"
                             BackgroundColor="{DynamicResource ThemeAccentColor}"
-                            TextColor="{DynamicResource White}"
+                            TextColor="{DynamicResource ThemeButtonTextColor}"
                             FontAttributes="Bold"
                             CornerRadius="12"
                             HeightRequest="46"
@@ -161,7 +165,7 @@
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                     <Border Grid.Column="0"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
                             StrokeThickness="1.2"
                             StrokeShape="RoundRectangle 12"
                             Padding="10">
@@ -173,7 +177,7 @@
                                    Text="3"
                                    FontSize="20"
                                    FontAttributes="Bold"
-                                   TextColor="{DynamicResource MapCareRequestColor}"
+                                   TextColor="{DynamicResource ThemeLinkColor}"
                                    HorizontalOptions="Center" />
                             <Label Text="Care Requests"
                                    FontSize="11"
@@ -184,7 +188,7 @@
 
                     <Border Grid.Column="1"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
                             StrokeThickness="1.2"
                             StrokeShape="RoundRectangle 12"
                             Padding="10">
@@ -196,7 +200,7 @@
                                    Text="5"
                                    FontSize="20"
                                    FontAttributes="Bold"
-                                   TextColor="{DynamicResource MapLocationColor}"
+                                   TextColor="{DynamicResource ThemeLinkColor}"
                                    HorizontalOptions="Center" />
                             <Label Text="Volunteer Tasks"
                                    FontSize="11"
@@ -207,7 +211,7 @@
 
                     <Border Grid.Column="2"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
                             StrokeThickness="1.2"
                             StrokeShape="RoundRectangle 12"
                             Padding="10">
@@ -231,7 +235,7 @@
 
                 <!-- ================= VISUAL KŌRERO BANNER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeBorderColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}"
                         StrokeThickness="1.2"
                         StrokeShape="RoundRectangle 16"
                         Padding="14">
@@ -244,7 +248,7 @@
                                 <Label Text="KŌRERO"
                                        FontSize="10"
                                        FontAttributes="Bold"
-                                       TextColor="{DynamicResource White}" />
+                                       TextColor="{DynamicResource ThemeButtonTextColor}" />
                             </Border>
 
                             <Label x:Name="TickerCategoryLabel"
@@ -269,7 +273,7 @@
                         <Grid ColumnDefinitions="54,*" ColumnSpacing="12" VerticalOptions="Center">
                             <Border Grid.Column="0"
                                     BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                    Stroke="{DynamicResource ThemeBorderColor}"
+                                    Stroke="{DynamicResource ThemeBorderBrush}"
                                     StrokeThickness="1"
                                     StrokeShape="RoundRectangle 14"
                                     HeightRequest="54"
@@ -294,7 +298,7 @@
                                 Text="⏰ Set Phone Alarm for Bin Night"
                                 IsVisible="True"
                                 BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                TextColor="{DynamicResource White}"
+                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                 FontSize="12"
                                 FontAttributes="Bold"
                                 CornerRadius="10"
@@ -305,34 +309,34 @@
 
                 <!-- ================= ROLE PANELS ================= -->
                 <VerticalStackLayout x:Name="ResidentPanel" Spacing="12" IsVisible="False">
-                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="14">
+                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="14">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Resident Dashboard" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
                             <Label Text="Request community care or browse local reports near you." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                                 <Button Grid.Column="0" Text="Browse Reports" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="10" Clicked="OnViewReportsClicked" />
-                                <Button Grid.Column="1" Text="Request Care" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource White}" CornerRadius="10" Clicked="OnRequestCareClicked" />
+                                <Button Grid.Column="1" Text="Request Care" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" CornerRadius="10" Clicked="OnRequestCareClicked" />
                             </Grid>
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>
 
                 <VerticalStackLayout x:Name="VolunteerPanel" Spacing="12" IsVisible="False">
-                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="14">
+                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="14">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Volunteer Portal" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
                             <Label Text="View open community tasks and track your active commitments." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
-                            <Button Text="View Open Volunteer Tasks" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource White}" CornerRadius="10" Clicked="OnViewTasksClicked" />
+                            <Button Text="View Open Volunteer Tasks" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" CornerRadius="10" Clicked="OnViewTasksClicked" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>
 
                 <VerticalStackLayout x:Name="AdminPanel" Spacing="12" IsVisible="False">
-                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource SettingsDangerColor}" StrokeThickness="1.2" StrokeShape="RoundRectangle 14" Padding="14">
+                    <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeDangerBorderBrush}" StrokeThickness="1.2" StrokeShape="RoundRectangle 14" Padding="14">
                         <VerticalStackLayout Spacing="8">
                             <Label Text="Admin &amp; Organizer Dashboard" FontSize="17" FontAttributes="Bold" TextColor="{DynamicResource SettingsDangerColor}" />
                             <Label Text="Manage system users, review reported content, and monitor metrics." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
-                            <Button Text="Open Admin Panel" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource White}" CornerRadius="10" Clicked="OnOpenAdminPanelClicked" />
+                            <Button Text="Open Admin Panel" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" CornerRadius="10" Clicked="OnOpenAdminPanelClicked" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>
@@ -351,7 +355,7 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="14">
@@ -361,7 +365,7 @@
                                     <Grid ColumnDefinitions="68,*" ColumnSpacing="12">
                                         <Border Grid.Column="0"
                                                 BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                                Stroke="{DynamicResource ThemeAccentColor}"
+                                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                                 StrokeThickness="1.2"
                                                 StrokeShape="RoundRectangle 12"
                                                 HeightRequest="72"
@@ -376,7 +380,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                                 <Border Grid.Column="0"
                                                         BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                                         StrokeThickness="1"
                                                         StrokeShape="RoundRectangle 6"
                                                         Padding="6,2">
@@ -416,7 +420,7 @@
 
                 <!-- ================= BUNNINGS DIY & FIX-IT SPONSOR CARD ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeAccentColor}"
+                        Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.4"
                         StrokeShape="RoundRectangle 14"
                         Padding="16">
@@ -454,7 +458,7 @@
                             <Button Grid.Column="1"
                                     Text="Copy BUNNINGS10"
                                     BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                    TextColor="{DynamicResource White}"
+                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                     FontAttributes="Bold"
                                     FontSize="12"
                                     CornerRadius="10"
@@ -482,7 +486,7 @@
                                 Padding="12,6"
                                 MinimumHeightRequest="34"
                                 BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                TextColor="{DynamicResource White}"
+                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                 FontAttributes="Bold"
                                 CornerRadius="10"
                                 Clicked="OnTogglePinComposerClicked" />
@@ -490,7 +494,7 @@
 
                     <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                         <HorizontalStackLayout Spacing="8">
-                            <Button Text="All Notes" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource White}" CornerRadius="14" Clicked="OnFilterBulletinClicked" CommandParameter="ALL" />
+                            <Button Text="All Notes" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" CornerRadius="14" Clicked="OnFilterBulletinClicked" CommandParameter="ALL" />
                             <Button Text="🍋 Swap / Free" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterBulletinClicked" CommandParameter="SWAP" />
                             <Button Text="🛠️ Tool Lend" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterBulletinClicked" CommandParameter="TOOL" />
                             <Button Text="📣 Meetup" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterBulletinClicked" CommandParameter="EVENT" />
@@ -500,7 +504,7 @@
                     <Border x:Name="PinNoteComposer"
                             IsVisible="False"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                            Stroke="{DynamicResource ThemeAccentColor}"
+                            Stroke="{DynamicResource ThemeAccentBorderBrush}"
                             StrokeThickness="1.2"
                             StrokeShape="RoundRectangle 12"
                             Padding="12">
@@ -528,7 +532,7 @@
                                    TextColor="{DynamicResource ThemeTextColor}" />
                             <Button Text="Post to Corkboard (+10 Karma)"
                                     BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                    TextColor="{DynamicResource White}"
+                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                     FontAttributes="Bold"
                                     CornerRadius="8"
                                     Clicked="OnAddBulletinNoteClicked" />
@@ -541,47 +545,48 @@
                         </CollectionView.ItemsLayout>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
-                                <Border BackgroundColor="{Binding CardColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="14">
                                     <VerticalStackLayout Spacing="6">
+                                        <BoxView BackgroundColor="{Binding CardColor}" HeightRequest="3" />
                                         <Grid ColumnDefinitions="*,Auto">
                                             <Label Grid.Column="0"
                                                    Text="{Binding Tag}"
                                                    FontSize="11"
                                                    FontAttributes="Bold"
-                                                   TextColor="{DynamicResource Gray900}" />
+                                                   TextColor="{DynamicResource ThemeTextColor}" />
                                             <Label Grid.Column="1"
                                                    Text="{Binding PostedBy}"
                                                    FontSize="11"
-                                                   TextColor="{DynamicResource Gray600}" />
+                                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
                                         </Grid>
                                         <Label Text="{Binding Title}"
                                                FontSize="15.5"
                                                FontAttributes="Bold"
-                                               TextColor="{DynamicResource Gray950}" />
+                                               TextColor="{DynamicResource ThemeTextColor}" />
                                         <Label Text="{Binding Body}"
                                                FontSize="13"
-                                               TextColor="{DynamicResource Gray900}" />
+                                               TextColor="{DynamicResource ThemeTextColor}" />
 
                                         <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0" VerticalOptions="Center">
                                             <Label Grid.Column="0"
                                                    Text="{Binding InterestSummary}"
                                                    FontSize="11.5"
                                                    FontAttributes="Bold"
-                                                   TextColor="{DynamicResource Gray900}"
+                                                   TextColor="{DynamicResource ThemeTextColor}"
                                                    VerticalOptions="Center" />
                                             <Button Grid.Column="1"
                                                     Text="{Binding ActionButtonText}"
-                                                    BackgroundColor="{Binding ActionButtonBgColor}"
+                                                    BackgroundColor="{DynamicResource ThemeAccentColor}"
                                                     IsEnabled="{Binding CanExpressInterest}"
                                                     FontSize="11"
                                                     FontAttributes="Bold"
                                                     Padding="12,4"
                                                     MinimumHeightRequest="30"
-                                                    TextColor="{DynamicResource White}"
+                                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                                     CornerRadius="8"
                                                     Clicked="OnBulletinInterestClicked"
                                                     CommandParameter="{Binding .}" />
@@ -607,7 +612,7 @@
 
                     <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
                         <HorizontalStackLayout Spacing="8">
-                            <Button Text="All" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource White}" CornerRadius="14" Clicked="OnFilterLearningClicked" CommandParameter="ALL" />
+                            <Button Text="All" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeAccentColor}" TextColor="{DynamicResource ThemeButtonTextColor}" CornerRadius="14" Clicked="OnFilterLearningClicked" CommandParameter="ALL" />
                             <Button Text="📖 Books &amp; Library" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterLearningClicked" CommandParameter="BOOKS" />
                             <Button Text="🎓 Tutoring &amp; Study" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterLearningClicked" CommandParameter="TUTORING" />
                             <Button Text="🏕️ Holidays &amp; Homeschool" FontSize="11" Padding="12,4" MinimumHeightRequest="30" BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" CornerRadius="14" Clicked="OnFilterLearningClicked" CommandParameter="HOLIDAYS" />
@@ -621,14 +626,14 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="14">
                                     <Grid ColumnDefinitions="56,*" ColumnSpacing="12">
                                         <Border Grid.Column="0"
                                                 BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                                Stroke="{DynamicResource ThemeAccentColor}"
+                                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                                 StrokeThickness="1.2"
                                                 StrokeShape="RoundRectangle 12"
                                                 HeightRequest="56"
@@ -653,7 +658,7 @@
                                                    FontSize="12.5"
                                                    TextColor="{DynamicResource ThemeMutedTextColor}" />
                                             <Button Text="{Binding ActionButtonText}"
-                                                    BackgroundColor="{Binding ActionButtonBgColor}"
+                                                    BackgroundColor="{DynamicResource ThemeAccentColor}"
                                                     IsEnabled="{Binding CanJoin}"
                                                     HorizontalOptions="Start"
                                                     Margin="0,4,0,0"
@@ -661,7 +666,7 @@
                                                     MinimumHeightRequest="30"
                                                     FontSize="11"
                                                     FontAttributes="Bold"
-                                                    TextColor="{DynamicResource White}"
+                                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                                     CornerRadius="8"
                                                     Clicked="OnJoinLearningClicked"
                                                     CommandParameter="{Binding .}" />
@@ -684,7 +689,7 @@
                         <CarouselView.ItemTemplate>
                             <DataTemplate>
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="16"
@@ -703,14 +708,14 @@
                                                TextColor="{DynamicResource ThemeMutedTextColor}"
                                                LineBreakMode="TailTruncation" />
                                         <Button Text="{Binding RsvpButtonText}"
-                                                BackgroundColor="{Binding RsvpButtonBgColor}"
+                                                BackgroundColor="{DynamicResource ThemeAccentColor}"
                                                 IsEnabled="{Binding CanRsvp}"
                                                 HorizontalOptions="Start"
                                                 Padding="12,4"
                                                 MinimumHeightRequest="32"
                                                 FontSize="12"
                                                 FontAttributes="Bold"
-                                                TextColor="{DynamicResource White}"
+                                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                                 CornerRadius="8"
                                                 Clicked="OnRsvpEventClicked"
                                                 CommandParameter="{Binding .}" />
@@ -735,14 +740,14 @@
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
                                         StrokeShape="RoundRectangle 12"
                                         Padding="14">
                                     <Grid ColumnDefinitions="84,*" ColumnSpacing="12">
                                         <Border Grid.Column="0"
                                                 BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                                Stroke="{DynamicResource ThemeAccentColor}"
+                                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                                 StrokeThickness="1"
                                                 StrokeShape="RoundRectangle 10"
                                                 HeightRequest="64">
@@ -767,7 +772,7 @@
                                                     MinimumHeightRequest="30"
                                                     FontSize="11"
                                                     BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                                    TextColor="{DynamicResource White}"
+                                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                                     CornerRadius="8"
                                                     Clicked="OnWatchVideoClicked"
                                                     CommandParameter="{Binding .}" />
@@ -806,7 +811,7 @@
                         <CarouselView.ItemTemplate>
                             <DataTemplate>
                                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                        Stroke="{DynamicResource ThemeAccentColor}"
+                                        Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                         StrokeThickness="1.2"
                                         StrokeShape="RoundRectangle 14"
                                         Padding="16"
@@ -829,7 +834,7 @@
                                                 MinimumHeightRequest="32"
                                                 FontSize="12"
                                                 BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                                TextColor="{DynamicResource White}"
+                                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                                 CornerRadius="8"
                                                 Clicked="OnClaimPerkClicked"
                                                 CommandParameter="{Binding .}" />
@@ -842,7 +847,7 @@
 
                 <!-- ================= DAILY VIBE CHECK POLL ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeBorderColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}"
                         StrokeThickness="1"
                         StrokeShape="RoundRectangle 14"
                         Padding="14">
@@ -878,7 +883,7 @@
 
                 <!-- ================= DAILY WELLNESS, QUOTE & TIMED REMINDER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeAccentColor}"
+                        Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.3"
                         StrokeShape="RoundRectangle 16"
                         Padding="16">
@@ -897,7 +902,7 @@
                                        Text="1x / day"
                                        FontSize="11"
                                        FontAttributes="Bold"
-                                       TextColor="{DynamicResource White}" />
+                                       TextColor="{DynamicResource ThemeButtonTextColor}" />
                             </Border>
                         </Grid>
 
@@ -927,7 +932,7 @@
                                     FontSize="12"
                                     FontAttributes="Bold"
                                     BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                    TextColor="{DynamicResource White}"
+                                    TextColor="{DynamicResource ThemeButtonTextColor}"
                                     CornerRadius="8"
                                     Clicked="OnNewKindnessClicked" />
                             <Button Grid.Column="1"
@@ -945,7 +950,7 @@
 
                 <!-- ================= BOTTOM COMMUNITY IMPACT HERO FOOTER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeAccentColor}"
+                        Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.5"
                         StrokeShape="RoundRectangle 16"
                         Padding="18">
@@ -963,7 +968,7 @@
                                TextColor="{DynamicResource ThemeMutedTextColor}" />
                         <Button Text="💌 Invite a Neighbour"
                                 BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                TextColor="{DynamicResource White}"
+                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                 FontAttributes="Bold"
                                 CornerRadius="10"
                                 Clicked="OnInviteNeighbourClicked" />
@@ -980,7 +985,7 @@
               BackgroundColor="#99000000"
               Padding="24">
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                    Stroke="{DynamicResource ThemeAccentColor}"
+                    Stroke="{DynamicResource ThemeAccentBorderBrush}"
                     StrokeThickness="2"
                     StrokeShape="RoundRectangle 18"
                     Padding="20"
@@ -1003,13 +1008,13 @@
                            HorizontalTextAlignment="Center" />
 
                     <Border BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
                             StrokeThickness="1"
                             StrokeShape="RoundRectangle 12"
                             Padding="12">
                         <VerticalStackLayout Spacing="6">
                             <Label Text="🎁 Community Reward Tiers" FontSize="13" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
-                            <Label Text="• 100 Karma: Coffee Size Upgrades &amp; Local Perks ✅" FontSize="12" TextColor="{DynamicResource MapLocationColor}" />
+                            <Label Text="• 100 Karma: Coffee Size Upgrades &amp; Local Perks ✅" FontSize="12" TextColor="{DynamicResource ThemeLinkColor}" />
                             <Label Text="• 150 Karma: Discounted Movie Passes (10 pts away!)" FontSize="12" TextColor="{DynamicResource ThemeTextColor}" />
                             <Label Text="• 200 Karma + 7-Day Streak: Free Pool Entry Pass" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
                         </VerticalStackLayout>
@@ -1017,7 +1022,7 @@
 
                     <Button Text="Got It!"
                             BackgroundColor="{DynamicResource ThemeAccentColor}"
-                            TextColor="{DynamicResource White}"
+                            TextColor="{DynamicResource ThemeButtonTextColor}"
                             FontAttributes="Bold"
                             CornerRadius="10"
                             Clicked="OnCloseKarmaOverlayClicked" />
@@ -1032,7 +1037,7 @@
               BackgroundColor="#99000000"
               Padding="24">
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                    Stroke="{DynamicResource ThemeAccentColor}"
+                    Stroke="{DynamicResource ThemeAccentBorderBrush}"
                     StrokeThickness="2"
                     StrokeShape="RoundRectangle 18"
                     Padding="20"
@@ -1061,7 +1066,7 @@
                            HorizontalOptions="Center" />
                     <Button Text="Feeling Good! (+2 Karma)"
                             BackgroundColor="{DynamicResource ThemeAccentColor}"
-                            TextColor="{DynamicResource White}"
+                            TextColor="{DynamicResource ThemeButtonTextColor}"
                             FontAttributes="Bold"
                             CornerRadius="10"
                             Clicked="OnDismissWellnessPopupClicked" />
@@ -1076,7 +1081,7 @@
               BackgroundColor="#99000000"
               Padding="24">
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                    Stroke="{DynamicResource ThemeAccentColor}"
+                    Stroke="{DynamicResource ThemeAccentBorderBrush}"
                     StrokeThickness="2"
                     StrokeShape="RoundRectangle 18"
                     Padding="20"
@@ -1098,7 +1103,7 @@
                            HorizontalTextAlignment="Center" />
                     <Button Text="Grab Code: CORNER15"
                             BackgroundColor="{DynamicResource ThemeAccentColor}"
-                            TextColor="{DynamicResource White}"
+                            TextColor="{DynamicResource ThemeButtonTextColor}"
                             FontAttributes="Bold"
                             CornerRadius="10"
                             Clicked="OnGrabAdCodeClicked" />
