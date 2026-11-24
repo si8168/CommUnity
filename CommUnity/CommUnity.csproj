@@ -138,6 +138,10 @@
 		</MauiXaml>
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="docs\" />
+	</ItemGroup>
+
 	<Target Name="GenerateClientDatabaseMigrationVersion" BeforeTargets="BeforeBuild;CoreCompile">
 		<ItemGroup>
 			<_ClientApiMigration Include="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.cs" Exclude="$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\*.Designer.cs;$(MSBuildProjectDirectory)\..\CommUnity.Api\Migrations\CommUnityDbContextModelSnapshot.cs" />

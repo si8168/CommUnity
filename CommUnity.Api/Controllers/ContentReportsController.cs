@@ -10,7 +10,11 @@ namespace CommUnity.Api.Controllers;
 [ApiController]
 [Route("api/content-reports")]
 [Authorize]
-public sealed class ContentReportsController(CommUnityDbContext database, PushNotificationService pushService) : ControllerBase
+public sealed class ContentReportsController(
+    CommUnityDbContext database,
+    PushNotificationService pushService,
+    EmailService emailService,
+    ILogger<ContentReportsController> logger) : ControllerBase
 {
     public sealed record CreateReport(string SubjectType, int SubjectId, string Reason, string? Details);
 
@@ -46,25 +50,52 @@ public sealed class ContentReportsController(CommUnityDbContext database, PushNo
         database.ReportedContent.Add(report);
         await database.SaveChangesAsync();
 
-        var adminIds = await database.Users
+        var admins = await database.Users
             .AsNoTracking()
             .Where(u => !u.IsDisabled && u.Role == "Admin")
-            .Select(u => u.Id)
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.ReportsPushEnabled,
+                u.ReportsEmailEnabled
+            })
             .ToListAsync();
 
-        foreach (var adminId in adminIds)
+        var subject = $"Content Flagged for Review: {request.SubjectType} #{request.SubjectId}";
+        var body = $"{request.SubjectType} #{request.SubjectId} was reported.\nReason: {report.Reason}" +
+                   (string.IsNullOrWhiteSpace(report.Details) ? string.Empty : $"\nDetails: {report.Details}");
+
+        foreach (var admin in admins)
         {
-            await pushService.SendToUserAsync(
-                recipientUserId: adminId,
-                title: "Content Flagged for Review",
-                body: $"{request.SubjectType} #{request.SubjectId} reported: {request.Reason}",
-                data: new Dictionary<string, string>
+            if (admin.PushNotificationsEnabled && admin.ReportsPushEnabled)
+            {
+                await pushService.SendToUserAsync(
+                    recipientUserId: admin.Id,
+                    title: "Content Flagged for Review",
+                    body: $"{request.SubjectType} #{request.SubjectId} reported: {request.Reason}",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "content_report",
+                        ["contentReportId"] = report.Id.ToString(),
+                        ["subjectType"] = request.SubjectType,
+                        ["subjectId"] = request.SubjectId.ToString()
+                    });
+            }
+
+            if (admin.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(admin.Email))
+            {
+                try
                 {
-                    ["type"] = "content_report",
-                    ["contentReportId"] = report.Id.ToString(),
-                    ["subjectType"] = request.SubjectType,
-                    ["subjectId"] = request.SubjectId.ToString()
-                });
+                    await emailService.SendEmailAsync(admin.Email, subject, body);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogWarning(ex, "Failed to send content report email to {AdminEmail} for report {ReportId}",
+                        admin.Email, report.Id);
+                }
+            }
         }
 
         return Ok(new { report.Id, report.Status });

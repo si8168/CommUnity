@@ -24,50 +24,125 @@ namespace CommUnity.Api.Migrations
 
             modelBuilder.Entity("CommUnity.Api.Data.BadgeActivity", b =>
                 {
-                    b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint");
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-                    b.Property<int>("Kind").HasColumnType("int");
-                    b.Property<int?>("ReportId").HasColumnType("int");
-                    b.Property<int>("UserId").HasColumnType("int");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
+
                     b.HasIndex("UserId", "Kind");
+
                     b.HasIndex("UserId", "Kind", "ReportId")
                         .IsUnique()
                         .HasFilter("[ReportId] IS NOT NULL");
+
                     b.ToTable("BadgeActivities");
                 });
 
             modelBuilder.Entity("CommUnity.Api.Data.ModerationHistoryEntry", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<string>("Action").IsRequired().HasMaxLength(60).HasColumnType("nvarchar(60)");
-                    b.Property<string>("ActorName").IsRequired().HasMaxLength(100).HasColumnType("nvarchar(100)");
-                    b.Property<int>("ActorUserId").HasColumnType("int");
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Details").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<string>("Target").IsRequired().HasMaxLength(160).HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("nvarchar(60)");
+
+                    b.Property<string>("ActorName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Target")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("CreatedAtUtc");
+
                     b.ToTable("ModerationHistory");
                 });
 
             modelBuilder.Entity("CommUnity.Api.Data.ReportedContent", b =>
                 {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<DateTime>("CreatedAtUtc").HasColumnType("datetime2");
-                    b.Property<string>("Details").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<string>("Reason").IsRequired().HasMaxLength(120).HasColumnType("nvarchar(120)");
-                    b.Property<int>("ReporterUserId").HasColumnType("int");
-                    b.Property<DateTime?>("ReviewedAtUtc").HasColumnType("datetime2");
-                    b.Property<int?>("ReviewedByUserId").HasColumnType("int");
-                    b.Property<string>("ResolutionNote").IsRequired().HasMaxLength(1000).HasColumnType("nvarchar(1000)");
-                    b.Property<string>("Status").IsRequired().HasMaxLength(20).HasColumnType("nvarchar(20)");
-                    b.Property<int>("SubjectId").HasColumnType("int");
-                    b.Property<string>("SubjectType").IsRequired().HasMaxLength(40).HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Details")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("ReporterUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ResolutionNote")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("ReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SubjectId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SubjectType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
                     b.HasKey("Id");
+
                     b.HasIndex("Status", "CreatedAtUtc");
+
                     b.ToTable("ReportedContent");
                 });
 
@@ -95,19 +170,6 @@ namespace CommUnity.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Sessions");
-                });
-
-            modelBuilder.Entity("CommUnity.Shared.Models.CareRequestComment", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<string>("AuthorEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
-                    b.Property<string>("Body").IsRequired().HasMaxLength(2000).HasColumnType("nvarchar(2000)");
-                    b.Property<int>("CareRequestId").HasColumnType("int");
-                    b.Property<DateTime>("DateCreated").HasColumnType("datetime2");
-                    b.HasKey("Id");
-                    b.HasIndex("CareRequestId", "DateCreated");
-                    b.ToTable("CareRequestComments");
                 });
 
             modelBuilder.Entity("CommUnity.Shared.Models.CareRequest", b =>
@@ -152,6 +214,37 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("CareRequests");
                 });
 
+            modelBuilder.Entity("CommUnity.Shared.Models.CareRequestComment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AuthorEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<int>("CareRequestId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DateCreated")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CareRequestId", "DateCreated");
+
+                    b.ToTable("CareRequestComments");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.Message", b =>
                 {
                     b.Property<int>("Id")
@@ -183,32 +276,6 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("Messages");
                 });
 
-            modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<long>("ChangedAtUtcTicks").HasColumnType("bigint");
-                    b.Property<string>("ChangedByEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
-                    b.Property<string>("NewStatus").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<string>("PreviousStatus").IsRequired().HasMaxLength(30).HasColumnType("nvarchar(30)");
-                    b.Property<int>("ReportId").HasColumnType("int");
-                    b.HasKey("Id");
-                    b.HasIndex("ReportId");
-                    b.ToTable("ReportStatusChanges");
-                });
-
-            modelBuilder.Entity("CommUnity.Shared.Models.ReportVote", b =>
-                {
-                    b.Property<int>("Id").ValueGeneratedOnAdd().HasColumnType("int");
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-                    b.Property<long>("DateVotedUtcTicks").HasColumnType("bigint");
-                    b.Property<int>("ReportId").HasColumnType("int");
-                    b.Property<string>("VoterEmail").IsRequired().HasMaxLength(256).HasColumnType("nvarchar(256)");
-                    b.HasKey("Id");
-                    b.HasIndex("ReportId", "VoterEmail").IsUnique();
-                    b.ToTable("ReportVotes");
-                });
-
             modelBuilder.Entity("CommUnity.Shared.Models.Report", b =>
                 {
                     b.Property<int>("Id")
@@ -234,11 +301,11 @@ namespace CommUnity.Api.Migrations
                     b.Property<string>("ImageUrl")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("float");
-
                     b.Property<long>("LastChangedUtcTicks")
                         .HasColumnType("bigint");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("Location")
                         .IsRequired()
@@ -268,6 +335,69 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("Reports");
                 });
 
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("ChangedAtUtcTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ChangedByEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PreviousStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId");
+
+                    b.ToTable("ReportStatusChanges");
+                });
+
+            modelBuilder.Entity("CommUnity.Shared.Models.ReportVote", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("DateVotedUtcTicks")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("VoterEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId", "VoterEmail")
+                        .IsUnique();
+
+                    b.ToTable("ReportVotes");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.User", b =>
                 {
                     b.Property<int>("Id")
@@ -275,6 +405,12 @@ namespace CommUnity.Api.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("CareRequestsEmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("CareRequestsPushEnabled")
+                        .HasColumnType("bit");
 
                     b.Property<DateTime>("DateCreated")
                         .HasColumnType("datetime2");
@@ -289,11 +425,23 @@ namespace CommUnity.Api.Migrations
                     b.Property<bool>("IsDisabled")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("MessagesEmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("MessagesPushEnabled")
+                        .HasColumnType("bit");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("PushNotificationsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ReportsEmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("ReportsPushEnabled")
                         .HasColumnType("bit");
 
                     b.Property<string>("Role")
@@ -303,6 +451,12 @@ namespace CommUnity.Api.Migrations
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("VolunteerTasksEmailEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("VolunteerTasksPushEnabled")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 
@@ -321,12 +475,6 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<double?>("Latitude")
-                        .HasColumnType("float");
-
-                    b.Property<double?>("Longitude")
-                        .HasColumnType("float");
-
                     b.Property<DateTime>("DateScheduled")
                         .HasColumnType("datetime2");
 
@@ -334,9 +482,15 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -368,23 +522,32 @@ namespace CommUnity.Api.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
+
             modelBuilder.Entity("CommUnity.Shared.Models.CareRequestComment", b =>
                 {
                     b.HasOne("CommUnity.Shared.Models.CareRequest", null)
-                        .WithMany().HasForeignKey("CareRequestId")
-                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                        .WithMany()
+                        .HasForeignKey("CareRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
+
             modelBuilder.Entity("CommUnity.Shared.Models.ReportStatusChange", b =>
                 {
                     b.HasOne("CommUnity.Shared.Models.Report", null)
-                        .WithMany().HasForeignKey("ReportId")
-                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
+
             modelBuilder.Entity("CommUnity.Shared.Models.ReportVote", b =>
                 {
                     b.HasOne("CommUnity.Shared.Models.Report", null)
-                        .WithMany().HasForeignKey("ReportId")
-                        .OnDelete(DeleteBehavior.Cascade).IsRequired();
+                        .WithMany()
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

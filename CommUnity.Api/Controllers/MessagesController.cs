@@ -15,11 +15,19 @@ public class MessagesController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
     private readonly PushNotificationService _pushService;
+    private readonly EmailService _emailService;
+    private readonly ILogger<MessagesController> _logger;
 
-    public MessagesController(CommUnityDbContext context, PushNotificationService pushService)
+    public MessagesController(
+        CommUnityDbContext context,
+        PushNotificationService pushService,
+        EmailService emailService,
+        ILogger<MessagesController> logger)
     {
         _context = context;
         _pushService = pushService;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -90,17 +98,39 @@ public class MessagesController : ControllerBase
             ? message.Content[..80] + "..."
             : message.Content;
 
-        await _pushService.SendToUserAsync(
-            recipientUserId: receiver.Id,
-            title: $"New message from {senderName}",
-            body: preview,
-            data: new Dictionary<string, string>
+        if (!receiver.IsDisabled && receiver.PushNotificationsEnabled && receiver.MessagesPushEnabled)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: receiver.Id,
+                title: $"New message from {senderName}",
+                body: preview,
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "message",
+                    ["messageId"] = message.Id.ToString(),
+                    ["senderId"] = sender?.Id.ToString() ?? string.Empty,
+                    ["senderEmail"] = senderEmail
+                });
+        }
+
+        if (!receiver.IsDisabled &&
+            receiver.MessagesEmailEnabled &&
+            !string.IsNullOrWhiteSpace(receiver.Email) &&
+            !string.Equals(receiver.Email, senderEmail, StringComparison.OrdinalIgnoreCase))
+        {
+            try
             {
-                ["type"] = "message",
-                ["messageId"] = message.Id.ToString(),
-                ["senderId"] = sender?.Id.ToString() ?? string.Empty,
-                ["senderEmail"] = senderEmail
-            });
+                await _emailService.SendEmailAsync(
+                    toEmail: receiver.Email,
+                    subject: $"New message from {senderName}",
+                    body: $"You have a new message from {senderName} ({senderEmail}) on CommUnity:\n\n{message.Content}");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Failed to send message email to {ReceiverEmail} for message {MessageId}",
+                    receiver.Email, message.Id);
+            }
+        }
 
         return CreatedAtAction(nameof(GetMessages), new { id = message.Id }, message);
     }

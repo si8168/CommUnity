@@ -12,7 +12,11 @@ namespace CommUnity.Api.Controllers;
 [ApiController]
 [Route("api/admin")]
 [Authorize(Roles = "Admin")]
-public sealed class AdminController(CommUnityDbContext database, PushNotificationService pushService) : ControllerBase
+public sealed class AdminController(
+    CommUnityDbContext database,
+    PushNotificationService pushService,
+    EmailService emailService,
+    ILogger<AdminController> logger) : ControllerBase
 {
     public sealed record RoleChange(string Role);
     public sealed record StatusChange(bool IsDisabled);
@@ -48,16 +52,48 @@ public sealed class AdminController(CommUnityDbContext database, PushNotificatio
         RecordAction($"Report {decision.Status.ToLowerInvariant()}", $"{report.SubjectType} #{report.SubjectId}", report.ResolutionNote);
         await database.SaveChangesAsync();
 
-        await pushService.SendToUserAsync(
-            recipientUserId: report.ReporterUserId,
-            title: $"Content Report {decision.Status}",
-            body: $"Your report on {report.SubjectType} #{report.SubjectId} was marked {decision.Status.ToLowerInvariant()}.",
-            data: new Dictionary<string, string>
+        var pushBody = $"Your report on {report.SubjectType} #{report.SubjectId} was marked {decision.Status.ToLowerInvariant()}.";
+        var reporter = await database.Users
+            .AsNoTracking()
+            .Where(u => u.Id == report.ReporterUserId)
+            .Select(u => new
             {
-                ["type"] = "content_report_reviewed",
-                ["contentReportId"] = report.Id.ToString(),
-                ["status"] = decision.Status
-            });
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.ReportsPushEnabled,
+                u.ReportsEmailEnabled
+            })
+            .FirstOrDefaultAsync();
+
+        if (reporter is not null && reporter.PushNotificationsEnabled && reporter.ReportsPushEnabled)
+        {
+            await pushService.SendToUserAsync(
+                recipientUserId: report.ReporterUserId,
+                title: $"Content Report {decision.Status}",
+                body: pushBody,
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "content_report_reviewed",
+                    ["contentReportId"] = report.Id.ToString(),
+                    ["status"] = decision.Status
+                });
+        }
+
+        if (reporter is not null && reporter.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(reporter.Email))
+        {
+            try
+            {
+                await emailService.SendEmailAsync(
+                    toEmail: reporter.Email,
+                    subject: $"Content Report {decision.Status}: {report.SubjectType} #{report.SubjectId}",
+                    body: $"{pushBody}\nNote: {report.ResolutionNote}");
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to send report review email to {ReporterEmail} for report {ReportId}",
+                    reporter.Email, report.Id);
+            }
+        }
 
         return NoContent();
     }
@@ -118,17 +154,33 @@ public sealed class AdminController(CommUnityDbContext database, PushNotificatio
             await database.Sessions.Where(session => session.UserId == id).ExecuteDeleteAsync();
         await database.SaveChangesAsync();
 
+        var statusTitle = change.IsDisabled ? "Account Disabled" : "Account Re-enabled";
+        var statusBody = change.IsDisabled
+            ? "Your CommUnity account has been disabled by an administrator."
+            : "Your CommUnity account is active again.";
+
         await pushService.SendToUserAsync(
             recipientUserId: user.Id,
-            title: change.IsDisabled ? "Account Disabled" : "Account Re-enabled",
-            body: change.IsDisabled
-                ? "Your CommUnity account has been disabled by an administrator."
-                : "Your CommUnity account is active again.",
+            title: statusTitle,
+            body: statusBody,
             data: new Dictionary<string, string>
             {
                 ["type"] = "account_status",
                 ["isDisabled"] = change.IsDisabled.ToString().ToLowerInvariant()
             });
+
+        if (!string.IsNullOrWhiteSpace(user.Email))
+        {
+            try
+            {
+                await emailService.SendEmailAsync(user.Email, statusTitle, statusBody);
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to send account status email to {Email} for user {UserId}",
+                    user.Email, user.Id);
+            }
+        }
 
         return NoContent();
     }

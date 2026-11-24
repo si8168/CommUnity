@@ -18,6 +18,7 @@ var builder = WebApplication.CreateBuilder(
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
 builder.Services.AddScoped<SessionStore>();
+builder.Services.AddScoped<EmailService>();
 builder.Services.AddAuthentication("Session")
     .AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, SessionAuthenticationHandler>(
         "Session", _ => { });
