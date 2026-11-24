@@ -146,12 +146,34 @@ public partial class SettingsPage : ContentPage
 
     private async void OnDeleteAccountClicked(object sender, EventArgs e)
     {
-        bool confirm = await DisplayAlert("Delete Account", "Are you sure you want to delete your account? This action cannot be undone.", "Yes", "No");
-        if (confirm)
+        if (UserSession.IsGuest || sender is not Button button || !button.IsEnabled)
+            return;
+
+        button.IsEnabled = false;
+        try
         {
-            // TODO: Implement account deletion logic (clear local DB / reset state)
+            bool confirm = await DisplayAlert("Delete Account",
+                "Permanently delete your account? You won't be able to sign in again. Existing posts and messages will stay and may show your email.",
+                "Delete account", "Keep account");
+            if (!confirm) return;
+
+            try
+            {
+                await _databaseService.DeleteAccountAsync();
+            }
+            catch (Exception)
+            {
+                await DisplayAlert("Account not deleted", "Could not delete your account. Please try again.", "OK");
+                return;
+            }
+
+            UserSession.SignOut();
             await DisplayAlert("Account Deleted", "Your account has been removed.", "OK");
             await Shell.Current.GoToAsync("//LoginPage");
+        }
+        finally
+        {
+            button.IsEnabled = true;
         }
     }
 

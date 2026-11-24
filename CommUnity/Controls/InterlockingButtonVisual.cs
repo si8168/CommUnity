@@ -277,6 +277,11 @@ public static partial class InterlockingButtonVisual
         (int)Math.Round(color.Red * 255),
         (int)Math.Round(color.Green * 255),
         (int)Math.Round(color.Blue * 255));
+#else
+    private static partial void ApplyPlatform(Button button, Color background, Color upperPlane, Color lowerPlane, bool isSecondary)
+    {
+        // Use the platform's normal button appearance outside Android.
+    }
 #endif
 
 }

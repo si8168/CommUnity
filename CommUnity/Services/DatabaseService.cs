@@ -197,6 +197,14 @@ public class DatabaseService
         catch (TaskCanceledException) { }
     }
 
+    public async Task DeleteAccountAsync()
+    {
+        using var response = await _httpClient.DeleteAsync("api/Users/me");
+        response.EnsureSuccessStatusCode();
+        SignOut();
+        Preferences.Remove("CurrentFcmToken");
+    }
+
     public void SignOut()
     {
         _httpClient.DefaultRequestHeaders.Authorization = null;

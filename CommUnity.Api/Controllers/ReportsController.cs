@@ -15,11 +15,14 @@ public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
     private readonly PushNotificationService _pushService;
+    private readonly ILogger<ReportsController> _logger;
 
-    public ReportsController(CommUnityDbContext context, PushNotificationService pushService)
+    public ReportsController(CommUnityDbContext context, PushNotificationService pushService,
+        ILogger<ReportsController> logger)
     {
         _context = context;
         _pushService = pushService;
+        _logger = logger;
     }
 
     // Project only the small fields used by lists and details. ImageUrl can contain megabytes
@@ -154,6 +157,8 @@ public class ReportsController : ControllerBase
             report.Id = 0;
             report.Votes = 0;
             report.DateSubmitted = DateTime.UtcNow;
+            report.DateCreated = report.DateSubmitted;
+            report.Status = "Active";
             report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
             int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
             report.UserId = userId;
@@ -216,7 +221,8 @@ public class ReportsController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Database error: {ex.Message}");
+            _logger.LogError(ex, "Failed to submit report");
+            return StatusCode(500, "Unable to submit report.");
         }
     }
 

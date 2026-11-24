@@ -93,4 +93,16 @@ public class UsersController : ControllerBase
         await _context.SaveChangesAsync();
         return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated });
     }
+
+    [HttpDelete("me")]
+    public async Task<IActionResult> DeleteMe()
+    {
+        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await _context.Users.FindAsync(id);
+        if (user is null) return NotFound();
+
+        _context.Users.Remove(user);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
 }
