@@ -15,11 +15,19 @@ public class VolunteerTasksController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
     private readonly PushNotificationService _pushService;
+    private readonly EmailService _emailService;
+    private readonly ILogger<VolunteerTasksController> _logger;
 
-    public VolunteerTasksController(CommUnityDbContext context, PushNotificationService pushService)
+    public VolunteerTasksController(
+        CommUnityDbContext context,
+        PushNotificationService pushService,
+        EmailService emailService,
+        ILogger<VolunteerTasksController> logger)
     {
         _context = context;
         _pushService = pushService;
+        _emailService = emailService;
+        _logger = logger;
     }
 
     private async Task<bool> IsOrganizerOrVolunteerAsync()
@@ -46,20 +54,43 @@ public class VolunteerTasksController : ControllerBase
             .Where(u => !u.IsDisabled &&
                         u.Email != excludeEmail &&
                         (u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
-            .Select(u => u.Id)
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.VolunteerTasksPushEnabled,
+                u.VolunteerTasksEmailEnabled
+            })
             .ToListAsync();
 
-        foreach (var userId in recipients)
+        foreach (var recipient in recipients)
         {
-            await _pushService.SendToUserAsync(
-                recipientUserId: userId,
-                title: title,
-                body: body,
-                data: new Dictionary<string, string>
+            if (recipient.PushNotificationsEnabled && recipient.VolunteerTasksPushEnabled)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: recipient.Id,
+                    title: title,
+                    body: body,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = eventType,
+                        ["taskId"] = taskId.ToString()
+                    });
+            }
+
+            if (recipient.VolunteerTasksEmailEnabled && !string.IsNullOrWhiteSpace(recipient.Email))
+            {
+                try
                 {
-                    ["type"] = eventType,
-                    ["taskId"] = taskId.ToString()
-                });
+                    await _emailService.SendEmailAsync(recipient.Email, title, body);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send volunteer task email to {Email} for task {TaskId}",
+                        recipient.Email, taskId);
+                }
+            }
         }
     }
 
@@ -87,27 +118,51 @@ public class VolunteerTasksController : ControllerBase
         var creatorEmail = User.FindFirstValue(ClaimTypes.Email);
         if (!string.IsNullOrWhiteSpace(creatorEmail))
         {
-            var creatorId = await _context.Users
+            var creator = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Email == creatorEmail)
-                .Select(u => u.Id)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.VolunteerTasksPushEnabled,
+                    u.VolunteerTasksEmailEnabled
+                })
                 .FirstOrDefaultAsync();
 
-            if (creatorId > 0)
+            if (creator is not null && creator.Id > 0)
             {
                 var taskLabel = string.IsNullOrWhiteSpace(volunteerTask.Title)
                     ? $"Volunteer task #{volunteerTask.Id}"
                     : $"'{volunteerTask.Title}' (#{volunteerTask.Id})";
+                var body = $"{taskLabel} is now open for volunteers.";
 
-                await _pushService.SendToUserAsync(
-                    recipientUserId: creatorId,
-                    title: "Volunteer Task Created",
-                    body: $"{taskLabel} is now open for volunteers.",
-                    data: new Dictionary<string, string>
+                if (creator.PushNotificationsEnabled && creator.VolunteerTasksPushEnabled)
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: creator.Id,
+                        title: "Volunteer Task Created",
+                        body: body,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "task_created",
+                            ["taskId"] = volunteerTask.Id.ToString()
+                        });
+                }
+
+                if (creator.VolunteerTasksEmailEnabled && !string.IsNullOrWhiteSpace(creator.Email))
+                {
+                    try
                     {
-                        ["type"] = "task_created",
-                        ["taskId"] = volunteerTask.Id.ToString()
-                    });
+                        await _emailService.SendEmailAsync(creator.Email, "Volunteer Task Created", body);
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Failed to send task creation email to {Email} for task {TaskId}",
+                            creator.Email, volunteerTask.Id);
+                    }
+                }
             }
         }
 

@@ -886,6 +886,52 @@ public class DatabaseService
     // NOTIFICATIONS API METHODS
     // =========================================================================
 
+    public sealed record NotificationPreferencesDto(
+        bool MessagesPushEnabled,
+        bool MessagesEmailEnabled,
+        bool CareRequestsPushEnabled,
+        bool CareRequestsEmailEnabled,
+        bool VolunteerTasksPushEnabled,
+        bool VolunteerTasksEmailEnabled,
+        bool ReportsPushEnabled,
+        bool ReportsEmailEnabled);
+
+    public async Task<NotificationPreferencesDto?> GetNotificationPreferencesAsync()
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return null;
+
+        try
+        {
+            return await _httpClient.GetFromJsonAsync<NotificationPreferencesDto>("api/Users/me/notifications", _jsonOptions);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading notification preferences: {ex.Message}");
+            return null;
+        }
+    }
+
+    public async Task<NotificationPreferencesDto?> UpdateNotificationPreferencesAsync(NotificationPreferencesDto preferences)
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return null;
+
+        try
+        {
+            using var response = await _httpClient.PutAsJsonAsync("api/Users/me/notifications", preferences, _jsonOptions);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            return await response.Content.ReadFromJsonAsync<NotificationPreferencesDto>(_jsonOptions);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error updating notification preferences: {ex.Message}");
+            return null;
+        }
+    }
+
     public async Task<List<AppNotification>> GetNotificationsAsync(bool forceRefresh = false)
     {
         if (_httpClient.DefaultRequestHeaders.Authorization is null)

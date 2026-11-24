@@ -66,19 +66,110 @@
                             <Label Text="Enable email notifications" />
                             <Label Text="Receive report updates via email" Style="{StaticResource HelpTextStyle}" FontSize="11" />
                         </VerticalStackLayout>
-                        <controls:RoundedTileToggle Grid.Column="1" x:Name="EmailAlertsSwitch" Toggled="OnEmailAlertsToggled"
+                        <controls:RoundedTileToggle Grid.Column="1" x:Name="EmailAlertsSwitch" IsToggled="True"
+                                                    Toggled="OnEmailAlertsToggled"
                                                     AccessibilityLabel="Enable email notifications" />
                     </Grid>
 
-                    <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+                    <!-- Expand / Minimize Category Preferences Button -->
+                    <Button x:Name="ToggleCategoriesButton"
+                            Text="Customize notification categories ▾"
+                            Clicked="OnToggleCategoriesClicked"
+                            Style="{StaticResource SecondaryButtonStyle}" />
 
-                    <!-- Test Email Dispatch Button -->
-                    <VerticalStackLayout Spacing="6">
-                        <Label Text="Email Dispatch Testing" Style="{StaticResource FieldLabelStyle}" />
-                        <Button x:Name="TestEmailButton"
-                                Text="Send Test Email Notification" 
-                                Clicked="OnTestEmailClicked" 
-                                Style="{StaticResource SecondaryButtonStyle}" />
+                    <!-- Collapsible Category Preferences -->
+                    <VerticalStackLayout x:Name="CategoryPreferencesContainer" IsVisible="False" Spacing="12">
+                        <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                        <!-- Direct Messages -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Direct Messages" FontFamily="OpenSansSemibold" FontSize="19"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Grid x:Name="MessagesPushRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Push notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="MessagesPushSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Direct Messages push notifications" />
+                            </Grid>
+                            <Grid x:Name="MessagesEmailRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Email notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="MessagesEmailSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Direct Messages email notifications" />
+                            </Grid>
+                        </VerticalStackLayout>
+
+                        <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                        <!-- Care Requests -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Care Requests" FontFamily="OpenSansSemibold" FontSize="19"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Grid x:Name="CareRequestsPushRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Push notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="CareRequestsPushSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Care Requests push notifications" />
+                            </Grid>
+                            <Grid x:Name="CareRequestsEmailRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Email notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="CareRequestsEmailSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Care Requests email notifications" />
+                            </Grid>
+                        </VerticalStackLayout>
+
+                        <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                        <!-- Volunteer Tasks -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Volunteer Tasks" FontFamily="OpenSansSemibold" FontSize="19"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Grid x:Name="VolunteerTasksPushRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Push notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="VolunteerTasksPushSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Volunteer Tasks push notifications" />
+                            </Grid>
+                            <Grid x:Name="VolunteerTasksEmailRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Email notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="VolunteerTasksEmailSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Volunteer Tasks email notifications" />
+                            </Grid>
+                        </VerticalStackLayout>
+
+                        <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                        <!-- Community Reports & Moderation -->
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Community Reports &amp; Moderation" FontFamily="OpenSansSemibold" FontSize="19"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Grid x:Name="ReportsPushRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Push notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="ReportsPushSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Community Reports and Moderation push notifications" />
+                            </Grid>
+                            <Grid x:Name="ReportsEmailRow" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                <Label Text="Email notifications" FontSize="14" Opacity="0.85" VerticalOptions="Center" />
+                                <controls:RoundedTileToggle Grid.Column="1" x:Name="ReportsEmailSwitch" IsToggled="True"
+                                                            Toggled="OnCategoryPreferenceToggled"
+                                                            AccessibilityLabel="Community Reports and Moderation email notifications" />
+                            </Grid>
+                        </VerticalStackLayout>
+
+                        <BoxView HeightRequest="1" AutomationProperties.IsInAccessibleTree="False" />
+
+                        <!-- Test Email Dispatch Button -->
+                        <VerticalStackLayout x:Name="TestEmailContainer" Spacing="6">
+                            <Label Text="Email Dispatch Testing" FontFamily="OpenSansSemibold" FontSize="19"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Button x:Name="TestEmailButton"
+                                    Text="Send Test Email Notification" 
+                                    Clicked="OnTestEmailClicked" 
+                                    Style="{StaticResource SecondaryButtonStyle}" />
+                        </VerticalStackLayout>
                     </VerticalStackLayout>
                 </VerticalStackLayout>
             </Border>
