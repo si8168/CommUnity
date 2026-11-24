@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
@@ -13,16 +14,95 @@ namespace CommUnity.Api.Controllers;
 public class CareRequestsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly PushNotificationService _pushService;
 
-    public CareRequestsController(CommUnityDbContext context)
+    public CareRequestsController(CommUnityDbContext context, PushNotificationService pushService)
     {
         _context = context;
+        _pushService = pushService;
     }
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<CareRequest>>> GetCareRequests()
     {
-        return await _context.CareRequests.ToListAsync();
+        var requests = await _context.CareRequests.AsNoTracking().ToListAsync();
+        await PopulateRequesterNamesAsync(requests);
+        return requests;
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<CareRequest>> GetCareRequest(int id)
+    {
+        var request = await _context.CareRequests.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id);
+        if (request is not null) await PopulateRequesterNamesAsync([request]);
+        return request is null ? NotFound() : request;
+    }
+
+    private async Task PopulateRequesterNamesAsync(IReadOnlyCollection<CareRequest> requests)
+    {
+        var emails = requests.Select(request => request.RequesterEmail)
+            .Where(email => !string.IsNullOrWhiteSpace(email))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (emails.Length == 0) return;
+
+        var users = await _context.Users.AsNoTracking()
+            .Where(user => emails.Contains(user.Email))
+            .Select(user => new { user.Email, user.Username }).ToListAsync();
+        var names = users.GroupBy(user => user.Email, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First().Username,
+                StringComparer.OrdinalIgnoreCase);
+        foreach (var request in requests)
+            request.RequesterName = names.TryGetValue(request.RequesterEmail, out var name) &&
+                !string.IsNullOrWhiteSpace(name) ? name : "Community member";
+    }
+
+    [HttpGet("{id:int}/comments")]
+    public async Task<ActionResult<IEnumerable<CareRequestComment>>> GetComments(int id)
+    {
+        if (!await _context.CareRequests.AnyAsync(item => item.Id == id)) return NotFound();
+        return await _context.CareRequestComments.AsNoTracking()
+            .Where(comment => comment.CareRequestId == id)
+            .OrderBy(comment => comment.DateCreated).ThenBy(comment => comment.Id).ToListAsync();
+    }
+
+    public sealed record NewComment(string? Body);
+
+    [HttpPost("{id:int}/comments")]
+    public async Task<ActionResult<CareRequestComment>> PostComment(int id, NewComment input)
+    {
+        var body = input.Body?.Trim();
+        if (string.IsNullOrWhiteSpace(body) || body.Length > 2000)
+            return BadRequest("Enter a comment of up to 2000 characters.");
+        if (!await _context.CareRequests.AnyAsync(item => item.Id == id)) return NotFound();
+
+        var comment = new CareRequestComment
+        {
+            CareRequestId = id,
+            AuthorEmail = User.FindFirstValue(ClaimTypes.Email)!,
+            Body = body,
+            DateCreated = DateTime.UtcNow
+        };
+        _context.CareRequestComments.Add(comment);
+        await _context.SaveChangesAsync();
+        return CreatedAtAction(nameof(GetComments), new { id }, comment);
+    }
+
+    public sealed record ChangeStatus(string? Status);
+
+    [HttpPut("{id:int}/status")]
+    public async Task<IActionResult> SetStatus(int id, ChangeStatus input)
+    {
+        if (input.Status is not ("Open" or "In Progress" or "Resolved"))
+            return BadRequest("Choose Open, In Progress, or Resolved.");
+
+        var request = await _context.CareRequests.FindAsync(id);
+        if (request is null) return NotFound();
+        if (!string.Equals(request.RequesterEmail, User.FindFirstValue(ClaimTypes.Email),
+                StringComparison.OrdinalIgnoreCase)) return Forbid();
+
+        request.Status = input.Status;
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpPost]
@@ -30,9 +110,56 @@ public class CareRequestsController : ControllerBase
     {
         careRequest.Id = 0;
         careRequest.RequesterEmail = User.FindFirstValue(ClaimTypes.Email)!;
+        careRequest.RequesterName = User.FindFirstValue(ClaimTypes.Name) ?? "Community member";
         careRequest.DateCreated = DateTime.UtcNow;
+        careRequest.Status = "Open";
         _context.CareRequests.Add(careRequest);
+        _context.BadgeActivities.Add(new BadgeActivity
+        {
+            UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+            Kind = BadgeActivityKind.CareRequestPosted
+        });
         await _context.SaveChangesAsync();
+
+        var helpers = await _context.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDisabled &&
+                        u.Email != careRequest.RequesterEmail &&
+                        (u.Role == "Volunteer" || u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        foreach (var helperId in helpers)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: helperId,
+                title: "New Care Request",
+                body: $"{careRequest.RequesterEmail} posted a new care request.",
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "care_request",
+                    ["careRequestId"] = careRequest.Id.ToString()
+                });
+        }
+
+        var requesterId = await _context.Users
+            .AsNoTracking()
+            .Where(u => !u.IsDisabled && u.Email == careRequest.RequesterEmail)
+            .Select(u => u.Id)
+            .FirstOrDefaultAsync();
+
+        if (requesterId > 0)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: requesterId,
+                title: "Care Request Posted",
+                body: "Your care request has been shared with community helpers.",
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "care_request_submitted",
+                    ["careRequestId"] = careRequest.Id.ToString()
+                });
+        }
 
         return CreatedAtAction(nameof(GetCareRequests), new { id = careRequest.Id }, careRequest);
     }

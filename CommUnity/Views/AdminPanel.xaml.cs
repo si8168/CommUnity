@@ -1,24 +1,23 @@
-using System.Collections.ObjectModel;
 using System.Net;
+using CommUnity.Services;
 
 namespace CommUnity.Views;
 
 public partial class AdminPanel : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private List<AdminUser> _users = new();
     private const int PageSize = 6;
     private int _pageIndex;
     private bool _busy;
-    public ObservableCollection<AdminUser> VisibleUsers { get; } = new();
-    public ObservableCollection<ContentReportItem> ContentReports { get; } = new();
-    public ObservableCollection<ModerationHistoryItem> ModerationHistory { get; } = new();
-
-    public AdminPanel(DatabaseService databaseService)
+    private DateTimeOffset _lastLoadedAt;
+    private int _lastLoadedVersion = -1;
+    public AdminPanel(DatabaseService databaseService, BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
-        BindingContext = this;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
@@ -29,17 +28,40 @@ public partial class AdminPanel : ContentPage
             await Shell.Current.GoToAsync("//MainPage");
             return;
         }
-        await LoadUsersAsync();
-        await LoadModerationAsync();
+        _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
+        if (_lastLoadedVersion == _databaseService.DataVersion &&
+            DateTimeOffset.UtcNow - _lastLoadedAt < TimeSpan.FromMinutes(1))
+            return;
+        await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
+        _lastLoadedAt = DateTimeOffset.UtcNow;
+        _lastLoadedVersion = _databaseService.DataVersion;
     }
 
-    private async Task LoadUsersAsync()
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.DataUpdated -= OnBackgroundDataUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundDataUpdated(BackgroundDataKind kind)
+    {
+        if (kind != BackgroundDataKind.Admin) return;
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage != this || !UserSession.IsAdmin) return;
+            await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
+            _lastLoadedAt = DateTimeOffset.UtcNow;
+            _lastLoadedVersion = _databaseService.DataVersion;
+        });
+    }
+
+    private async Task LoadUsersAsync(bool forceRefresh = false)
     {
         if (_busy) return;
         SetBusy(true);
         try
         {
-            _users = await _databaseService.GetAdminUsersAsync();
+            _users = await _databaseService.GetAdminUsersAsync(forceRefresh);
             MemberCount.Text = _users.Count.ToString();
             ApplySearch();
             FeedbackLabel.IsVisible = _users.Count == 0;
@@ -53,7 +75,8 @@ public partial class AdminPanel : ContentPage
         {
             MemberCount.Text = "—";
             _users.Clear();
-            VisibleUsers.Clear();
+            UserList.ItemsSource = null;
+            UserList.IsVisible = false;
             PaginationBar.IsVisible = false;
             ShowFeedback("The Pi API doesn't have the admin tools yet (404). Deploy the latest API, then hit Refresh.");
         }
@@ -61,7 +84,8 @@ public partial class AdminPanel : ContentPage
         {
             MemberCount.Text = "—";
             _users.Clear();
-            VisibleUsers.Clear();
+            UserList.ItemsSource = null;
+            UserList.IsVisible = false;
             PaginationBar.IsVisible = false;
             ShowFeedback("The member list took a little detour. Please try Refresh.");
         }
@@ -76,9 +100,9 @@ public partial class AdminPanel : ContentPage
             user.Email.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
         var pageCount = Math.Max(1, (matches.Count + PageSize - 1) / PageSize);
         _pageIndex = Math.Clamp(_pageIndex, 0, pageCount - 1);
-        VisibleUsers.Clear();
-        foreach (var user in matches.Skip(_pageIndex * PageSize).Take(PageSize))
-            VisibleUsers.Add(user);
+        var page = matches.Skip(_pageIndex * PageSize).Take(PageSize).ToList();
+        UserList.ItemsSource = page;
+        UserList.IsVisible = page.Count > 0;
         PaginationBar.IsVisible = pageCount > 1;
         PageLabel.Text = $"Page {_pageIndex + 1} of {pageCount}";
         PreviousPageButton.IsEnabled = _pageIndex > 0;
@@ -132,13 +156,15 @@ public partial class AdminPanel : ContentPage
         finally { SetBusy(false); }
     }
 
-    private async Task LoadModerationAsync()
+    private async Task LoadModerationAsync(bool forceRefresh = false)
     {
+        var reportsTask = _databaseService.GetContentReportsAsync(forceRefresh);
+        var historyTask = _databaseService.GetModerationHistoryAsync(forceRefresh);
         try
         {
-            var reports = await _databaseService.GetContentReportsAsync();
-            ContentReports.Clear();
-            foreach (var report in reports) ContentReports.Add(report);
+            var reports = await reportsTask;
+            ReportList.ItemsSource = reports;
+            ReportList.IsVisible = reports.Count > 0;
             ReportFeedback.Text = reports.Count == 0 ? "All quiet here—no content reports yet." : string.Empty;
             ReportFeedback.IsVisible = reports.Count == 0;
         }
@@ -155,9 +181,9 @@ public partial class AdminPanel : ContentPage
 
         try
         {
-            var history = await _databaseService.GetModerationHistoryAsync();
-            ModerationHistory.Clear();
-            foreach (var entry in history) ModerationHistory.Add(entry);
+            var history = await historyTask;
+            HistoryList.ItemsSource = history;
+            HistoryList.IsVisible = history.Count > 0;
             HistoryFeedback.Text = history.Count == 0 ? "A clean slate—no moderation actions yet." : string.Empty;
             HistoryFeedback.IsVisible = history.Count == 0;
         }
@@ -175,8 +201,9 @@ public partial class AdminPanel : ContentPage
 
     private async void OnRefreshClicked(object sender, EventArgs e)
     {
-        await LoadUsersAsync();
-        await LoadModerationAsync();
+        await Task.WhenAll(LoadUsersAsync(true), LoadModerationAsync(true));
+        _lastLoadedAt = DateTimeOffset.UtcNow;
+        _lastLoadedVersion = _databaseService.DataVersion;
     }
 
     private void OnToggleReportsClicked(object sender, EventArgs e) => ToggleSection(ReportsBody, ToggleReportsButton);

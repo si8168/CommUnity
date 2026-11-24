@@ -1,37 +1,328 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using CommUnity.Api.Data;
+using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using System.Data;
 
 namespace CommUnity.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-[Authorize]
 public class ReportsController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
+    private readonly PushNotificationService _pushService;
 
-    public ReportsController(CommUnityDbContext context)
+    public ReportsController(CommUnityDbContext context, PushNotificationService pushService)
     {
         _context = context;
+        _pushService = pushService;
+    }
+
+    // Project only the small fields used by lists and details. ImageUrl can contain megabytes
+    // of base64 data, so the query reads only whether an image exists.
+    private IQueryable<Report> ProjectReports(IQueryable<Report> reports) =>
+        reports.AsNoTracking().Select(report => new Report
+        {
+            Id = report.Id,
+            Title = report.Title,
+            Description = report.Description,
+            Category = report.Category,
+            Location = report.Location,
+            ImageUrl = report.ImageUrl != null && EF.Functions.DataLength(report.ImageUrl) > 0
+                ? "image" : null,
+            Status = report.Status,
+            UserId = report.UserId,
+            AuthorDisplayName = _context.Users
+                .Where(user => user.Id == report.UserId)
+                .Select(user => user.Username)
+                .FirstOrDefault(),
+            Latitude = report.Latitude,
+            Longitude = report.Longitude,
+            DateSubmitted = report.DateSubmitted,
+            DateCreated = report.DateCreated,
+            Votes = report.Votes,
+            LastChangedUtcTicks = report.LastChangedUtcTicks
+        });
+
+    private Report WithImageUrl(Report report)
+    {
+        if (report.ImageUrl is not null)
+            report.ImageUrl = Url.Action(nameof(GetReportImage), "Reports", new { id = report.Id }, Request.Scheme);
+        return report;
     }
 
     [HttpGet]
+    [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<Report>>> GetReports()
     {
-        return await _context.Reports.ToListAsync();
+        var reports = await ProjectReports(_context.Reports)
+            .ToListAsync(HttpContext.RequestAborted);
+        return reports.Select(WithImageUrl).ToList();
+    }
+
+    [HttpGet("sync")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ReportSyncResponse>> SyncReports([FromQuery] long? since = null)
+    {
+        // Capture the cursor before querying. A write during the query is included again next time.
+        var cursor = DateTime.UtcNow.Ticks;
+        var fullSnapshot = !since.HasValue || since.Value <= 0 || since.Value > cursor;
+        var query = fullSnapshot
+            ? _context.Reports.AsQueryable()
+            : _context.Reports.Where(report => report.LastChangedUtcTicks >= since!.Value);
+        var reports = await ProjectReports(query).ToListAsync(HttpContext.RequestAborted);
+        return new ReportSyncResponse
+        {
+            CursorUtcTicks = cursor,
+            IsFullSnapshot = fullSnapshot,
+            Reports = reports.Select(WithImageUrl).ToList()
+        };
+    }
+
+    [HttpGet("{id:int}/image")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetReportImage(int id)
+    {
+        var image = await _context.Reports.AsNoTracking()
+            .Where(report => report.Id == id)
+            .Select(report => report.ImageUrl)
+            .SingleOrDefaultAsync(HttpContext.RequestAborted);
+        if (string.IsNullOrWhiteSpace(image)) return NotFound();
+
+        if (Uri.TryCreate(image, UriKind.Absolute, out var uri) &&
+            uri.Scheme is "https" or "http")
+            return Redirect(image);
+
+        string? declaredContentType = null;
+        if (image.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            var separator = image.IndexOf(',');
+            if (separator < 0 ||
+                !image[..separator].Contains(";base64", StringComparison.OrdinalIgnoreCase))
+                return NotFound();
+            declaredContentType = image[5..separator].Split(';')[0].ToLowerInvariant();
+            image = image[(separator + 1)..];
+        }
+
+        try
+        {
+            var bytes = Convert.FromBase64String(image);
+            if (bytes.Length == 0) return NotFound();
+
+            var data = bytes.AsSpan();
+            var contentType = data.StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 })
+                ? "image/png"
+                : data.StartsWith(new byte[] { 0x47, 0x49, 0x46, 0x38 })
+                    ? "image/gif"
+                    : data.StartsWith(new byte[] { 0xFF, 0xD8, 0xFF })
+                        ? "image/jpeg"
+                        : data.Length >= 12 && data[..4].SequenceEqual("RIFF"u8) &&
+                          data[8..12].SequenceEqual("WEBP"u8)
+                            ? "image/webp"
+                            : "application/octet-stream";
+            if (contentType == "application/octet-stream" &&
+                declaredContentType is "image/webp" or "image/heic" or "image/heif")
+                contentType = declaredContentType;
+            Response.Headers.CacheControl = "public, max-age=86400";
+            return File(bytes, contentType);
+        }
+        catch (FormatException)
+        {
+            return NotFound();
+        }
+    }
+
+    [HttpGet("{id:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<Report>> GetReport(int id)
+    {
+        var report = await ProjectReports(_context.Reports.Where(report => report.Id == id))
+            .SingleOrDefaultAsync(HttpContext.RequestAborted);
+        return report is null ? NotFound() : WithImageUrl(report);
     }
 
     [HttpPost]
+    [AllowAnonymous]
     public async Task<ActionResult<Report>> PostReport(Report report)
     {
-        report.Id = 0;
-        report.DateSubmitted = DateTime.UtcNow;
-        _context.Reports.Add(report);
+        try
+        {
+            report.Id = 0;
+            report.Votes = 0;
+            report.DateSubmitted = DateTime.UtcNow;
+            report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId);
+            report.UserId = userId;
+            report.AuthorDisplayName = userId > 0 ? User.Identity?.Name : null;
+
+            _context.Reports.Add(report);
+            await _context.SaveChangesAsync();
+
+            var adminIds = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Role == "Admin")
+                .Select(u => u.Id)
+                .ToListAsync();
+
+            foreach (var adminId in adminIds)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: adminId,
+                    title: "New Community Report",
+                    body: string.IsNullOrWhiteSpace(report.Title)
+                        ? $"New {report.Category} report submitted."
+                        : $"{report.Title} ({report.Category})",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "community_report",
+                        ["reportId"] = report.Id.ToString()
+                    });
+            }
+
+            var submitterEmail = User.FindFirstValue(ClaimTypes.Email);
+            var submitterId = report.UserId > 0
+                ? report.UserId
+                : (!string.IsNullOrWhiteSpace(submitterEmail)
+                    ? await _context.Users
+                        .AsNoTracking()
+                        .Where(u => !u.IsDisabled && u.Email == submitterEmail)
+                        .Select(u => u.Id)
+                        .FirstOrDefaultAsync()
+                    : 0);
+
+            if (submitterId > 0)
+            {
+                var reportSummary = string.IsNullOrWhiteSpace(report.Title)
+                    ? $"your {report.Category} report"
+                    : $"'{report.Title}'";
+
+                await _pushService.SendToUserAsync(
+                    recipientUserId: submitterId,
+                    title: "Report Submitted",
+                    body: $"We received {reportSummary}.",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "report_submitted",
+                        ["reportId"] = report.Id.ToString()
+                    });
+            }
+
+            // The saved image remains in the database; return its small URL instead of echoing the upload.
+            return CreatedAtAction(nameof(GetReport), new { id = report.Id }, WithImageUrl(report));
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Database error: {ex.Message}");
+        }
+    }
+
+    [HttpGet("{id:int}/vote")]
+    [Authorize]
+    public async Task<ActionResult<bool>> HasVoted(int id)
+    {
+        if (!await _context.Reports.AnyAsync(report => report.Id == id)) return NotFound();
+        var email = User.FindFirstValue(ClaimTypes.Email)!;
+        return await _context.ReportVotes.AnyAsync(vote => vote.ReportId == id && vote.VoterEmail == email);
+    }
+
+    [HttpPost("{id:int}/vote")]
+    [Authorize]
+    public async Task<IActionResult> AddVote(int id)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var report = await _context.Reports.FindAsync(id);
+        if (report is null) return NotFound();
+        var email = User.FindFirstValue(ClaimTypes.Email)!;
+        if (await _context.ReportVotes.AnyAsync(vote => vote.ReportId == id && vote.VoterEmail == email)) return Conflict();
+        _context.ReportVotes.Add(new ReportVote { ReportId = id, VoterEmail = email, DateVotedUtcTicks = DateTime.UtcNow.Ticks });
+
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (!await _context.BadgeActivities.AnyAsync(activity =>
+                activity.UserId == userId && activity.Kind == BadgeActivityKind.ReportVotedOn && activity.ReportId == id))
+        {
+            _context.BadgeActivities.Add(new BadgeActivity
+            {
+                UserId = userId,
+                Kind = BadgeActivityKind.ReportVotedOn,
+                ReportId = id
+            });
+        }
+
+        report.Votes++;
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return NoContent();
+    }
+
+    [HttpDelete("{id:int}/vote")]
+    [Authorize]
+    public async Task<IActionResult> RemoveVote(int id)
+    {
+        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        var report = await _context.Reports.FindAsync(id);
+        if (report is null) return NotFound();
+        var email = User.FindFirstValue(ClaimTypes.Email)!;
+        var vote = await _context.ReportVotes.SingleOrDefaultAsync(vote => vote.ReportId == id && vote.VoterEmail == email);
+        if (vote is null) return Conflict();
+        _context.ReportVotes.Remove(vote);
+        report.Votes = Math.Max(0, report.Votes - 1);
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
+        await _context.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return NoContent();
+    }
+
+    [HttpGet("{id:int}/history")]
+    public async Task<ActionResult<List<ReportStatusChange>>> GetHistory(int id)
+    {
+        if (!await _context.Reports.AnyAsync(report => report.Id == id)) return NotFound();
+        return await _context.ReportStatusChanges.AsNoTracking()
+            .Where(change => change.ReportId == id)
+            .OrderByDescending(change => change.ChangedAtUtcTicks)
+            .Take(50).ToListAsync();
+    }
+
+    public sealed record StatusUpdate(string Status);
+
+    [HttpPut("{id:int}/status")]
+    [Authorize(Roles = "Admin")]
+    public async Task<IActionResult> UpdateStatus(int id, StatusUpdate update)
+    {
+        if (update.Status is not ("Active" or "In Progress" or "Resolved")) return BadRequest();
+        var report = await _context.Reports.FindAsync(id);
+        if (report is null) return NotFound();
+        if (report.Status == update.Status) return Conflict();
+        _context.ReportStatusChanges.Add(new ReportStatusChange
+        {
+            ReportId = id,
+            PreviousStatus = report.Status,
+            NewStatus = update.Status,
+            ChangedByEmail = User.FindFirstValue(ClaimTypes.Email)!,
+            ChangedAtUtcTicks = DateTime.UtcNow.Ticks
+        });
+        report.Status = update.Status;
+        report.LastChangedUtcTicks = DateTime.UtcNow.Ticks;
         await _context.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetReports), new { id = report.Id }, report);
+        if (report.UserId > 0)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: report.UserId,
+                title: "Report Status Updated",
+                body: $"Your report '{report.Title}' is now {update.Status}.",
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "report_status",
+                    ["reportId"] = report.Id.ToString(),
+                    ["status"] = update.Status
+                });
+        }
+
+        return NoContent();
     }
 }

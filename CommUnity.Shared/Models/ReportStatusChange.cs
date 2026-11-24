@@ -1,12 +1,10 @@
-using SQLite;
+namespace CommUnity.Shared.Models;
 
 // Append-only log of administrator changes to the lifecycle of a report.
 public class ReportStatusChange
 {
-    [PrimaryKey, AutoIncrement]
     public int Id { get; set; }
 
-    [Indexed]
     public int ReportId { get; set; }
 
     public string PreviousStatus { get; set; } = string.Empty;

@@ -1,67 +1,57 @@
 using System.Globalization;
-using CommUnity.Helpers;
 using CommUnity.Services;
+using CommUnity.ViewModels;
 
 namespace CommUnity.Views;
 
 public partial class ReportIssuePage : ContentPage
 {
-    private readonly DatabaseService _databaseService;
-    private readonly LocationService _locationService;
+    private readonly BackgroundDataSyncService _backgroundSync;
+    private readonly ReportIssueViewModel _viewModel;
 
-    public ReportIssuePage(DatabaseService databaseService, LocationService locationService)
+    public ReportIssuePage(ReportIssueViewModel viewModel, BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
-        _databaseService = databaseService;
-        _locationService = locationService;
-    }
-
-    private async void OnUseLocationClicked(object sender, EventArgs e)
-    {
-        try
+        _viewModel = viewModel;
+        _backgroundSync = backgroundSync;
+        BindingContext = viewModel;
+        LocationPicker.LocationChanged += (_, _) =>
         {
-            var location = await _locationService.GetCurrentLocationAsync();
-            if (location is null)
-            {
-                await DisplayAlert("Location unavailable", "Enter coordinates manually, or save without a map pin.", "OK");
-                return;
-            }
-            LatitudeEntry.Text = location.Latitude.ToString("F6", CultureInfo.InvariantCulture);
-            LongitudeEntry.Text = location.Longitude.ToString("F6", CultureInfo.InvariantCulture);
-        }
-        catch (Exception)
-        {
-            await DisplayAlert("Location unavailable", "Location permission was denied or location is unavailable. You can enter coordinates manually.", "OK");
-        }
-    }
-
-    private async void OnSubmitReportClicked(object sender, EventArgs e)
-    {
-        if (string.IsNullOrWhiteSpace(TitleEntry.Text))
-        {
-            await DisplayAlert("Title required", "Enter a title before submitting the report.", "OK");
-            return;
-        }
-        if (!GeoCoordinateHelper.TryParse(LatitudeEntry.Text, LongitudeEntry.Text,
-                out var latitude, out var longitude, out var error))
-        {
-            await DisplayAlert("Invalid location", error, "OK");
-            return;
-        }
-
-        var report = new Report
-        {
-            Title = TitleEntry.Text.Trim(),
-            Description = DescriptionEditor.Text?.Trim() ?? string.Empty,
-            Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
-            Latitude = latitude ?? 0,  // 0,0 is the existing Report model's unlocated sentinel.
-            Longitude = longitude ?? 0,
-            DateSubmitted = DateTime.UtcNow
+            _viewModel.Latitude = LocationPicker.SelectedLatitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
+            _viewModel.Longitude = LocationPicker.SelectedLongitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
         };
-        await _databaseService.SaveReportAsync(report);
-        await DisplayAlert("Report saved",
-            latitude.HasValue ? "Your report can now appear on the community map."
-                              : "Your report was saved without a location and will not be shown on the map.", "OK");
-        await Shell.Current.GoToAsync("..");
+        _viewModel.ReportSubmitted += OnReportSubmitted;
+    }
+
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
+        var locationTask = LocationPicker.StartAsync(true);
+        await _viewModel.LoadReportsAsync();
+        await locationTask;
+    }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.ReportsUpdated -= OnBackgroundReportsUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage == this)
+                await _viewModel.LoadReportsAsync();
+        });
+
+    private async void OnReportSubmitted(object? sender, EventArgs e) =>
+        await LocationPicker.StartAsync(true);
+
+    private async void OnRecentReportTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is int id && id > 0)
+            await Shell.Current.GoToAsync(nameof(ReportDetailsPage),
+                new Dictionary<string, object> { ["ReportId"] = id });
     }
 }

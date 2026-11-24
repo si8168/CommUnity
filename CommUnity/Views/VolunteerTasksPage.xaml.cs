@@ -5,27 +5,47 @@ namespace CommUnity.Views;
 public partial class VolunteerTasksPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
     private readonly SessionService _session;
     private List<VolunteerTask> _tasks = new();
 
-    public VolunteerTasksPage(DatabaseService databaseService, SessionService session)
+    public VolunteerTasksPage(DatabaseService databaseService, SessionService session,
+        BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
         _databaseService = databaseService;
         _session = session;
+        _backgroundSync = backgroundSync;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
         await RefreshTasksAsync();
     }
 
-    private async Task RefreshTasksAsync()
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.DataUpdated -= OnBackgroundDataUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundDataUpdated(BackgroundDataKind kind)
+    {
+        if (kind != BackgroundDataKind.VolunteerTasks) return;
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage == this)
+                await RefreshTasksAsync();
+        });
+    }
+
+    private async Task RefreshTasksAsync(bool forceRefresh = false)
     {
         try
         {
-            _tasks = await _databaseService.GetVolunteerTasksAsync();
+            _tasks = await _databaseService.GetVolunteerTasksAsync(forceRefresh);
             ApplyFilter();
         }
         catch (Exception)
@@ -59,14 +79,23 @@ public partial class VolunteerTasksPage : ContentPage
 
     private void OnFilterChanged(object sender, EventArgs e) => ApplyFilter();
     private void OnSearchChanged(object sender, TextChangedEventArgs e) => ApplyFilter();
-    private async void OnRefreshClicked(object sender, EventArgs e) => await RefreshTasksAsync();
+    private async void OnRefreshClicked(object sender, EventArgs e) => await RefreshTasksAsync(true);
 
     private async void OnCreateTaskClicked(object sender, EventArgs e)
     {
         if (string.IsNullOrWhiteSpace(_session.CurrentUserEmail))
         {
             await DisplayAlert("Sign in required", "Sign in before posting a community service task.", "OK");
-            await Shell.Current.GoToAsync(nameof(LoginPage));
+            await Shell.Current.GoToAsync("//LoginPage");
+            return;
+        }
+
+        if (!UserSession.IsVolunteerOrOrganizer)
+        {
+            await DisplayAlert(
+                "Access restricted",
+                "Only Community Organizers and Volunteers can create volunteer tasks. You can request this role from your Profile page.",
+                "OK");
             return;
         }
 

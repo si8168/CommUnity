@@ -37,4 +37,26 @@ public static class GeoCoordinateHelper
         longitude >= -180 && longitude <= 180 &&
         // Legacy reports with missing coordinates used zero as the default.
         !(latitude == 0 && longitude == 0);
+
+    public static bool IsWithinKilometers(double latitude, double longitude,
+        double centerLatitude, double centerLongitude, double radiusKilometers)
+    {
+        if (!IsMappable(latitude, longitude) || !double.IsFinite(centerLatitude) ||
+            !double.IsFinite(centerLongitude) || !double.IsFinite(radiusKilometers) ||
+            centerLatitude is < -90 or > 90 || centerLongitude is < -180 or > 180 ||
+            radiusKilometers < 0)
+            return false;
+
+        const double earthRadiusKilometers = 6371.0088;
+        var latitudeDifference = (latitude - centerLatitude) * Math.PI / 180;
+        var longitudeDifference = (longitude - centerLongitude) * Math.PI / 180;
+        var fromLatitude = centerLatitude * Math.PI / 180;
+        var toLatitude = latitude * Math.PI / 180;
+        var haversine = Math.Pow(Math.Sin(latitudeDifference / 2), 2) +
+            Math.Cos(fromLatitude) * Math.Cos(toLatitude) *
+            Math.Pow(Math.Sin(longitudeDifference / 2), 2);
+        var distance = 2 * earthRadiusKilometers *
+            Math.Asin(Math.Min(1, Math.Sqrt(Math.Max(0, haversine))));
+        return distance <= radiusKilometers;
+    }
 }

@@ -1,5 +1,3 @@
-using System.Globalization;
-using CommUnity.Helpers;
 using CommUnity.Services;
 
 namespace CommUnity.Views;
@@ -7,32 +5,16 @@ namespace CommUnity.Views;
 public partial class CreateCareRequestPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
-    private readonly LocationService _locationService;
-
-    public CreateCareRequestPage(DatabaseService databaseService, LocationService locationService)
+    public CreateCareRequestPage(DatabaseService databaseService)
     {
         InitializeComponent();
         _databaseService = databaseService;
-        _locationService = locationService;
     }
 
-    private async void OnUseLocationClicked(object sender, EventArgs e)
+    protected override async void OnAppearing()
     {
-        try
-        {
-            var location = await _locationService.GetCurrentLocationAsync();
-            if (location is null)
-            {
-                await DisplayAlert("Location unavailable", "Enter coordinates manually, or save without a map pin.", "OK");
-                return;
-            }
-            LatitudeEntry.Text = location.Latitude.ToString("F6", CultureInfo.InvariantCulture);
-            LongitudeEntry.Text = location.Longitude.ToString("F6", CultureInfo.InvariantCulture);
-        }
-        catch (Exception)
-        {
-            await DisplayAlert("Location unavailable", "Location permission was denied or location is unavailable. You can enter coordinates manually.", "OK");
-        }
+        base.OnAppearing();
+        await LocationPicker.StartAsync();
     }
 
     private async void OnSubmitCareRequestClicked(object sender, EventArgs e)
@@ -42,12 +24,8 @@ public partial class CreateCareRequestPage : ContentPage
             await DisplayAlert("Title required", "Enter a title before submitting your request.", "OK");
             return;
         }
-        if (!GeoCoordinateHelper.TryParse(LatitudeEntry.Text, LongitudeEntry.Text,
-                out var latitude, out var longitude, out var error))
-        {
-            await DisplayAlert("Invalid location", error, "OK");
-            return;
-        }
+        var latitude = LocationPicker.SelectedLatitude;
+        var longitude = LocationPicker.SelectedLongitude;
         var careRequest = new CareRequest
         {
             Title = TitleEntry.Text.Trim(),

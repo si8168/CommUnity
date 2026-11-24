@@ -1,6 +1,18 @@
-﻿using CommUnity.Views;
-using CommUnity.Services;
+﻿using CommUnity.Services;
+using CommUnity.ViewModels;
+using CommUnity.Views;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.Controls.Hosting;
+using Microsoft.Maui.LifecycleEvents;
+
+#if ANDROID
+using Android.App;
+using Android.OS;
+using Plugin.Firebase;
+using Plugin.Firebase.Core.Platforms.Android;
+using Plugin.Firebase.CloudMessaging;
+#endif
 
 namespace CommUnity
 {
@@ -11,21 +23,75 @@ namespace CommUnity
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
+#if !WINDOWS
+                .UseMauiMaps() // Native map handler enabled for Android / iOS / MacCatalyst
+#endif
+                .ConfigureLifecycleEvents(events =>
+                {
+#if ANDROID
+                    events.AddAndroid(android => android.OnCreate((activity, bundle) =>
+                    {
+                        try
+                        {
+                            if (Build.VERSION.SdkInt >= BuildVersionCodes.O)
+                            {
+                                var channelId = "community_default";
+                                var channel = new NotificationChannel(
+                                    channelId,
+                                    "CommUnity Notifications",
+                                    NotificationImportance.High);
+
+                                var notificationManager = (NotificationManager?)activity.GetSystemService(Android.Content.Context.NotificationService);
+                                notificationManager?.CreateNotificationChannel(channel);
+                                FirebaseCloudMessagingImplementation.ChannelId = channelId;
+                            }
+
+                            CrossFirebase.Initialize(activity, () => Platform.CurrentActivity);
+
+                            // Listen for incoming notifications when app is running
+                            CrossFirebaseCloudMessaging.Current.NotificationReceived += (sender, e) =>
+                            {
+                                System.Diagnostics.Debug.WriteLine(
+                                    $"FCM Notification Received: {e.Notification?.Title} - {e.Notification?.Body}");
+                            };
+
+                            // Listen for token changes/refreshes
+                            CrossFirebaseCloudMessaging.Current.TokenChanged += (sender, e) =>
+                            {
+                                System.Diagnostics.Debug.WriteLine($"FCM Token Refreshed: {e.Token}");
+                            };
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Firebase initialization error: {ex}");
+                        }
+                    }));
+#endif
+                })
                 .ConfigureFonts(fonts =>
                 {
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
 
-            // Register Local Database Service for Dependency Injection
+            // 1. Register Core Services & HttpClient
+            builder.Services.AddHttpClient();
             builder.Services.AddSingleton<DatabaseService>();
             builder.Services.AddSingleton<LocationService>();
+            builder.Services.AddSingleton<BackgroundDataSyncService>();
             builder.Services.AddSingleton<SessionService>();
+            builder.Services.AddSingleton<ReportService>();
+            builder.Services.AddSingleton<NotificationRegistrationService>();
 
-            // Register all Pages for DI
+            // 2. Register ViewModels
+            builder.Services.AddTransient<ReportIssueViewModel>();
+
+            // 3. Register Views & Pages
+            builder.Services.AddTransient<Home>();
             builder.Services.AddTransient<LoginPage>();
             builder.Services.AddTransient<Signup>();
             builder.Services.AddTransient<ProfilePage>();
+            builder.Services.AddTransient<ReportsPage>();
             builder.Services.AddTransient<ReportIssuePage>();
             builder.Services.AddTransient<CareRequestsPage>();
             builder.Services.AddTransient<VolunteerTasksPage>();
@@ -34,10 +100,10 @@ namespace CommUnity
             builder.Services.AddTransient<AdminPanel>();
             builder.Services.AddTransient<SettingsPage>();
             builder.Services.AddTransient<CreateCareRequestPage>();
+            builder.Services.AddTransient<CareRequestDetailsPage>();
             builder.Services.AddTransient<TaskDetailsPage>();
             builder.Services.AddTransient<ChatThreadPage>();
             builder.Services.AddTransient<ReportDetailsPage>();
-            builder.Services.AddTransient<ReportsPage>();
             builder.Services.AddTransient<CreateVolunteerTaskPage>();
             builder.Services.AddTransient<NotificationsPage>();
             builder.Services.AddTransient<AboutPage>();
