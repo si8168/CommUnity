@@ -32,6 +32,11 @@
         ContentTemplate="{DataTemplate local:MessagesPage}" 
         Route="Messages" />
 
+    <ShellContent
+        Title="Contacts"
+        ContentTemplate="{DataTemplate local:ContactsPage}"
+        Route="Contacts" />
+
     <ShellContent 
         x:Name="SettingsContent"
         Title="Settings" 

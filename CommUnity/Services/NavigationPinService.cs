@@ -11,6 +11,7 @@ public static class NavigationPinService
     [
         new("Map", "Map", "Map"),
         new("Messages", "Messages", "Messages"),
+        new("Contacts", "Contacts", "Contacts"),
         new("Profile", "Profile", "Profile"),
         new("Notifications", "Notifications", "Alerts"),
         new("Care Requests", "CareRequests", "Care"),
