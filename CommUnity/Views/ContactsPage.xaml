@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Views.ContactsPage"
+             Title="Contacts">
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <VerticalStackLayout.Resources>
+                <Style x:Key="ContactCardStyle" TargetType="Border">
+                    <Setter Property="Padding" Value="12" />
+                    <Setter Property="StrokeShape" Value="RoundRectangle 8" />
+                    <Setter Property="Stroke" Value="{DynamicResource ThemeBorderBrush}" />
+                    <Setter Property="BackgroundColor" Value="{DynamicResource ThemeSurfaceColor}" />
+                </Style>
+            </VerticalStackLayout.Resources>
+
+            <Label Text="Contacts" FontSize="22" FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <Label Text="Example contacts" TextColor="{DynamicResource ThemeMutedTextColor}" />
+
+            <Border Style="{StaticResource ContactCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Example Hardcoded Name1" FontAttributes="Bold" />
+                    <Label Text="Example Hardcoded Title1" />
+                    <Label Text="emaxple@email.com" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Style="{StaticResource ContactCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Example Hardcoded Name2" FontAttributes="Bold" />
+                    <Label Text="Example Hardcoded Title2" />
+                    <Label Text="example2@email.com" />
+                </VerticalStackLayout>
+            </Border>
+            <Border Style="{StaticResource ContactCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Example Hardcoded Name3" FontAttributes="Bold" />
+                    <Label Text="Example Hardcoded Title3" />
+                    <Label Text="example3@email.com" />
+                </VerticalStackLayout>
+            </Border>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
