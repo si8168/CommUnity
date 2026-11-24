@@ -7,7 +7,7 @@ namespace CommUnity.Services;
 public class ReportService
 {
     private readonly HttpClient _httpClient;
-    private const string ApiEndpoint = "https://community-app-f2ftfbczf2hba2ae.newzealandnorth-01.azurewebsites.net/api/reports";
+    private const string ApiEndpoint = ApiConfiguration.BaseUrl + "api/reports";
 
     public ReportService(HttpClient httpClient)
     {
