@@ -5,6 +5,19 @@ namespace CommUnity.Api.Data;
 
 public sealed class EmailService(IConfiguration configuration, ILogger<EmailService> logger)
 {
+    private static readonly string[] BlockedRecipientSuffixes =
+    [
+        "@example.com",
+        "@example.org",
+        "@example.net",
+        "@example.edu",
+        "@test.com",
+        "@test.local",
+        ".local",
+        ".invalid",
+        ".localhost"
+    ];
+
     public bool IsConfigured(out string? fromAddress)
     {
         fromAddress = null;
@@ -40,6 +53,13 @@ public sealed class EmailService(IConfiguration configuration, ILogger<EmailServ
         {
             logger.LogWarning("Skipped sending email '{Subject}' because recipient address '{Recipient}' is invalid.",
                 subject, toEmail);
+            return false;
+        }
+
+        if (!CanAttemptDelivery(recipientAddress.Address))
+        {
+            logger.LogInformation("Skipped sending email '{Subject}' to non-deliverable/test recipient '{Recipient}'.",
+                subject, recipientAddress.Address);
             return false;
         }
 
@@ -99,5 +119,23 @@ public sealed class EmailService(IConfiguration configuration, ILogger<EmailServ
                 subject, recipientAddress.Address);
             return false;
         }
+    }
+
+    private static bool CanAttemptDelivery(string address)
+    {
+        var normalized = address.Trim().ToLowerInvariant();
+        var atIndex = normalized.IndexOf('@');
+        if (atIndex <= 0 || atIndex == normalized.Length - 1)
+        {
+            return false;
+        }
+
+        var domain = normalized[(atIndex + 1)..];
+        if (!domain.Contains('.'))
+        {
+            return false;
+        }
+
+        return !BlockedRecipientSuffixes.Any(suffix => normalized.EndsWith(suffix, StringComparison.Ordinal));
     }
 }

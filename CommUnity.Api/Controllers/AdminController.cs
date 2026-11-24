@@ -53,36 +53,45 @@ public sealed class AdminController(
         await database.SaveChangesAsync();
 
         var pushBody = $"Your report on {report.SubjectType} #{report.SubjectId} was marked {decision.Status.ToLowerInvariant()}.";
-        await pushService.SendToUserAsync(
-            recipientUserId: report.ReporterUserId,
-            title: $"Content Report {decision.Status}",
-            body: pushBody,
-            data: new Dictionary<string, string>
-            {
-                ["type"] = "content_report_reviewed",
-                ["contentReportId"] = report.Id.ToString(),
-                ["status"] = decision.Status
-            });
-
-        var reporterEmail = await database.Users
+        var reporter = await database.Users
             .AsNoTracking()
             .Where(u => u.Id == report.ReporterUserId)
-            .Select(u => u.Email)
+            .Select(u => new
+            {
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.ReportsPushEnabled,
+                u.ReportsEmailEnabled
+            })
             .FirstOrDefaultAsync();
 
-        if (!string.IsNullOrWhiteSpace(reporterEmail))
+        if (reporter is not null && reporter.PushNotificationsEnabled && reporter.ReportsPushEnabled)
+        {
+            await pushService.SendToUserAsync(
+                recipientUserId: report.ReporterUserId,
+                title: $"Content Report {decision.Status}",
+                body: pushBody,
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "content_report_reviewed",
+                    ["contentReportId"] = report.Id.ToString(),
+                    ["status"] = decision.Status
+                });
+        }
+
+        if (reporter is not null && reporter.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(reporter.Email))
         {
             try
             {
                 await emailService.SendEmailAsync(
-                    toEmail: reporterEmail,
+                    toEmail: reporter.Email,
                     subject: $"Content Report {decision.Status}: {report.SubjectType} #{report.SubjectId}",
                     body: $"{pushBody}\nNote: {report.ResolutionNote}");
             }
             catch (Exception ex)
             {
                 logger.LogWarning(ex, "Failed to send report review email to {ReporterEmail} for report {ReportId}",
-                    reporterEmail, report.Id);
+                    reporter.Email, report.Id);
             }
         }
 

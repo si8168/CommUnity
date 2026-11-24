@@ -1,4 +1,4 @@
-using CommUnity.Helpers;
+﻿using CommUnity.Helpers;
 using CommUnity.Services;
 using System.Net;
 
@@ -8,6 +8,8 @@ public partial class SettingsPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
     private readonly NotificationRegistrationService? _notificationRegistration;
+    private bool _isLoadingPreferences;
+    private bool _areCategoriesExpanded;
 
     public SettingsPage(
         DatabaseService databaseService,
@@ -40,23 +42,57 @@ public partial class SettingsPage : ContentPage
         GuestNavigationLock.IsVisible = isGuest;
         ThemeSamples.IsEnabled = !isGuest;
         NavigationPins.IsEnabled = !isGuest;
+        SetCategorySwitchesEnabled(!isGuest);
 
-        bool pushEnabled = Preferences.Get("PushNotificationsEnabled", true);
-        NotificationsSwitch.IsToggled = pushEnabled;
-
-        if (!isGuest && UserSession.CurrentUser != null && _notificationRegistration != null)
+        _isLoadingPreferences = true;
+        try
         {
-            if (pushEnabled)
+            bool pushEnabled = Preferences.Get("PushNotificationsEnabled", true);
+            bool emailEnabled = Preferences.Get("EmailNotificationsEnabled", true);
+            NotificationsSwitch.IsToggled = pushEnabled;
+            EmailAlertsSwitch.IsToggled = emailEnabled;
+
+            var prefs = new DatabaseService.NotificationPreferencesDto(
+                MessagesPushEnabled: Preferences.Get("Pref_MessagesPushEnabled", true),
+                MessagesEmailEnabled: Preferences.Get("Pref_MessagesEmailEnabled", true),
+                CareRequestsPushEnabled: Preferences.Get("Pref_CareRequestsPushEnabled", true),
+                CareRequestsEmailEnabled: Preferences.Get("Pref_CareRequestsEmailEnabled", true),
+                VolunteerTasksPushEnabled: Preferences.Get("Pref_VolunteerTasksPushEnabled", true),
+                VolunteerTasksEmailEnabled: Preferences.Get("Pref_VolunteerTasksEmailEnabled", true),
+                ReportsPushEnabled: Preferences.Get("Pref_ReportsPushEnabled", true),
+                ReportsEmailEnabled: Preferences.Get("Pref_ReportsEmailEnabled", true));
+
+            if (!isGuest)
             {
-                if (string.IsNullOrWhiteSpace(Preferences.Get("CurrentFcmToken", string.Empty)))
+                var remotePrefs = await _databaseService.GetNotificationPreferencesAsync();
+                if (remotePrefs != null)
                 {
-                    await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+                    prefs = remotePrefs;
+                    SavePreferencesLocally(prefs);
                 }
             }
-            else
+
+            ApplyPreferencesToSwitches(prefs);
+            UpdateNotificationVisibility();
+
+            if (!isGuest && UserSession.CurrentUser != null && _notificationRegistration != null)
             {
-                await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+                if (pushEnabled)
+                {
+                    if (string.IsNullOrWhiteSpace(Preferences.Get("CurrentFcmToken", string.Empty)))
+                    {
+                        await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+                    }
+                }
+                else
+                {
+                    await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+                }
             }
+        }
+        finally
+        {
+            _isLoadingPreferences = false;
         }
 
         var destinations = NavigationPinService.VisibleDestinations.ToList();
@@ -64,6 +100,121 @@ public partial class SettingsPage : ContentPage
         SecondPinPicker.ItemsSource = destinations;
         FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
         SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
+    }
+
+    private void OnToggleCategoriesClicked(object? sender, EventArgs e)
+    {
+        _areCategoriesExpanded = !_areCategoriesExpanded;
+        UpdateNotificationVisibility();
+    }
+
+    private void UpdateNotificationVisibility()
+    {
+        bool pushEnabled = NotificationsSwitch.IsToggled;
+        bool emailEnabled = EmailAlertsSwitch.IsToggled;
+        bool anyMasterEnabled = pushEnabled || emailEnabled;
+
+        ToggleCategoriesButton.IsVisible = anyMasterEnabled;
+        if (!anyMasterEnabled)
+        {
+            _areCategoriesExpanded = false;
+        }
+
+        CategoryPreferencesContainer.IsVisible = anyMasterEnabled && _areCategoriesExpanded;
+        ToggleCategoriesButton.Text = _areCategoriesExpanded
+            ? "Hide notification categories ▴"
+            : "Customize notification categories ▾";
+
+        MessagesPushRow.IsVisible = pushEnabled;
+        CareRequestsPushRow.IsVisible = pushEnabled;
+        VolunteerTasksPushRow.IsVisible = pushEnabled;
+        ReportsPushRow.IsVisible = pushEnabled;
+
+        MessagesEmailRow.IsVisible = emailEnabled;
+        CareRequestsEmailRow.IsVisible = emailEnabled;
+        VolunteerTasksEmailRow.IsVisible = emailEnabled;
+        ReportsEmailRow.IsVisible = emailEnabled;
+        TestEmailContainer.IsVisible = emailEnabled;
+    }
+
+    private void SetCategorySwitchesEnabled(bool enabled)
+    {
+        NotificationsSwitch.IsEnabled = enabled;
+        EmailAlertsSwitch.IsEnabled = enabled;
+        ToggleCategoriesButton.IsEnabled = enabled;
+        MessagesPushSwitch.IsEnabled = enabled;
+        MessagesEmailSwitch.IsEnabled = enabled;
+        CareRequestsPushSwitch.IsEnabled = enabled;
+        CareRequestsEmailSwitch.IsEnabled = enabled;
+        VolunteerTasksPushSwitch.IsEnabled = enabled;
+        VolunteerTasksEmailSwitch.IsEnabled = enabled;
+        ReportsPushSwitch.IsEnabled = enabled;
+        ReportsEmailSwitch.IsEnabled = enabled;
+    }
+
+    private void ApplyPreferencesToSwitches(DatabaseService.NotificationPreferencesDto prefs)
+    {
+        MessagesPushSwitch.IsToggled = prefs.MessagesPushEnabled;
+        MessagesEmailSwitch.IsToggled = prefs.MessagesEmailEnabled;
+        CareRequestsPushSwitch.IsToggled = prefs.CareRequestsPushEnabled;
+        CareRequestsEmailSwitch.IsToggled = prefs.CareRequestsEmailEnabled;
+        VolunteerTasksPushSwitch.IsToggled = prefs.VolunteerTasksPushEnabled;
+        VolunteerTasksEmailSwitch.IsToggled = prefs.VolunteerTasksEmailEnabled;
+        ReportsPushSwitch.IsToggled = prefs.ReportsPushEnabled;
+        ReportsEmailSwitch.IsToggled = prefs.ReportsEmailEnabled;
+    }
+
+    private DatabaseService.NotificationPreferencesDto ReadPreferencesFromSwitches() =>
+        new(
+            MessagesPushEnabled: NotificationsSwitch.IsToggled && MessagesPushSwitch.IsToggled,
+            MessagesEmailEnabled: EmailAlertsSwitch.IsToggled && MessagesEmailSwitch.IsToggled,
+            CareRequestsPushEnabled: NotificationsSwitch.IsToggled && CareRequestsPushSwitch.IsToggled,
+            CareRequestsEmailEnabled: EmailAlertsSwitch.IsToggled && CareRequestsEmailSwitch.IsToggled,
+            VolunteerTasksPushEnabled: NotificationsSwitch.IsToggled && VolunteerTasksPushSwitch.IsToggled,
+            VolunteerTasksEmailEnabled: EmailAlertsSwitch.IsToggled && VolunteerTasksEmailSwitch.IsToggled,
+            ReportsPushEnabled: NotificationsSwitch.IsToggled && ReportsPushSwitch.IsToggled,
+            ReportsEmailEnabled: EmailAlertsSwitch.IsToggled && ReportsEmailSwitch.IsToggled);
+
+    private static void SavePreferencesLocally(DatabaseService.NotificationPreferencesDto prefs)
+    {
+        Preferences.Set("Pref_MessagesPushEnabled", prefs.MessagesPushEnabled);
+        Preferences.Set("Pref_MessagesEmailEnabled", prefs.MessagesEmailEnabled);
+        Preferences.Set("Pref_CareRequestsPushEnabled", prefs.CareRequestsPushEnabled);
+        Preferences.Set("Pref_CareRequestsEmailEnabled", prefs.CareRequestsEmailEnabled);
+        Preferences.Set("Pref_VolunteerTasksPushEnabled", prefs.VolunteerTasksPushEnabled);
+        Preferences.Set("Pref_VolunteerTasksEmailEnabled", prefs.VolunteerTasksEmailEnabled);
+        Preferences.Set("Pref_ReportsPushEnabled", prefs.ReportsPushEnabled);
+        Preferences.Set("Pref_ReportsEmailEnabled", prefs.ReportsEmailEnabled);
+    }
+
+    private async Task SyncPreferencesToServerAsync()
+    {
+        if (UserSession.IsGuest)
+            return;
+
+        var prefs = ReadPreferencesFromSwitches();
+        SavePreferencesLocally(prefs);
+
+        try
+        {
+            var updated = await _databaseService.UpdateNotificationPreferencesAsync(prefs);
+            if (updated == null)
+            {
+                System.Diagnostics.Debug.WriteLine("Failed to sync category notification preferences with backend.");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Exception syncing notification preferences: {ex.Message}");
+        }
+    }
+
+    private async void OnCategoryPreferenceToggled(object? sender, ToggledEventArgs e)
+    {
+        if (_isLoadingPreferences || UserSession.IsGuest)
+            return;
+
+        await SyncPreferencesToServerAsync();
     }
 
     private async void OnLoginClicked(object sender, EventArgs e)
@@ -112,7 +263,11 @@ public partial class SettingsPage : ContentPage
 
     private async void OnPushNotificationsToggled(object? sender, ToggledEventArgs e)
     {
+        if (_isLoadingPreferences)
+            return;
+
         Preferences.Set("PushNotificationsEnabled", e.Value);
+        UpdateNotificationVisibility();
 
         if (UserSession.IsGuest || UserSession.CurrentUser == null || _notificationRegistration == null)
             return;
@@ -123,6 +278,8 @@ public partial class SettingsPage : ContentPage
                 await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
             else
                 await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
+
+            await SyncPreferencesToServerAsync();
         }
         catch (Exception ex)
         {
@@ -182,24 +339,32 @@ public partial class SettingsPage : ContentPage
 
     private async void OnEmailAlertsToggled(object? sender, ToggledEventArgs e)
     {
+        if (_isLoadingPreferences)
+            return;
+
+        Preferences.Set("EmailNotificationsEnabled", e.Value);
+        UpdateNotificationVisibility();
+
         if (UserSession.IsGuest)
             return;
 
         try
         {
             string userEmail = UserSession.CurrentUser?.Email ?? string.Empty;
-            if (string.IsNullOrEmpty(userEmail))
-                return;
-
-            bool success = await _databaseService.UpdateEmailPreferencesAsync(userEmail, e.Value);
-            if (!success)
+            if (!string.IsNullOrEmpty(userEmail))
             {
-                System.Diagnostics.Debug.WriteLine("Failed to sync email preference with backend.");
+                bool success = await _databaseService.UpdateEmailPreferencesAsync(userEmail, e.Value);
+                if (!success)
+                {
+                    System.Diagnostics.Debug.WriteLine("Failed to sync email preference with backend.");
+                }
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Exception toggling email alerts: {ex.Message}");
         }
+
+        await SyncPreferencesToServerAsync();
     }
 }

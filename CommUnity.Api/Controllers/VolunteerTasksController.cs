@@ -54,22 +54,32 @@ public class VolunteerTasksController : ControllerBase
             .Where(u => !u.IsDisabled &&
                         u.Email != excludeEmail &&
                         (u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
-            .Select(u => new { u.Id, u.Email })
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.VolunteerTasksPushEnabled,
+                u.VolunteerTasksEmailEnabled
+            })
             .ToListAsync();
 
         foreach (var recipient in recipients)
         {
-            await _pushService.SendToUserAsync(
-                recipientUserId: recipient.Id,
-                title: title,
-                body: body,
-                data: new Dictionary<string, string>
-                {
-                    ["type"] = eventType,
-                    ["taskId"] = taskId.ToString()
-                });
+            if (recipient.PushNotificationsEnabled && recipient.VolunteerTasksPushEnabled)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: recipient.Id,
+                    title: title,
+                    body: body,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = eventType,
+                        ["taskId"] = taskId.ToString()
+                    });
+            }
 
-            if (!string.IsNullOrWhiteSpace(recipient.Email))
+            if (recipient.VolunteerTasksEmailEnabled && !string.IsNullOrWhiteSpace(recipient.Email))
             {
                 try
                 {
@@ -111,7 +121,14 @@ public class VolunteerTasksController : ControllerBase
             var creator = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Email == creatorEmail)
-                .Select(u => new { u.Id, u.Email })
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.VolunteerTasksPushEnabled,
+                    u.VolunteerTasksEmailEnabled
+                })
                 .FirstOrDefaultAsync();
 
             if (creator is not null && creator.Id > 0)
@@ -121,17 +138,20 @@ public class VolunteerTasksController : ControllerBase
                     : $"'{volunteerTask.Title}' (#{volunteerTask.Id})";
                 var body = $"{taskLabel} is now open for volunteers.";
 
-                await _pushService.SendToUserAsync(
-                    recipientUserId: creator.Id,
-                    title: "Volunteer Task Created",
-                    body: body,
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "task_created",
-                        ["taskId"] = volunteerTask.Id.ToString()
-                    });
+                if (creator.PushNotificationsEnabled && creator.VolunteerTasksPushEnabled)
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: creator.Id,
+                        title: "Volunteer Task Created",
+                        body: body,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "task_created",
+                            ["taskId"] = volunteerTask.Id.ToString()
+                        });
+                }
 
-                if (!string.IsNullOrWhiteSpace(creator.Email))
+                if (creator.VolunteerTasksEmailEnabled && !string.IsNullOrWhiteSpace(creator.Email))
                 {
                     try
                     {

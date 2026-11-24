@@ -98,19 +98,23 @@ public class MessagesController : ControllerBase
             ? message.Content[..80] + "..."
             : message.Content;
 
-        await _pushService.SendToUserAsync(
-            recipientUserId: receiver.Id,
-            title: $"New message from {senderName}",
-            body: preview,
-            data: new Dictionary<string, string>
-            {
-                ["type"] = "message",
-                ["messageId"] = message.Id.ToString(),
-                ["senderId"] = sender?.Id.ToString() ?? string.Empty,
-                ["senderEmail"] = senderEmail
-            });
+        if (!receiver.IsDisabled && receiver.PushNotificationsEnabled && receiver.MessagesPushEnabled)
+        {
+            await _pushService.SendToUserAsync(
+                recipientUserId: receiver.Id,
+                title: $"New message from {senderName}",
+                body: preview,
+                data: new Dictionary<string, string>
+                {
+                    ["type"] = "message",
+                    ["messageId"] = message.Id.ToString(),
+                    ["senderId"] = sender?.Id.ToString() ?? string.Empty,
+                    ["senderEmail"] = senderEmail
+                });
+        }
 
         if (!receiver.IsDisabled &&
+            receiver.MessagesEmailEnabled &&
             !string.IsNullOrWhiteSpace(receiver.Email) &&
             !string.Equals(receiver.Email, senderEmail, StringComparison.OrdinalIgnoreCase))
         {

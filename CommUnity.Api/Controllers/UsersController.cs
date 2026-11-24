@@ -32,7 +32,72 @@ public class UsersController : ControllerBase
         var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
         var user = await _context.Users.FindAsync(id);
         if (user is null) return NotFound();
-        return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated });
+        return Ok(new
+        {
+            user.Id,
+            user.Username,
+            user.Email,
+            user.Role,
+            user.DateCreated,
+            user.PushNotificationsEnabled,
+            user.MessagesPushEnabled,
+            user.MessagesEmailEnabled,
+            user.CareRequestsPushEnabled,
+            user.CareRequestsEmailEnabled,
+            user.VolunteerTasksPushEnabled,
+            user.VolunteerTasksEmailEnabled,
+            user.ReportsPushEnabled,
+            user.ReportsEmailEnabled
+        });
+    }
+
+    public sealed record NotificationPreferencesDto(
+        bool MessagesPushEnabled,
+        bool MessagesEmailEnabled,
+        bool CareRequestsPushEnabled,
+        bool CareRequestsEmailEnabled,
+        bool VolunteerTasksPushEnabled,
+        bool VolunteerTasksEmailEnabled,
+        bool ReportsPushEnabled,
+        bool ReportsEmailEnabled);
+
+    [HttpGet("me/notifications")]
+    public async Task<ActionResult<NotificationPreferencesDto>> GetNotificationPreferences()
+    {
+        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+        if (user is null) return NotFound();
+
+        return Ok(new NotificationPreferencesDto(
+            user.MessagesPushEnabled,
+            user.MessagesEmailEnabled,
+            user.CareRequestsPushEnabled,
+            user.CareRequestsEmailEnabled,
+            user.VolunteerTasksPushEnabled,
+            user.VolunteerTasksEmailEnabled,
+            user.ReportsPushEnabled,
+            user.ReportsEmailEnabled));
+    }
+
+    [HttpPut("me/notifications")]
+    public async Task<ActionResult<NotificationPreferencesDto>> UpdateNotificationPreferences(
+        [FromBody] NotificationPreferencesDto preferences)
+    {
+        var id = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = await _context.Users.FindAsync(id);
+        if (user is null) return NotFound();
+
+        user.MessagesPushEnabled = preferences.MessagesPushEnabled;
+        user.MessagesEmailEnabled = preferences.MessagesEmailEnabled;
+        user.CareRequestsPushEnabled = preferences.CareRequestsPushEnabled;
+        user.CareRequestsEmailEnabled = preferences.CareRequestsEmailEnabled;
+        user.VolunteerTasksPushEnabled = preferences.VolunteerTasksPushEnabled;
+        user.VolunteerTasksEmailEnabled = preferences.VolunteerTasksEmailEnabled;
+        user.ReportsPushEnabled = preferences.ReportsPushEnabled;
+        user.ReportsEmailEnabled = preferences.ReportsEmailEnabled;
+
+        await _context.SaveChangesAsync();
+        return Ok(preferences);
     }
 
     [HttpGet("me/badges")]

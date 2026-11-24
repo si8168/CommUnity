@@ -53,7 +53,14 @@ public sealed class ContentReportsController(
         var admins = await database.Users
             .AsNoTracking()
             .Where(u => !u.IsDisabled && u.Role == "Admin")
-            .Select(u => new { u.Id, u.Email })
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.ReportsPushEnabled,
+                u.ReportsEmailEnabled
+            })
             .ToListAsync();
 
         var subject = $"Content Flagged for Review: {request.SubjectType} #{request.SubjectId}";
@@ -62,19 +69,22 @@ public sealed class ContentReportsController(
 
         foreach (var admin in admins)
         {
-            await pushService.SendToUserAsync(
-                recipientUserId: admin.Id,
-                title: "Content Flagged for Review",
-                body: $"{request.SubjectType} #{request.SubjectId} reported: {request.Reason}",
-                data: new Dictionary<string, string>
-                {
-                    ["type"] = "content_report",
-                    ["contentReportId"] = report.Id.ToString(),
-                    ["subjectType"] = request.SubjectType,
-                    ["subjectId"] = request.SubjectId.ToString()
-                });
+            if (admin.PushNotificationsEnabled && admin.ReportsPushEnabled)
+            {
+                await pushService.SendToUserAsync(
+                    recipientUserId: admin.Id,
+                    title: "Content Flagged for Review",
+                    body: $"{request.SubjectType} #{request.SubjectId} reported: {request.Reason}",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "content_report",
+                        ["contentReportId"] = report.Id.ToString(),
+                        ["subjectType"] = request.SubjectType,
+                        ["subjectId"] = request.SubjectId.ToString()
+                    });
+            }
 
-            if (!string.IsNullOrWhiteSpace(admin.Email))
+            if (admin.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(admin.Email))
             {
                 try
                 {

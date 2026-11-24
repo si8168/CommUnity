@@ -182,22 +182,32 @@ public class ReportsController : ControllerBase
             var admins = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Role == "Admin")
-                .Select(u => new { u.Id, u.Email })
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.ReportsPushEnabled,
+                    u.ReportsEmailEnabled
+                })
                 .ToListAsync();
 
             foreach (var admin in admins)
             {
-                await _pushService.SendToUserAsync(
-                    recipientUserId: admin.Id,
-                    title: "New Community Report",
-                    body: adminSummary,
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "community_report",
-                        ["reportId"] = report.Id.ToString()
-                    });
+                if (admin.PushNotificationsEnabled && admin.ReportsPushEnabled)
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: admin.Id,
+                        title: "New Community Report",
+                        body: adminSummary,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "community_report",
+                            ["reportId"] = report.Id.ToString()
+                        });
+                }
 
-                if (!string.IsNullOrWhiteSpace(admin.Email))
+                if (admin.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(admin.Email))
                 {
                     try
                     {
@@ -219,17 +229,32 @@ public class ReportsController : ControllerBase
                 ? await _context.Users
                     .AsNoTracking()
                     .Where(u => !u.IsDisabled && u.Id == report.UserId)
-                    .Select(u => new { u.Id, u.Email })
+                    .Select(u => new
+                    {
+                        u.Id,
+                        u.Email,
+                        u.PushNotificationsEnabled,
+                        u.ReportsPushEnabled,
+                        u.ReportsEmailEnabled
+                    })
                     .FirstOrDefaultAsync()
                 : (!string.IsNullOrWhiteSpace(submitterEmail)
                     ? await _context.Users
                         .AsNoTracking()
                         .Where(u => !u.IsDisabled && u.Email == submitterEmail)
-                        .Select(u => new { u.Id, u.Email })
+                        .Select(u => new
+                        {
+                            u.Id,
+                            u.Email,
+                            u.PushNotificationsEnabled,
+                            u.ReportsPushEnabled,
+                            u.ReportsEmailEnabled
+                        })
                         .FirstOrDefaultAsync()
                     : null);
 
-            if (submitter is not null && submitter.Id > 0)
+            if (submitter is not null && submitter.Id > 0 &&
+                submitter.PushNotificationsEnabled && submitter.ReportsPushEnabled)
             {
                 await _pushService.SendToUserAsync(
                     recipientUserId: submitter.Id,
@@ -245,8 +270,9 @@ public class ReportsController : ControllerBase
             var targetSubmitterEmail = !string.IsNullOrWhiteSpace(submitter?.Email)
                 ? submitter.Email
                 : submitterEmail;
+            var canSendSubmitterEmail = submitter is null || submitter.ReportsEmailEnabled;
 
-            if (!string.IsNullOrWhiteSpace(targetSubmitterEmail))
+            if (canSendSubmitterEmail && !string.IsNullOrWhiteSpace(targetSubmitterEmail))
             {
                 try
                 {
@@ -363,36 +389,45 @@ public class ReportsController : ControllerBase
         if (report.UserId > 0)
         {
             var statusBody = $"Your report '{report.Title}' is now {update.Status}.";
-            await _pushService.SendToUserAsync(
-                recipientUserId: report.UserId,
-                title: "Report Status Updated",
-                body: statusBody,
-                data: new Dictionary<string, string>
-                {
-                    ["type"] = "report_status",
-                    ["reportId"] = report.Id.ToString(),
-                    ["status"] = update.Status
-                });
-
-            var ownerEmail = await _context.Users
+            var owner = await _context.Users
                 .AsNoTracking()
                 .Where(u => !u.IsDisabled && u.Id == report.UserId)
-                .Select(u => u.Email)
+                .Select(u => new
+                {
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.ReportsPushEnabled,
+                    u.ReportsEmailEnabled
+                })
                 .FirstOrDefaultAsync();
 
-            if (!string.IsNullOrWhiteSpace(ownerEmail))
+            if (owner is not null && owner.PushNotificationsEnabled && owner.ReportsPushEnabled)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: report.UserId,
+                    title: "Report Status Updated",
+                    body: statusBody,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "report_status",
+                        ["reportId"] = report.Id.ToString(),
+                        ["status"] = update.Status
+                    });
+            }
+
+            if (owner is not null && owner.ReportsEmailEnabled && !string.IsNullOrWhiteSpace(owner.Email))
             {
                 try
                 {
                     await _emailService.SendEmailAsync(
-                        toEmail: ownerEmail,
+                        toEmail: owner.Email,
                         subject: $"Report #{report.Id} Status Updated: {update.Status}",
                         body: statusBody);
                 }
                 catch (Exception ex)
                 {
                     _logger.LogWarning(ex, "Failed to send status email to {OwnerEmail} for report {ReportId}",
-                        ownerEmail, report.Id);
+                        owner.Email, report.Id);
                 }
             }
         }

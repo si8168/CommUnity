@@ -100,16 +100,46 @@ public class CareRequestsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(careRequest.RequesterEmail) &&
             !string.Equals(careRequest.RequesterEmail, authorEmail, StringComparison.OrdinalIgnoreCase))
         {
-            try
+            var requester = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Email == careRequest.RequesterEmail)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.CareRequestsPushEnabled,
+                    u.CareRequestsEmailEnabled
+                })
+                .FirstOrDefaultAsync();
+
+            var commentBody = $"{authorEmail} commented on care request #{id}:\n\n{body}";
+            if (requester is not null && requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
             {
-                await _emailService.SendEmailAsync(
-                    toEmail: careRequest.RequesterEmail,
-                    subject: $"New comment on Care Request #{id}",
-                    body: $"{authorEmail} commented on care request #{id}:\n\n{body}");
+                await _pushService.SendToUserAsync(
+                    recipientUserId: requester.Id,
+                    title: $"New comment on Care Request #{id}",
+                    body: $"{authorEmail} commented on care request #{id}.",
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "care_request_comment",
+                        ["careRequestId"] = id.ToString()
+                    });
             }
-            catch (Exception ex)
+
+            if (requester is not null && requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
             {
-                _logger.LogWarning(ex, "Failed to send comment email for care request {CareRequestId}", id);
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        toEmail: requester.Email,
+                        subject: $"New comment on Care Request #{id}",
+                        body: commentBody);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send comment email for care request {CareRequestId}", id);
+                }
             }
         }
 
@@ -134,16 +164,47 @@ public class CareRequestsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(request.RequesterEmail))
         {
-            try
+            var requester = await _context.Users
+                .AsNoTracking()
+                .Where(u => !u.IsDisabled && u.Email == request.RequesterEmail)
+                .Select(u => new
+                {
+                    u.Id,
+                    u.Email,
+                    u.PushNotificationsEnabled,
+                    u.CareRequestsPushEnabled,
+                    u.CareRequestsEmailEnabled
+                })
+                .FirstOrDefaultAsync();
+
+            var statusBody = $"Your care request #{id} status is now '{request.Status}'.";
+            if (requester is not null && requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
             {
-                await _emailService.SendEmailAsync(
-                    toEmail: request.RequesterEmail,
-                    subject: $"Care Request #{id} status: {request.Status}",
-                    body: $"Your care request #{id} status is now '{request.Status}'.");
+                await _pushService.SendToUserAsync(
+                    recipientUserId: requester.Id,
+                    title: $"Care Request #{id} status: {request.Status}",
+                    body: statusBody,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "care_request_status",
+                        ["careRequestId"] = id.ToString(),
+                        ["status"] = request.Status
+                    });
             }
-            catch (Exception ex)
+
+            if (requester is not null && requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
             {
-                _logger.LogWarning(ex, "Failed to send status email for care request {CareRequestId}", id);
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        toEmail: requester.Email,
+                        subject: $"Care Request #{id} status: {request.Status}",
+                        body: statusBody);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send status email for care request {CareRequestId}", id);
+                }
             }
         }
 
@@ -171,23 +232,33 @@ public class CareRequestsController : ControllerBase
             .Where(u => !u.IsDisabled &&
                         u.Email != careRequest.RequesterEmail &&
                         (u.Role == "Volunteer" || u.Role == "Organizer" || u.Role == "Community Organizer" || u.Role == "Admin"))
-            .Select(u => new { u.Id, u.Email })
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.CareRequestsPushEnabled,
+                u.CareRequestsEmailEnabled
+            })
             .ToListAsync();
 
         var helperBody = $"{careRequest.RequesterEmail} posted a new care request.";
         foreach (var helper in helpers)
         {
-            await _pushService.SendToUserAsync(
-                recipientUserId: helper.Id,
-                title: "New Care Request",
-                body: helperBody,
-                data: new Dictionary<string, string>
-                {
-                    ["type"] = "care_request",
-                    ["careRequestId"] = careRequest.Id.ToString()
-                });
+            if (helper.PushNotificationsEnabled && helper.CareRequestsPushEnabled)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: helper.Id,
+                    title: "New Care Request",
+                    body: helperBody,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "care_request",
+                        ["careRequestId"] = careRequest.Id.ToString()
+                    });
+            }
 
-            if (!string.IsNullOrWhiteSpace(helper.Email))
+            if (helper.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(helper.Email))
             {
                 try
                 {
@@ -203,23 +274,33 @@ public class CareRequestsController : ControllerBase
         var requester = await _context.Users
             .AsNoTracking()
             .Where(u => !u.IsDisabled && u.Email == careRequest.RequesterEmail)
-            .Select(u => new { u.Id, u.Email })
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.PushNotificationsEnabled,
+                u.CareRequestsPushEnabled,
+                u.CareRequestsEmailEnabled
+            })
             .FirstOrDefaultAsync();
 
         if (requester is not null && requester.Id > 0)
         {
             const string requesterBody = "Your care request has been shared with community helpers.";
-            await _pushService.SendToUserAsync(
-                recipientUserId: requester.Id,
-                title: "Care Request Posted",
-                body: requesterBody,
-                data: new Dictionary<string, string>
-                {
-                    ["type"] = "care_request_submitted",
-                    ["careRequestId"] = careRequest.Id.ToString()
-                });
+            if (requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
+            {
+                await _pushService.SendToUserAsync(
+                    recipientUserId: requester.Id,
+                    title: "Care Request Posted",
+                    body: requesterBody,
+                    data: new Dictionary<string, string>
+                    {
+                        ["type"] = "care_request_submitted",
+                        ["careRequestId"] = careRequest.Id.ToString()
+                    });
+            }
 
-            if (!string.IsNullOrWhiteSpace(requester.Email))
+            if (requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
             {
                 try
                 {
