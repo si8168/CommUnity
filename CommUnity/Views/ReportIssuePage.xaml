@@ -97,8 +97,18 @@
                             <Label Text="A photo can help people recognise the issue."
                                    Style="{StaticResource HelpTextStyle}" />
                         </VerticalStackLayout>
-                        <Button Text="Take a photo" Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding TakePhotoCommand}" />
+                        <Grid HeightRequest="44">
+                            <controls:InterlockingButtonSurface
+                                FillColor="{DynamicResource ThemeBackgroundColor}"
+                                FirstPlaneColor="{DynamicResource ThemeBorderColor}"
+                                SecondPlaneColor="{DynamicResource ThemeLinkColor}"
+                                OutlineColor="{DynamicResource ThemeBorderColor}"
+                                OutlineWidth="1.5" CornerRadius="10" IsSecondary="True" />
+                            <Button Text="Take a photo" Style="{StaticResource InterlockingButtonHitTargetStyle}"
+                                    FontSize="16" FontFamily="OpenSansSemibold"
+                                    TextColor="{DynamicResource ThemeTextColor}" CornerRadius="10"
+                                    Command="{Binding TakePhotoCommand}" />
+                        </Grid>
                         <Border Style="{StaticResource FormFieldBorderStyle}" Padding="4" IsVisible="{Binding HasPhoto}">
                             <Image Source="{Binding SelectedPhotoPath}" HeightRequest="160" Aspect="AspectFit"
                                    SemanticProperties.Description="Selected report photo" />
@@ -106,8 +116,17 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <Button Text="Submit report" Command="{Binding SubmitReportCommand}" IsEnabled="{Binding IsNotBusy}"
-                        CornerRadius="14" MinimumHeightRequest="52" FontAttributes="Bold" />
+                <Grid HeightRequest="52">
+                    <controls:InterlockingButtonSurface
+                        FillColor="{DynamicResource ThemeAccentColor}"
+                        FirstPlaneColor="{DynamicResource ThemeButtonTextColor}"
+                        SecondPlaneColor="White"
+                        CornerRadius="14" />
+                    <Button Text="Submit report" Style="{StaticResource InterlockingButtonHitTargetStyle}"
+                            FontSize="16" FontFamily="OpenSansSemibold"
+                            Command="{Binding SubmitReportCommand}" IsEnabled="{Binding IsNotBusy}"
+                            CornerRadius="14" MinimumHeightRequest="52" FontAttributes="Bold" />
+                </Grid>
 
                 <Border Style="{StaticResource SurfaceCardStyle}" Padding="16,12" Margin="0,8,0,0">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">

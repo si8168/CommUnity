@@ -60,7 +60,7 @@ public partial class VolunteerTasksPage : ContentPage
         var filter = TaskFilterPicker.SelectedItem?.ToString();
         var query = TaskSearchBar.Text?.Trim() ?? string.Empty;
         var email = _session.CurrentUserEmail;
-        VolunteerTasksCollectionView.ItemsSource = _tasks
+        var visibleTasks = _tasks
             .Where(t => string.IsNullOrWhiteSpace(query) ||
                 t.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 t.Location.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -75,6 +75,8 @@ public partial class VolunteerTasksPage : ContentPage
             .OrderBy(t => t.Status == "Completed")
             .ThenBy(t => t.DateScheduled)
             .ToList();
+        VolunteerTasksCollectionView.ItemsSource = visibleTasks;
+        ResultsLabel.Text = $"{visibleTasks.Count} task{(visibleTasks.Count == 1 ? "" : "s")} to explore";
     }
 
     private void OnFilterChanged(object sender, EventArgs e) => ApplyFilter();

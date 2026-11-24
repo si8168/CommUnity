@@ -34,11 +34,16 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
 
     private async Task LoadTaskAsync()
     {
+        TaskTitleLabel.Text = "Loading task...";
+        TaskContent.IsVisible = false;
+        TaskStatusBadge.IsVisible = false;
+        TaskStateLabel.IsVisible = false;
+
         if (_taskId <= 0)
         {
             TaskTitleLabel.Text = "No task selected";
-            ClaimInfoLabel.Text = "Choose an opportunity on the volunteer task board.";
-            ClaimTaskButton.IsEnabled = false;
+            TaskStateLabel.Text = "Choose an opportunity on the volunteer task board.";
+            TaskStateLabel.IsVisible = true;
             return;
         }
 
@@ -46,21 +51,25 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         if (_task is null)
         {
             TaskTitleLabel.Text = "Task not found";
-            ClaimInfoLabel.Text = "This task is no longer available.";
-            ClaimTaskButton.IsEnabled = false;
+            TaskStateLabel.Text = "This task is no longer available.";
+            TaskStateLabel.IsVisible = true;
             return;
         }
 
         TaskTitleLabel.Text = _task.Title;
-        TaskDescriptionLabel.Text = _task.Description;
-        TaskLocationLabel.Text = "Location: " + (string.IsNullOrWhiteSpace(_task.Location) ? "Not specified" : _task.Location);
+        TaskDescriptionLabel.Text = string.IsNullOrWhiteSpace(_task.Description)
+            ? "No description provided." : _task.Description;
+        TaskLocationLabel.Text = string.IsNullOrWhiteSpace(_task.Location) ? "Not specified" : _task.Location;
         OpenMapButton.IsVisible = _task.Latitude.HasValue && _task.Longitude.HasValue;
-        TaskDateLabel.Text = "Scheduled: " + _task.DateScheduled.ToLocalTime().ToString("dd MMM yyyy, h:mm tt");
-        TaskStatusLabel.Text = "Status: " + _task.Status;
+        TaskDateLabel.Text = _task.DateScheduled.ToLocalTime().ToString("dd MMM yyyy, h:mm tt");
+        TaskStatusLabel.Text = _task.Status;
+        TaskStatusBadge.IsVisible = true;
+        TaskContent.IsVisible = true;
 
         var available = _task.Status.Equals("Pending", StringComparison.OrdinalIgnoreCase) &&
                         string.IsNullOrWhiteSpace(_task.AssignedVolunteerEmail);
         var signedIn = !string.IsNullOrWhiteSpace(_session.CurrentUserEmail);
+        ClaimTaskButton.IsVisible = available && signedIn;
         ClaimTaskButton.IsEnabled = available && signedIn;
         SignInButton.IsVisible = available && !signedIn;
         CompleteTaskButton.IsVisible = signedIn &&
@@ -70,7 +79,9 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         ClaimInfoLabel.Text = available
             ? (signedIn ? "Claiming will assign this task to your signed-in account."
                         : "Sign in before claiming this opportunity.")
-            : (_task.AssignedVolunteerEmail == _session.CurrentUserEmail && signedIn
+            : (_task.Status.Equals("Completed", StringComparison.OrdinalIgnoreCase)
+               ? "This task has already been completed."
+               : _task.AssignedVolunteerEmail == _session.CurrentUserEmail && signedIn
                ? "You are assigned to this task."
                : "This task is no longer available to claim.");
     }
