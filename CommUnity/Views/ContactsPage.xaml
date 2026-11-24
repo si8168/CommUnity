@@ -19,23 +19,65 @@
 
             <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Emergency numbers" FontAttributes="Bold" />
-                    <Label Text="Service: ______" />
-                    <Label Text="Phone: ______" />
+                    <Label Text="Emergency services" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Call for Police, Fire or Ambulance in an emergency." />
+                    <Label Text="111" FontAttributes="Bold" />
                 </VerticalStackLayout>
             </Border>
+
             <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Support numbers" FontAttributes="Bold" />
-                    <Label Text="Service: ______" />
-                    <Label Text="Phone: ______" />
+                    <Label Text="Healthline" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Free health advice from nurses and paramedics, 24/7." />
+                    <Label Text="0800 611 116" FontAttributes="Bold" />
                 </VerticalStackLayout>
             </Border>
+
             <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Places to get help" FontAttributes="Bold" />
-                    <Label Text="Organisation: ______" />
-                    <Label Text="Address or website: ______" />
+                    <Label Text="Mental health support &#x2014; 1737 Need to talk?" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Free, confidential emotional support, 24/7. If anyone is in immediate danger, call 111." />
+                    <Label Text="Call or text 1737" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource ResourceCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="National Poisons Centre" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Free 24/7 advice for suspected poisoning. If the person is unconscious or having trouble breathing, call 111." />
+                    <Label Text="0800 764 766 (0800 POISON)" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource ResourceCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Auckland Transport" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Check bus, train and ferry service changes, planned closures and severe-weather travel advice." />
+                    <Label Text="https://at.govt.nz/bus-train-ferry/service-announcements" FontAttributes="Bold" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource ResourceCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Auckland Council" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Contact the council about local services or issues." />
+                    <Label Text="09 301 0101" FontAttributes="Bold" />
+                    <Label Text="https://www.aucklandcouncil.govt.nz/en/report-problem/email-us.html" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource ResourceCardStyle}">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Civil Defence &#x2014; Auckland Emergency Management" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level2" />
+                    <Label Text="Check local alerts and find advice on preparing for emergencies." />
+                    <Label Text="https://www.aucklandemergencymanagement.govt.nz/" FontAttributes="Bold" />
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
