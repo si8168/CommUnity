@@ -6,7 +6,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="12">
             <VerticalStackLayout.Resources>
-                <Style x:Key="ContactCardStyle" TargetType="Border">
+                <Style x:Key="ResourceCardStyle" TargetType="Border">
                     <Setter Property="Padding" Value="12" />
                     <Setter Property="StrokeShape" Value="RoundRectangle 8" />
                     <Setter Property="Stroke" Value="{DynamicResource ThemeBorderBrush}" />
@@ -14,29 +14,28 @@
                 </Style>
             </VerticalStackLayout.Resources>
 
-            <Label Text="Contacts" FontSize="22" FontAttributes="Bold"
+            <Label Text="Quick resources" FontSize="22" FontAttributes="Bold"
                    SemanticProperties.HeadingLevel="Level1" />
-            <Label Text="Example contacts" TextColor="{DynamicResource ThemeMutedTextColor}" />
 
-            <Border Style="{StaticResource ContactCardStyle}">
+            <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Example Hardcoded Name1" FontAttributes="Bold" />
-                    <Label Text="Example Hardcoded Title1" />
-                    <Label Text="emaxple@email.com" />
+                    <Label Text="Emergency numbers" FontAttributes="Bold" />
+                    <Label Text="Service: ______" />
+                    <Label Text="Phone: ______" />
                 </VerticalStackLayout>
             </Border>
-            <Border Style="{StaticResource ContactCardStyle}">
+            <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Example Hardcoded Name2" FontAttributes="Bold" />
-                    <Label Text="Example Hardcoded Title2" />
-                    <Label Text="example2@email.com" />
+                    <Label Text="Support numbers" FontAttributes="Bold" />
+                    <Label Text="Service: ______" />
+                    <Label Text="Phone: ______" />
                 </VerticalStackLayout>
             </Border>
-            <Border Style="{StaticResource ContactCardStyle}">
+            <Border Style="{StaticResource ResourceCardStyle}">
                 <VerticalStackLayout Spacing="4">
-                    <Label Text="Example Hardcoded Name3" FontAttributes="Bold" />
-                    <Label Text="Example Hardcoded Title3" />
-                    <Label Text="example3@email.com" />
+                    <Label Text="Places to get help" FontAttributes="Bold" />
+                    <Label Text="Organisation: ______" />
+                    <Label Text="Address or website: ______" />
                 </VerticalStackLayout>
             </Border>
         </VerticalStackLayout>
