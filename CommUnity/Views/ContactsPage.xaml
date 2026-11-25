@@ -4,28 +4,44 @@
              xmlns:views="clr-namespace:CommUnity.Views"
              x:Class="CommUnity.Views.ContactsPage"
              Title="Contacts">
-    <CollectionView x:Name="ResourceList" Margin="20">
-        <CollectionView.Header>
-            <Label Text="Quick resources" FontSize="22" FontAttributes="Bold"
-                   Margin="0,0,0,12" SemanticProperties.HeadingLevel="Level1" />
-        </CollectionView.Header>
-        <CollectionView.ItemsLayout>
-            <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
-        </CollectionView.ItemsLayout>
-        <CollectionView.ItemTemplate>
-            <DataTemplate x:DataType="views:QuickResource">
-                <Border Padding="12" StrokeShape="RoundRectangle 8"
-                        Stroke="{DynamicResource ThemeBorderBrush}"
-                        BackgroundColor="{DynamicResource ThemeSurfaceColor}">
-                    <VerticalStackLayout Spacing="4">
-                        <Label Text="{Binding Name}" FontAttributes="Bold"
-                               SemanticProperties.HeadingLevel="Level2" />
-                        <Label Text="{Binding Description}" />
-                        <Label Text="{Binding Contact}" FontAttributes="Bold" />
-                        <Label Text="{Binding Website}" IsVisible="{Binding HasWebsite}" />
-                    </VerticalStackLayout>
-                </Border>
-            </DataTemplate>
-        </CollectionView.ItemTemplate>
-    </CollectionView>
+    <Grid RowDefinitions="Auto,*" Padding="20,16" RowSpacing="16"
+          MaximumWidthRequest="760">
+        <VerticalStackLayout Spacing="10">
+            <Label Text="Quick resources" FontSize="28" FontAttributes="Bold"
+                   SemanticProperties.HeadingLevel="Level1" />
+            <SearchBar Placeholder="Search services, numbers or topics"
+                       TextChanged="OnSearchTextChanged" />
+        </VerticalStackLayout>
+
+        <CollectionView x:Name="ResourceList" Grid.Row="1">
+            <CollectionView.EmptyView>
+                <Label Text="No matching resources. Try a different search."
+                       Margin="0,16" HorizontalTextAlignment="Center" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="views:QuickResource">
+                    <Border Padding="16" StrokeShape="RoundRectangle 14"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
+                            BackgroundColor="{DynamicResource ThemeSurfaceColor}">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            <Label Text="{Binding Name}" FontSize="19" FontAttributes="Bold"
+                                   SemanticProperties.HeadingLevel="Level2" />
+                            <Label Text="{Binding Contact}" IsVisible="{Binding HasContact}"
+                                   FontSize="20" FontAttributes="Bold" />
+                            <Label Text="{Binding Description}" FontSize="14" LineHeight="1.2"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            <Button Text="{Binding WebsiteLabel}" IsVisible="{Binding HasWebsite}"
+                                    CommandParameter="{Binding Website}" Clicked="OnWebsiteClicked"
+                                    HorizontalOptions="Start" Margin="0,4,0,0" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
 </ContentPage>
