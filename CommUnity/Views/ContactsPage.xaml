@@ -4,40 +4,45 @@
              xmlns:views="clr-namespace:CommUnity.Views"
              x:Class="CommUnity.Views.ContactsPage"
              Title="Contacts">
-    <Grid RowDefinitions="Auto,*" Padding="20,16" RowSpacing="16"
+    <Grid RowDefinitions="Auto,*" Padding="16,8" RowSpacing="8"
           MaximumWidthRequest="760">
-        <VerticalStackLayout Spacing="10">
-            <Label Text="Quick resources" FontSize="28" FontAttributes="Bold"
+        <VerticalStackLayout Spacing="4">
+            <Label Text="Quick resources" FontSize="26" FontAttributes="Bold"
+                   HorizontalTextAlignment="Center"
                    SemanticProperties.HeadingLevel="Level1" />
-            <SearchBar Placeholder="Search services, numbers or topics"
+            <SearchBar Placeholder="Search resources" FontSize="13"
+                       HorizontalTextAlignment="Center"
                        TextChanged="OnSearchTextChanged" />
         </VerticalStackLayout>
 
         <CollectionView x:Name="ResourceList" Grid.Row="1">
             <CollectionView.EmptyView>
                 <Label Text="No matching resources. Try a different search."
-                       Margin="0,16" HorizontalTextAlignment="Center" />
+                       FontSize="13" Margin="0,16" HorizontalTextAlignment="Center" />
             </CollectionView.EmptyView>
             <CollectionView.ItemsLayout>
-                <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
             </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="views:QuickResource">
-                    <Border Padding="16" StrokeShape="RoundRectangle 14"
+                    <Border Padding="12,8" StrokeShape="RoundRectangle 14"
                             Stroke="{DynamicResource ThemeBorderBrush}"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}">
-                        <VerticalStackLayout Spacing="8">
-                            <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="{Binding Category}" FontSize="11" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
                                    TextColor="{DynamicResource ThemeMutedTextColor}" />
-                            <Label Text="{Binding Name}" FontSize="19" FontAttributes="Bold"
+                            <Label Text="{Binding Name}" FontSize="17" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
                                    SemanticProperties.HeadingLevel="Level2" />
                             <Label Text="{Binding Contact}" IsVisible="{Binding HasContact}"
-                                   FontSize="20" FontAttributes="Bold" />
-                            <Label Text="{Binding Description}" FontSize="14" LineHeight="1.2"
+                                   FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                            <Label Text="{Binding Description}" FontSize="13"
+                                   HorizontalTextAlignment="Center"
                                    TextColor="{DynamicResource ThemeMutedTextColor}" />
                             <Button Text="{Binding WebsiteLabel}" IsVisible="{Binding HasWebsite}"
                                     CommandParameter="{Binding Website}" Clicked="OnWebsiteClicked"
-                                    HorizontalOptions="Start" Margin="0,4,0,0" />
+                                    FontSize="13" HorizontalOptions="Center" Margin="0,4,0,0" />
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>
