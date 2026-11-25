@@ -356,6 +356,7 @@ public partial class ProfilePage : ContentPage
     {
         await _databaseService.SignOutAsync();
         UserSession.SignOut();
+        SettingsPage.ApplyThemeForCurrentUser();
         await Shell.Current.GoToAsync("//LoginPage");
     }
 
