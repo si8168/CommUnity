@@ -6,6 +6,9 @@ namespace CommUnity.Views;
 
 public partial class SettingsPage : ContentPage
 {
+    private const string UserThemeKeyPrefix = "CommUnity_UserTheme_v2_";
+    private const string UserDarkModeKeyPrefix = "CommUnity_UserDarkMode_v2_";
+
     private readonly DatabaseService _databaseService;
     private readonly NotificationRegistrationService? _notificationRegistration;
     private bool _isLoadingPreferences;
@@ -32,6 +35,66 @@ public partial class SettingsPage : ContentPage
     {
     }
 
+    private static string? GetUserScopeKey()
+    {
+        var user = UserSession.CurrentUser;
+        if (user is null)
+            return null;
+        if (user.Id > 0)
+            return $"id_{user.Id}";
+        if (!string.IsNullOrWhiteSpace(user.Username))
+            return $"user_{user.Username.Trim().ToLowerInvariant()}";
+        return null;
+    }
+
+    public static void ApplyThemeForCurrentUser()
+    {
+        var defaultTheme = ThemePreviewHelper.Previews[0];
+        var scope = GetUserScopeKey();
+        if (scope is null)
+        {
+            ThemePreviewHelper.SelectTheme(defaultTheme);
+            return;
+        }
+
+        string savedThemeName = Preferences.Default.Get($"{UserThemeKeyPrefix}{scope}", defaultTheme.Name);
+        var match = ThemePreviewHelper.Previews.FirstOrDefault(t =>
+            string.Equals(t.Name, savedThemeName, StringComparison.OrdinalIgnoreCase))
+            ?? defaultTheme;
+
+        if (!UnityPointsNotificationService.CanUseThemeForUser(UserSession.CurrentUser, match.Name, out _))
+        {
+            match = defaultTheme;
+            Preferences.Default.Set($"{UserThemeKeyPrefix}{scope}", defaultTheme.Name);
+        }
+
+        ThemePreviewHelper.SelectTheme(match);
+
+        if (Preferences.Default.ContainsKey($"{UserDarkModeKeyPrefix}{scope}"))
+        {
+            bool dark = Preferences.Default.Get($"{UserDarkModeKeyPrefix}{scope}", ThemePreviewHelper.IsDarkMode);
+            ThemePreviewHelper.SetDarkMode(dark);
+        }
+    }
+
+    private static void SaveThemeForCurrentUser(string themeName)
+    {
+        var scope = GetUserScopeKey();
+        if (scope is null)
+            return;
+
+        Preferences.Default.Set($"{UserThemeKeyPrefix}{scope}", themeName);
+    }
+
+    private static void SaveDarkModeForCurrentUser(bool isDark)
+    {
+        var scope = GetUserScopeKey();
+        if (scope is null)
+            return;
+
+        Preferences.Default.Set($"{UserDarkModeKeyPrefix}{scope}", isDark);
+    }
+
     protected override async void OnAppearing()
     {
         base.OnAppearing();
@@ -47,6 +110,9 @@ public partial class SettingsPage : ContentPage
         _isLoadingPreferences = true;
         try
         {
+            ApplyThemeForCurrentUser();
+            DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
+
             bool pushEnabled = Preferences.Get("PushNotificationsEnabled", true);
             bool emailEnabled = Preferences.Get("EmailNotificationsEnabled", true);
             NotificationsSwitch.IsToggled = pushEnabled;
@@ -225,20 +291,35 @@ public partial class SettingsPage : ContentPage
     private void OnDarkModeToggled(object? sender, ToggledEventArgs e)
     {
         ThemePreviewHelper.SetDarkMode(e.Value);
+        if (!_isLoadingPreferences && !UserSession.IsGuest)
+            SaveDarkModeForCurrentUser(e.Value);
     }
 
-    private void OnThemeClicked(object? sender, EventArgs e)
+    private async void OnThemeClicked(object sender, EventArgs e)
     {
         if (UserSession.IsGuest)
             return;
 
         if (sender is Button { CommandParameter: Theme theme })
+        {
+            if (!UnityPointsNotificationService.CanUseThemeForUser(UserSession.CurrentUser, theme.Name, out int requiredPoints))
+            {
+                int currentPoints = UnityPointsNotificationService.GetBalanceForUser(UserSession.CurrentUser);
+                int needed = Math.Max(0, requiredPoints - currentPoints);
+                await DisplayAlert(
+                    "Theme Locked 🔒",
+                    $"{theme.Name} requires {requiredPoints} Unity Points. You currently have {currentPoints} Unity Points ({needed} more needed).",
+                    "Got it");
+                return;
+            }
+
             ThemePreviewHelper.SelectTheme(theme);
+            SaveThemeForCurrentUser(theme.Name);
+        }
     }
 
     private async void OnSignupClicked(object sender, EventArgs e)
     {
-        // Put registration above Login so its back and success actions return there.
         await Shell.Current.GoToAsync("//LoginPage");
         await Shell.Current.GoToAsync("SignupPage");
     }
@@ -297,6 +378,7 @@ public partial class SettingsPage : ContentPage
 
             await _databaseService.SignOutAsync();
             UserSession.SignOut();
+            ApplyThemeForCurrentUser();
             await Shell.Current.GoToAsync("//LoginPage");
         }
     }
@@ -325,6 +407,7 @@ public partial class SettingsPage : ContentPage
             }
 
             UserSession.SignOut();
+            ApplyThemeForCurrentUser();
             await DisplayAlert("Account Deleted", "Your account has been removed.", "OK");
             await Shell.Current.GoToAsync("//LoginPage");
         }
