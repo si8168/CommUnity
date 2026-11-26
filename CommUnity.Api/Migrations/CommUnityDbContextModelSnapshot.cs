@@ -91,6 +91,42 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("ModerationHistory");
                 });
 
+            modelBuilder.Entity("CommUnity.Api.Data.RewardAction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("HasRolled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LastDelta")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LastRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ActionKey")
+                        .IsUnique();
+
+                    b.ToTable("RewardActions");
+                });
+
             modelBuilder.Entity("CommUnity.Api.Data.ReportedContent", b =>
                 {
                     b.Property<int>("Id")
@@ -435,6 +471,9 @@ namespace CommUnity.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("PointsBalance")
+                        .HasColumnType("int");
+
                     b.Property<bool>("PushNotificationsEnabled")
                         .HasColumnType("bit");
 
@@ -506,6 +545,15 @@ namespace CommUnity.Api.Migrations
                 });
 
             modelBuilder.Entity("CommUnity.Api.Data.BadgeActivity", b =>
+                {
+                    b.HasOne("CommUnity.Shared.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CommUnity.Api.Data.RewardAction", b =>
                 {
                     b.HasOne("CommUnity.Shared.Models.User", null)
                         .WithMany()

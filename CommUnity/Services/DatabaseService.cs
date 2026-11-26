@@ -263,6 +263,42 @@ public class DatabaseService
     public Task<List<AdminUser>> GetAdminUsersAsync(bool forceRefresh = false) =>
         GetCachedListAsync<AdminUser>("api/admin/users", forceRefresh);
 
+    private sealed record PointsBalanceResponse(int PointsBalance);
+    public sealed record RewardResult(int PointsBalance, int Delta, bool IsActive, bool FirstAction);
+
+    public async Task<int> GetMyPointsAsync()
+    {
+        var user = await _httpClient.GetFromJsonAsync<User>("api/Users/me", _jsonOptions)
+            ?? throw new JsonException("The API returned an empty user profile.");
+        return user.PointsBalance;
+    }
+
+    public async Task<RewardResult> ApplyRewardAsync(string actionKey, bool isActive, Guid requestId)
+    {
+        using var response = await _httpClient.PostAsJsonAsync("api/rewards", new
+        {
+            ActionKey = actionKey,
+            IsActive = isActive,
+            RequestId = requestId
+        });
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RewardResult>(_jsonOptions)
+            ?? throw new JsonException("The API returned no reward result.");
+    }
+
+    public async Task<int> AdjustAdminUserPointsAsync(int id, int delta, int expectedBalance)
+    {
+        using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/points", new
+        {
+            Delta = delta,
+            ExpectedBalance = expectedBalance
+        });
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+        var result = await response.Content.ReadFromJsonAsync<PointsBalanceResponse>(_jsonOptions);
+        return result?.PointsBalance ?? throw new JsonException("The API returned no points balance.");
+    }
+
     public async Task SetAdminUserRoleAsync(int id, string role)
     {
         using var response = await _httpClient.PutAsJsonAsync($"api/admin/users/{id}/role", new { Role = role });

@@ -8,6 +8,7 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
     public string Role { get; set; } = "Standard";
     public bool IsDisabled { get; set; }
+    public int PointsBalance { get; set; }
     public DateTime DateCreated { get; set; } = DateTime.UtcNow;
     public string? FcmToken { get; set; }
     public bool PushNotificationsEnabled { get; set; } = true;

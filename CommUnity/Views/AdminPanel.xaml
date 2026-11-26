@@ -5,7 +5,7 @@
              x:Class="CommUnity.Views.AdminPanel"
              Title="Admin Panel"
              BackgroundColor="{DynamicResource ThemeBackgroundColor}">
-    <ScrollView>
+    <ScrollView x:Name="AdminScrollView">
         <VerticalStackLayout Padding="20,20,20,36" Spacing="22" MaximumWidthRequest="920" HorizontalOptions="Center">
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="24" Stroke="{DynamicResource ThemeBorderBrush}" StrokeShape="RoundRectangle 24">
                 <VerticalStackLayout Spacing="10">
@@ -26,7 +26,8 @@
             <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
 
             <!-- Unity Points Management (Admin Panel Only) -->
-            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+            <Border x:Name="PointsSection"
+                    BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                     Padding="20"
                     Stroke="{DynamicResource ThemeAccentColor}"
                     StrokeThickness="1.2"
@@ -44,12 +45,35 @@
                             Stroke="{DynamicResource ThemeBorderColor}"
                             StrokeShape="RoundRectangle 12"
                             Padding="10,4">
-                        <Picker x:Name="PointsTargetUserPicker"
-                                Title="Select a user..."
-                                ItemDisplayBinding="{Binding Username}"
-                                TitleColor="{DynamicResource ThemeMutedTextColor}"
-                                TextColor="{DynamicResource ThemeTextColor}" />
+                        <Entry x:Name="PointsTargetUserEntry"
+                               Placeholder="Search for a username"
+                               ClearButtonVisibility="WhileEditing"
+                               TextChanged="OnPointsTargetTextChanged"
+                               PlaceholderColor="{DynamicResource ThemeMutedTextColor}"
+                               TextColor="{DynamicResource ThemeTextColor}" />
                     </Border>
+
+                    <CollectionView x:Name="PointsSuggestions"
+                                    HeightRequest="180"
+                                    IsVisible="False"
+                                    SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:AdminUser">
+                                <Button Text="{Binding Username}"
+                                        CommandParameter="{Binding .}"
+                                        Clicked="OnPointsSuggestionClicked"
+                                        HorizontalOptions="Fill" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Label x:Name="PointsSelectedUserLabel"
+                           IsVisible="False"
+                           FontSize="12"
+                           TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label x:Name="PointsSelectedBalanceLabel"
+                           IsVisible="False"
+                           FontSize="12"
+                           TextColor="{DynamicResource ThemeMutedTextColor}" />
 
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                         <Entry x:Name="PointsAmountEntry"
@@ -178,6 +202,7 @@
                                             <VerticalStackLayout Grid.Column="1" Spacing="2">
                                                 <Label Text="{Binding Username}" FontAttributes="Bold" FontSize="16" TextColor="{DynamicResource ThemeTextColor}" />
                                                 <Label Text="{Binding Email}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" LineBreakMode="TailTruncation" />
+                                                <Label Text="{Binding PointsDisplay}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
                                             </VerticalStackLayout>
                                             <VerticalStackLayout Grid.Column="2" HorizontalOptions="End" Spacing="2">
                                                 <Label Text="{Binding Role}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="End" TextColor="{DynamicResource ThemeTextColor}" />
@@ -185,6 +210,7 @@
                                             </VerticalStackLayout>
                                         </Grid>
                                         <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Center">
+                                            <Button Text="Apply Points" CommandParameter="{Binding .}" Clicked="OnApplyPointsClicked" Margin="0,0,8,8" />
                                             <Button Text="Change username" CommandParameter="{Binding .}" Clicked="OnUsernameClicked" Margin="0,0,8,8" />
                                             <Button Text="Change role" CommandParameter="{Binding .}" Clicked="OnRoleClicked" Margin="0,0,8,8" />
                                             <Button Text="{Binding StatusAction}" CommandParameter="{Binding .}" Clicked="OnStatusClicked" Margin="0,0,8,8" />
