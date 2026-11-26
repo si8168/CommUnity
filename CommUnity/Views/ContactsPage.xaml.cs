@@ -7,7 +7,7 @@ public partial class ContactsPage : ContentPage
     public ContactsPage()
     {
         InitializeComponent();
-        ResourceList.ItemsSource = QuickResourceCatalog.Entries;
+        ResourceList.ItemsSource = QuickResourceCatalog.Search(null);
     }
 
     private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)

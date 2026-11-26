@@ -15,7 +15,7 @@
                        TextChanged="OnSearchTextChanged" />
         </VerticalStackLayout>
 
-        <CollectionView x:Name="ResourceList" Grid.Row="1">
+        <CollectionView x:Name="ResourceList" Grid.Row="1" IsGrouped="True">
             <CollectionView.EmptyView>
                 <Label Text="No matching resources. Try a different search."
                        FontSize="13" Margin="0,16" HorizontalTextAlignment="Center" />
@@ -23,18 +23,22 @@
             <CollectionView.ItemsLayout>
                 <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
             </CollectionView.ItemsLayout>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="views:QuickResourceGroup">
+                    <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold"
+                           Margin="0,8,0,4" HorizontalTextAlignment="Center"
+                           SemanticProperties.HeadingLevel="Level2" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
             <CollectionView.ItemTemplate>
                 <DataTemplate x:DataType="views:QuickResource">
                     <Border Padding="12,8" StrokeShape="RoundRectangle 14"
                             Stroke="{DynamicResource ThemeBorderBrush}"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}">
                         <VerticalStackLayout Spacing="3">
-                            <Label Text="{Binding Category}" FontSize="11" FontAttributes="Bold"
-                                   HorizontalTextAlignment="Center"
-                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
                             <Label Text="{Binding Name}" FontSize="17" FontAttributes="Bold"
                                    HorizontalTextAlignment="Center"
-                                   SemanticProperties.HeadingLevel="Level2" />
+                                   SemanticProperties.HeadingLevel="Level3" />
                             <Label Text="{Binding Contact}" IsVisible="{Binding HasContact}"
                                    FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
                             <Label Text="{Binding Description}" FontSize="13"
