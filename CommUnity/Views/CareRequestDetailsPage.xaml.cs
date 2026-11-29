@@ -36,6 +36,7 @@ public partial class CareRequestDetailsPage : ContentPage, IQueryAttributable
 
     private async Task LoadRequestAsync()
     {
+        DeleteRequestButton.IsVisible = false;
         if (_requestId <= 0)
         {
             TitleLabel.Text = "No request selected";
@@ -54,8 +55,11 @@ public partial class CareRequestDetailsPage : ContentPage, IQueryAttributable
             OwnerLabel.Text = $"Requested by {_request.RequesterName}";
             DateLabel.Text = _request.DateCreated.ToLocalTime().ToString("dd MMM yyyy, h:mm tt");
             StatusLabel.Text = $"Status: {_request.Status}";
-            OwnerControls.IsVisible = string.Equals(_request.RequesterEmail, _session.CurrentUserEmail,
+            OwnerControls.IsVisible = !string.IsNullOrWhiteSpace(_session.CurrentUserEmail) &&
+                string.Equals(_request.RequesterEmail, _session.CurrentUserEmail,
                 StringComparison.OrdinalIgnoreCase);
+            DeleteRequestButton.IsVisible = UserSession.IsAdmin ||
+                (!string.IsNullOrWhiteSpace(_session.CurrentUserEmail) && OwnerControls.IsVisible);
             StatusPicker.SelectedItem = _request.Status;
             PostCommentButton.IsEnabled = !string.IsNullOrWhiteSpace(_session.CurrentUserEmail);
             CommentEditor.IsEnabled = PostCommentButton.IsEnabled;
@@ -117,5 +121,24 @@ public partial class CareRequestDetailsPage : ContentPage, IQueryAttributable
             await DisplayAlert("Status not saved", "Please try again.", "OK");
         }
         finally { SaveStatusButton.IsEnabled = true; }
+    }
+
+    private async void OnDeleteRequestClicked(object sender, EventArgs e)
+    {
+        if (_request is null || !DeleteRequestButton.IsVisible) return;
+        if (!await DisplayAlert("Delete request?", "Permanently delete this care request and its comments?",
+                "Delete", "Cancel")) return;
+
+        DeleteRequestButton.IsEnabled = false;
+        try
+        {
+            await _databaseService.DeleteCareRequestAsync(_request.Id);
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Request not deleted", "Could not delete this request. Please try again.", "OK");
+            DeleteRequestButton.IsEnabled = true;
+        }
     }
 }

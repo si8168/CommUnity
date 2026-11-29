@@ -107,6 +107,7 @@ public class VolunteerTasksController : ControllerBase
             return Forbid();
 
         volunteerTask.Id = 0;
+        volunteerTask.CreatorEmail = User.FindFirstValue(ClaimTypes.Email)!;
         _context.VolunteerTasks.Add(volunteerTask);
         _context.BadgeActivities.Add(new BadgeActivity
         {
@@ -174,6 +175,33 @@ public class VolunteerTasksController : ControllerBase
     {
         var task = await _context.VolunteerTasks.FindAsync(id);
         return task is null ? NotFound() : task;
+    }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteVolunteerTask(int id)
+    {
+        if (id <= 0) return NotFound();
+        var task = await _context.VolunteerTasks.FindAsync(id);
+        if (task is null) return NotFound();
+
+        var email = User.FindFirstValue(ClaimTypes.Email);
+        var isAdmin = User.IsInRole("Admin");
+        if (!isAdmin && (string.IsNullOrWhiteSpace(email) ||
+            !string.Equals(task.CreatorEmail, email, StringComparison.OrdinalIgnoreCase)))
+            return Forbid();
+
+        _context.VolunteerTasks.Remove(task);
+        if (isAdmin)
+            _context.ModerationHistory.Add(new ModerationHistoryEntry
+            {
+                ActorUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+                ActorName = User.FindFirstValue(ClaimTypes.Name) ?? "Admin",
+                Action = "Volunteer task deleted",
+                Target = $"Volunteer task #{id}",
+                Details = $"Deleted '{task.Title[..Math.Min(task.Title.Length, 900)]}'."
+            });
+        await _context.SaveChangesAsync();
+        return NoContent();
     }
 
     [HttpPost("{id:int}/claim")]

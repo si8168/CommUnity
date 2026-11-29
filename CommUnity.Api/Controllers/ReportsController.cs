@@ -83,11 +83,16 @@ public class ReportsController : ControllerBase
             ? _context.Reports.AsQueryable()
             : _context.Reports.Where(report => report.LastChangedUtcTicks >= since!.Value);
         var reports = await ProjectReports(query).ToListAsync(HttpContext.RequestAborted);
+        var deletedIds = fullSnapshot ? new List<int>() : await _context.ReportDeletions.AsNoTracking()
+            .Where(deletion => deletion.DeletedAtUtcTicks >= since!.Value &&
+                               deletion.DeletedAtUtcTicks <= cursor)
+            .Select(deletion => deletion.ReportId).ToListAsync(HttpContext.RequestAborted);
         return new ReportSyncResponse
         {
             CursorUtcTicks = cursor,
             IsFullSnapshot = fullSnapshot,
-            Reports = reports.Select(WithImageUrl).ToList()
+            Reports = reports.Select(WithImageUrl).ToList(),
+            DeletedReportIds = deletedIds
         };
     }
 
@@ -153,6 +158,37 @@ public class ReportsController : ControllerBase
         return report is null ? NotFound() : WithImageUrl(report);
     }
 
+    [HttpDelete("{id:int}")]
+    [Authorize]
+    public async Task<IActionResult> DeleteReport(int id)
+    {
+        if (id <= 0) return NotFound();
+        var report = await _context.Reports.FindAsync(id);
+        if (report is null) return NotFound();
+
+        var isAdmin = User.IsInRole("Admin");
+        var userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        if (!isAdmin && report.UserId != userId) return Forbid();
+
+        _context.Reports.Remove(report);
+        _context.ReportDeletions.Add(new ReportDeletion
+        {
+            ReportId = id,
+            DeletedAtUtcTicks = DateTime.UtcNow.Ticks
+        });
+        if (isAdmin)
+            _context.ModerationHistory.Add(new ModerationHistoryEntry
+            {
+                ActorUserId = userId,
+                ActorName = User.FindFirstValue(ClaimTypes.Name) ?? "Admin",
+                Action = "Community report deleted",
+                Target = $"Report #{id}",
+                Details = $"Deleted '{report.Title[..Math.Min(report.Title.Length, 900)]}'."
+            });
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpPost]
     [AllowAnonymous]
     public async Task<ActionResult<Report>> PostReport(Report report)
@@ -165,8 +201,8 @@ public class ReportsController : ControllerBase
             report.DateCreated = report.DateSubmitted;
             report.Status = "Active";
             report.LastChangedUtcTicks = report.DateSubmitted.Ticks;
-            if (int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var claimUserId) && claimUserId > 0)
-                report.UserId = claimUserId;
+            report.UserId = int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var claimUserId) && claimUserId > 0
+                ? claimUserId : 0;
             report.AuthorDisplayName = report.UserId > 0
                 ? (User.Identity?.Name ?? report.AuthorDisplayName)
                 : null;

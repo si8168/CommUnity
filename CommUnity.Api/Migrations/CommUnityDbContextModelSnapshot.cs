@@ -502,6 +502,21 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("CommUnity.Api.Data.ReportDeletion", b =>
+                {
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DeletedAtUtcTicks")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ReportId");
+
+                    b.HasIndex("DeletedAtUtcTicks");
+
+                    b.ToTable("ReportDeletions");
+                });
+
             modelBuilder.Entity("CommUnity.Shared.Models.VolunteerTask", b =>
                 {
                     b.Property<int>("Id")
@@ -513,6 +528,11 @@ namespace CommUnity.Api.Migrations
                     b.Property<string>("AssignedVolunteerEmail")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CreatorEmail")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
 
                     b.Property<DateTime>("DateScheduled")
                         .HasColumnType("datetime2");

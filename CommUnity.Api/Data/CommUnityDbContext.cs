@@ -14,6 +14,7 @@ namespace CommUnity.Api.Data
         public DbSet<CareRequestComment> CareRequestComments { get; set; }
         public DbSet<Message> Messages { get; set; }
         public DbSet<Report> Reports { get; set; }
+        public DbSet<ReportDeletion> ReportDeletions { get; set; }
         public DbSet<ReportVote> ReportVotes { get; set; }
         public DbSet<ReportStatusChange> ReportStatusChanges { get; set; }
         public DbSet<User> Users { get; set; }
@@ -53,6 +54,12 @@ namespace CommUnity.Api.Data
 
             modelBuilder.Entity<Report>()
                 .HasIndex(report => report.LastChangedUtcTicks);
+            modelBuilder.Entity<ReportDeletion>(entity =>
+            {
+                entity.HasKey(deletion => deletion.ReportId);
+                entity.Property(deletion => deletion.ReportId).ValueGeneratedNever();
+                entity.HasIndex(deletion => deletion.DeletedAtUtcTicks);
+            });
 
             modelBuilder.Entity<ReportVote>(entity =>
             {
@@ -93,6 +100,8 @@ namespace CommUnity.Api.Data
                 entity.Property(entry => entry.Details).HasMaxLength(1000);
                 entity.HasIndex(entry => entry.CreatedAtUtc);
             });
+            modelBuilder.Entity<VolunteerTask>()
+                .Property(task => task.CreatorEmail).HasMaxLength(256);
         }
     }
 }

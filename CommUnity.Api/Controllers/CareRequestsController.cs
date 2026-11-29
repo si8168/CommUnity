@@ -46,6 +46,33 @@ public class CareRequestsController : ControllerBase
         return request is null ? NotFound() : request;
     }
 
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteCareRequest(int id)
+    {
+        if (id <= 0) return NotFound();
+        var request = await _context.CareRequests.FindAsync(id);
+        if (request is null) return NotFound();
+
+        var email = User.FindFirstValue(ClaimTypes.Email);
+        var isAdmin = User.IsInRole("Admin");
+        if (!isAdmin && (string.IsNullOrWhiteSpace(email) ||
+            !string.Equals(request.RequesterEmail, email, StringComparison.OrdinalIgnoreCase)))
+            return Forbid();
+
+        _context.CareRequests.Remove(request);
+        if (isAdmin)
+            _context.ModerationHistory.Add(new ModerationHistoryEntry
+            {
+                ActorUserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
+                ActorName = User.FindFirstValue(ClaimTypes.Name) ?? "Admin",
+                Action = "Care request deleted",
+                Target = $"Care request #{id}",
+                Details = $"Deleted '{request.Title[..Math.Min(request.Title.Length, 900)]}'."
+            });
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
     private async Task PopulateRequesterNamesAsync(IReadOnlyCollection<CareRequest> requests)
     {
         var emails = requests.Select(request => request.RequesterEmail)

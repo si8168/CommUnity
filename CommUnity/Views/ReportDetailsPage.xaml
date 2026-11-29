@@ -31,6 +31,8 @@
                     IsVisible="False"
                     Clicked="OnMessageReporterClicked"
                     Style="{StaticResource SecondaryButtonStyle}" />
+            <Button x:Name="DeleteReportButton" Text="Delete report" IsVisible="False"
+                    Clicked="OnDeleteReportClicked" Style="{StaticResource SecondaryButtonStyle}" />
             <Label Text="Status history" FontSize="18" FontAttributes="Bold" Margin="0,12,0,0"/>
             <Label x:Name="HistoryLabel" FontSize="14" TextColor="Gray"/>
             <VerticalStackLayout x:Name="AdminControls" IsVisible="False" Spacing="10" Margin="0,14,0,0">
