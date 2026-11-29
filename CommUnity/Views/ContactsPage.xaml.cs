@@ -26,23 +26,14 @@ public partial class ContactsPage : ContentPage
         button.IsEnabled = false;
         try
         {
-            try
-            {
-                if (await Browser.Default.OpenAsync(new Uri(website), BrowserLaunchMode.External))
-                    return;
-            }
-            catch (FeatureNotSupportedException)
-            {
-                // Use the in-app viewer when an external browser is unavailable.
-            }
-#if ANDROID
-            catch (Android.Content.ActivityNotFoundException)
-            {
-                // Some MAUI versions report a missing browser directly.
-            }
-#endif
+            if (await TryOpenExternalWebsiteAsync(website))
+                return;
 
-            await ShowWebsiteAsync(website);
+#if ANDROID
+            await DisplayAlert("Chrome unavailable", "Install or enable Google Chrome to open website links.", "OK");
+#else
+            await DisplayAlert("Website unavailable", "Your device couldn't open this link.", "OK");
+#endif
         }
         finally
         {
@@ -50,42 +41,36 @@ public partial class ContactsPage : ContentPage
         }
     }
 
-    private Task ShowWebsiteAsync(string website)
+#if ANDROID
+    private static Task<bool> TryOpenExternalWebsiteAsync(string website)
     {
-        var closeButton = new Button { Text = "Back to contacts", HorizontalOptions = LayoutOptions.Center };
-        var status = new Label { Text = "Loading website…", HorizontalTextAlignment = TextAlignment.Center };
-        var webView = new WebView();
-        webView.Navigating += (_, _) =>
-        {
-            status.Text = "Loading website…";
-            status.IsVisible = true;
-        };
-        webView.Navigated += (_, args) =>
-        {
-            status.Text = "Couldn't load this website.";
-            status.IsVisible = args.Result != WebNavigationResult.Success;
-        };
-        webView.Source = new UrlWebViewSource { Url = website };
+        using var uri = Android.Net.Uri.Parse(website);
+        using var intent = new Android.Content.Intent(Android.Content.Intent.ActionView, uri);
+        intent.AddCategory(Android.Content.Intent.CategoryBrowsable);
+        intent.AddFlags(Android.Content.ActivityFlags.NewTask);
+        intent.SetPackage("com.android.chrome");
 
-        var content = new Grid
+        try
         {
-            RowDefinitions =
-            {
-                new RowDefinition(GridLength.Auto),
-                new RowDefinition(GridLength.Auto),
-                new RowDefinition(GridLength.Star)
-            }
-        };
-        content.Add(closeButton, 0, 0);
-        content.Add(status, 0, 1);
-        content.Add(webView, 0, 2);
-
-        var page = new ContentPage { Content = content };
-        closeButton.Clicked += async (_, _) =>
+            Android.App.Application.Context.StartActivity(intent);
+            return Task.FromResult(true);
+        }
+        catch (Android.Content.ActivityNotFoundException)
         {
-            closeButton.IsEnabled = false;
-            await page.Navigation.PopModalAsync();
-        };
-        return Navigation.PushModalAsync(page);
+            return Task.FromResult(false);
+        }
     }
+#else
+    private static async Task<bool> TryOpenExternalWebsiteAsync(string website)
+    {
+        try
+        {
+            return await Browser.Default.OpenAsync(new Uri(website), BrowserLaunchMode.External);
+        }
+        catch (FeatureNotSupportedException)
+        {
+            return false;
+        }
+    }
+#endif
 }
