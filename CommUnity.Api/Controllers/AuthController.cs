@@ -18,7 +18,7 @@ public sealed class AuthController(
 {
     public sealed record RegisterRequest(string Username, string Email, string Password);
     public sealed record LoginRequest(string Email, string Password);
-    public sealed record UserProfile(int Id, string Username, string Email, string Role, DateTime DateCreated);
+    public sealed record UserProfile(int Id, string Username, string Email, string Role, DateTime DateCreated, int PointsBalance);
     public sealed record LoginResponse(string Token, UserProfile User);
 
     [HttpPost("register")]
@@ -78,7 +78,7 @@ public sealed class AuthController(
 
         var token = await sessions.CreateAsync(user.Id, user.Email, user.Role);
         return new LoginResponse(token,
-            new UserProfile(user.Id, user.Username, user.Email, user.Role, user.DateCreated));
+            new UserProfile(user.Id, user.Username, user.Email, user.Role, user.DateCreated, user.PointsBalance));
     }
 
     [HttpPost("logout")]

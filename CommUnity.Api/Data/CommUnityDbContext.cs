@@ -21,9 +21,18 @@ namespace CommUnity.Api.Data
         public DbSet<ReportedContent> ReportedContent { get; set; }
         public DbSet<ModerationHistoryEntry> ModerationHistory { get; set; }
         public DbSet<VolunteerTask> VolunteerTasks { get; set; }
+        public DbSet<RewardAction> RewardActions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<RewardAction>(entity =>
+            {
+                entity.Property(action => action.ActionKey).HasMaxLength(120);
+                entity.HasIndex(action => new { action.UserId, action.ActionKey }).IsUnique();
+                entity.HasOne<User>().WithMany().HasForeignKey(action => action.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
             modelBuilder.Entity<CareRequestComment>(entity =>
             {
                 entity.Property(comment => comment.AuthorEmail).HasMaxLength(256);

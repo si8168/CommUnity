@@ -26,8 +26,48 @@ public sealed class AdminController(
     [HttpGet("users")]
     public async Task<IActionResult> GetUsers() => Ok(await database.Users.AsNoTracking()
         .OrderBy(user => user.Username)
-        .Select(user => new { user.Id, user.Username, user.Email, user.Role, user.IsDisabled, user.DateCreated })
+        .Select(user => new { user.Id, user.Username, user.Email, user.Role, user.IsDisabled, user.DateCreated, user.PointsBalance })
         .ToListAsync());
+
+    [HttpPut("users/{id:int}/points")]
+    public async Task<IActionResult> AdjustPoints(int id, [FromBody] PointsChange change, CancellationToken cancellationToken)
+    {
+        if (change is null || change.ExpectedBalance < 0 ||
+            change.Delta is < -100_000 or > 100_000 or 0)
+            return BadRequest("Enter a points change between 1 and 100,000.");
+
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var user = await database.Users.AsNoTracking()
+            .Where(candidate => candidate.Id == id)
+            .Select(candidate => new { candidate.Username })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (user is null) return NotFound();
+
+        var balance = await PointBalances.TryAdjustAsync(database, id, change.ExpectedBalance,
+            change.Delta, cancellationToken);
+        if (balance is null) return Conflict("The points balance changed. Refresh and try again.");
+
+        int appliedDelta = balance.Value - change.ExpectedBalance;
+        RecordAction("Unity Points adjusted", user.Username,
+            $"Changed by {appliedDelta:+#;-#;0} to {balance.Value} points.");
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        try
+        {
+            if (appliedDelta != 0)
+                await pushService.SendToUserAsync(
+                    recipientUserId: id,
+                    title: "Unity Points updated",
+                    body: $"Your balance changed by {appliedDelta:+#;-#} to {balance.Value} Unity Points.",
+                    data: new Dictionary<string, string> { ["type"] = "unity_points_adjusted" });
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to send Unity Points notification to user {UserId}", id);
+        }
+        return Ok(new { PointsBalance = balance.Value });
+    }
 
     [HttpGet("content-reports")]
     public async Task<IActionResult> GetContentReports() => Ok(await database.ReportedContent.AsNoTracking()

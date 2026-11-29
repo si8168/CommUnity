@@ -39,6 +39,7 @@ public class UsersController : ControllerBase
             user.Email,
             user.Role,
             user.DateCreated,
+            user.PointsBalance,
             user.PushNotificationsEnabled,
             user.MessagesPushEnabled,
             user.MessagesEmailEnabled,
@@ -183,7 +184,7 @@ public class UsersController : ControllerBase
             }
         }
 
-        return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated });
+        return Ok(new { user.Id, user.Username, user.Email, user.Role, user.DateCreated, user.PointsBalance });
     }
 
     [HttpDelete("me")]

@@ -50,6 +50,7 @@ public partial class Home : ContentPage
     private readonly List<LearningHubItem> _allLearningItems = [];
     private readonly HashSet<string> _claimedPerkCodes = [];
     private readonly HashSet<string> _persistedActiveKeys = [];
+    private readonly Dictionary<string, Guid> _pendingRewardRequests = [];
 
     private string _activeBulletinFilter = "ALL";
     private string _activeLearningFilter = "ALL";
@@ -57,12 +58,14 @@ public partial class Home : ContentPage
     private string? _userPollVote; // "A" or "B"
     private int _tickerIndex;
     private int _colorIndex;
-    private int _unityPoints = 140;
+    private int _unityPoints;
     private int _streakDays = 3;
     private int _votesA = 18;
     private int _votesB = 11;
     private int _reminderPerDay = 1;
     private bool _hasShownStartupAd = true;
+    private bool _rewardActionBusy;
+    private string? _pendingNoteId;
     private object? _editingTarget;
 
     private IDispatcherTimer? _wellnessTimer;
@@ -77,9 +80,12 @@ public partial class Home : ContentPage
     public ObservableCollection<CommunityVideoItem> CommunityVideos { get; } = [];
     public ObservableCollection<CafePerkItem> CafePerks { get; } = [];
 
-    public Home()
+    private readonly DatabaseService _databaseService;
+
+    public Home(DatabaseService databaseService)
     {
         InitializeComponent();
+        _databaseService = databaseService;
         BindingContext = this;
 
         LoadPersistedState();
@@ -137,8 +143,8 @@ public partial class Home : ContentPage
 
     private void SavePersistedState()
     {
-        // TODO: Sync Unity Points, poll vote, claimed perks, and saved states to backend API here
-        UnityPointsNotificationService.SetBalanceForUser(UserSession.CurrentUser, _unityPoints);
+        if (UserSession.CurrentUser is null)
+            UnityPointsNotificationService.SetBalanceForUser(null, _unityPoints);
         Preferences.Default.Set(PrefsStreakKey, _streakDays);
         Preferences.Default.Set(PrefsVotesAKey, _votesA);
         Preferences.Default.Set(PrefsVotesBKey, _votesB);
@@ -376,10 +382,10 @@ public partial class Home : ContentPage
         try
         {
             LoadPersistedState();
+            await RefreshPointsAsync();
             OnPropertyChanged(nameof(IsAdminMode));
             ConfigureHeroFocalHeight();
             ConfigureDashboard();
-            await CheckAndShowPendingPointsGrantsAsync();
             UpdateFrequencyButtonsUI(_reminderPerDay);
             StartTickerAutoCycle();
             StartWellnessTimerIfConfigured();
@@ -404,32 +410,21 @@ public partial class Home : ContentPage
         _wellnessTimer?.Stop();
     }
 
-    private async Task CheckAndShowPendingPointsGrantsAsync()
+    private async Task RefreshPointsAsync()
     {
         if (UserSession.CurrentUser is null)
             return;
 
-        var pending = UnityPointsNotificationService.ConsumePendingGrantsForUser(UserSession.CurrentUser);
-        if (pending.Count == 0)
-            return;
-
-        _unityPoints = UnityPointsNotificationService.GetBalanceForUser(UserSession.CurrentUser);
-        UpdatePointsAndBadgeDisplays();
-
-        int totalDelta = pending.Sum(p => p.Delta);
-        string sign = totalDelta >= 0 ? "+" : "-";
-        int absDelta = Math.Abs(totalDelta);
-        string grantedBy = pending.Last().GrantedBy;
-
-        string title = totalDelta >= 0
-            ? $"✦ {sign}{absDelta} Unity Points Received!"
-            : $"✦ {sign}{absDelta} Unity Points Adjusted";
-
-        string message = totalDelta >= 0
-            ? $"{grantedBy} sent you +{absDelta} Unity Points! Your balance is now {_unityPoints} Unity Points."
-            : $"{grantedBy} adjusted your balance by -{absDelta} Unity Points. Your balance is now {_unityPoints} Unity Points.";
-
-        await DisplayAlert(title, message, "Awesome!");
+        try
+        {
+            _unityPoints = await _databaseService.GetMyPointsAsync();
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+            UpdatePointsAndBadgeDisplays();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Points refresh failed]: {ex.Message}");
+        }
     }
 
     private void StartTickerAutoCycle()
@@ -473,43 +468,54 @@ public partial class Home : ContentPage
         AdminPanel.IsVisible = isAdmin || role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void AdjustUnityPoints(int delta)
+    private void AdjustGuestPoints(int delta)
     {
         _unityPoints = Math.Max(0, _unityPoints + delta);
         SavePersistedState();
         UpdatePointsAndBadgeDisplays();
     }
 
-    // Chance-based point roll on first-time engagement (no point farming on re-toggle)
-    private string RollChancePointsForFirstTimeAction(string actionLabel)
+    private async Task<string?> ApplyRewardActionAsync(string actionKey, bool isActive, string actionLabel)
     {
-        int roll = Random.Shared.Next(1, 101);
-        if (roll <= 65)
+        if (UserSession.CurrentUser is null)
         {
-            int gain = Random.Shared.Next(2, 6); // +2 to +5 Unity Points
-            AdjustUnityPoints(gain);
-            return $"Nice! You rolled +{gain} Unity Points for {actionLabel}.";
+            int roll = Random.Shared.Next(1, 101);
+            int delta = isActive
+                ? roll <= 65 ? Random.Shared.Next(2, 6)
+                    : roll <= 82 ? -Random.Shared.Next(1, 3) : 0
+                : roll <= 45 ? -Random.Shared.Next(1, 4) : 0;
+            AdjustGuestPoints(delta);
+            return FormatRewardMessage(actionLabel, isActive, delta);
         }
-        if (roll <= 82)
+
+        string requestKey = $"{actionKey}:{isActive}";
+        if (!_pendingRewardRequests.TryGetValue(requestKey, out Guid requestId))
         {
-            int loss = Random.Shared.Next(1, 3); // -1 to -2 Unity Points
-            AdjustUnityPoints(-loss);
-            return $"Oof — a quick {actionLabel} slip cost -{loss} Unity Points!";
+            requestId = Guid.NewGuid();
+            _pendingRewardRequests[requestKey] = requestId;
         }
-        return $"Recorded {actionLabel} (no point change on this roll).";
+
+        try
+        {
+            var result = await _databaseService.ApplyRewardAsync(actionKey, isActive, requestId);
+            _pendingRewardRequests.Remove(requestKey);
+            _unityPoints = result.PointsBalance;
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+            UpdatePointsAndBadgeDisplays();
+            return FormatRewardMessage(actionLabel, isActive, result.Delta);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Reward action failed]: {ex.Message}");
+            return null;
+        }
     }
 
-    // Chance of losing points if un-joining/cancelling a saved item
-    private string RollChanceOnUnjoin(string itemLabel)
-    {
-        if (Random.Shared.Next(1, 101) <= 45)
-        {
-            int loss = Random.Shared.Next(1, 4); // -1 to -3 Unity Points
-            AdjustUnityPoints(-loss);
-            return $"Left {itemLabel} — lost {loss} Unity Points for backing out.";
-        }
-        return $"Removed {itemLabel}.";
-    }
+    private static string FormatRewardMessage(string actionLabel, bool isActive, int delta) =>
+        delta > 0 ? $"Nice! You earned +{delta} Unity Points for {actionLabel}."
+        : delta < 0 ? $"{(isActive ? "A slip while" : "Backing out of")} {actionLabel} cost {-delta} Unity Points."
+        : isActive ? $"Recorded {actionLabel}. No points changed this time."
+        : $"Removed {actionLabel}. No points changed this time.";
 
     private bool HasRainbowUnlocked() => _unityPoints >= RainbowUnlockPoints;
     private bool HasGalaxyUnlocked() => _unityPoints >= GalaxyUnlockPoints;
@@ -836,6 +842,7 @@ public partial class Home : ContentPage
 
     private async void OnAddBulletinNoteClicked(object sender, EventArgs e)
     {
+        if (_rewardActionBusy) return;
         string title = NewNoteTitleEntry.Text?.Trim() ?? string.Empty;
         string body = NewNoteBodyEntry.Text?.Trim() ?? string.Empty;
 
@@ -857,50 +864,58 @@ public partial class Home : ContentPage
             ? $"Posted by {name}"
             : "Posted by Neighbour";
 
-        string id = $"note-{Guid.NewGuid():N}";
+        string id = _pendingNoteId ??= $"note-{Guid.NewGuid():N}";
         var created = new BulletinNoteItem(id, catKey, selectedCategory, author, title, body, color, 0)
         {
             PointsAwarded = true
         };
 
-        _allBulletinNotes.Insert(0, created);
-        RefreshBulletinFilter();
+        _rewardActionBusy = true;
+        try
+        {
+            string? message = await ApplyRewardActionAsync($"pin:{id}", true, "pinning a note");
+            if (message is null)
+            {
+                await DisplayAlert("Note Not Pinned", "The reward action could not be saved to the API. Please try again.", "OK");
+                return;
+            }
 
-        NewNoteTitleEntry.Text = string.Empty;
-        NewNoteBodyEntry.Text = string.Empty;
-        PinNoteComposer.IsVisible = false;
-
-        string rollMsg = RollChancePointsForFirstTimeAction("pinning a note");
-        await DisplayAlert("Note Pinned", rollMsg, "OK");
+            _allBulletinNotes.Insert(0, created);
+            _pendingNoteId = null;
+            RefreshBulletinFilter();
+            NewNoteTitleEntry.Text = string.Empty;
+            NewNoteBodyEntry.Text = string.Empty;
+            PinNoteComposer.IsVisible = false;
+            await DisplayAlert("Note Pinned", message, "OK");
+        }
+        finally { _rewardActionBusy = false; }
     }
 
     private async void OnBulletinInterestClicked(object sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: BulletinNoteItem note })
+        if (_rewardActionBusy || sender is not Button { CommandParameter: BulletinNoteItem note })
             return;
 
-        if (!note.IsInterested)
+        _rewardActionBusy = true;
+        try
         {
-            note.IsInterested = true;
-            note.InterestedCount++;
-            SetItemPersistedState(note.StateKey, true);
-
-            string message = note.PointsAwarded
+            bool isActive = !note.IsInterested;
+            string? message = isActive && UserSession.CurrentUser is null && note.PointsAwarded
                 ? $"Marked interested in \"{note.Title}\"."
-                : RollChancePointsForFirstTimeAction($"interest in \"{note.Title}\"");
+                : await ApplyRewardActionAsync(note.StateKey, isActive, $"interest in \"{note.Title}\"");
+            if (message is null)
+            {
+                await DisplayAlert("Interest Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
+                return;
+            }
 
-            note.PointsAwarded = true;
-            await DisplayAlert("Interest Updated", message, "OK");
+            note.IsInterested = isActive;
+            note.InterestedCount = Math.Max(0, note.InterestedCount + (isActive ? 1 : -1));
+            SetItemPersistedState(note.StateKey, isActive);
+            if (isActive) note.PointsAwarded = true;
+            await DisplayAlert(isActive ? "Interest Updated" : "Interest Removed", message, "OK");
         }
-        else
-        {
-            note.IsInterested = false;
-            note.InterestedCount = Math.Max(0, note.InterestedCount - 1);
-            SetItemPersistedState(note.StateKey, false);
-
-            string message = RollChanceOnUnjoin($"interest in \"{note.Title}\"");
-            await DisplayAlert("Interest Removed", message, "OK");
-        }
+        finally { _rewardActionBusy = false; }
     }
 
     // ================= LIBRARY, LEARNING & EVENTS (TOGGLEABLE & ANTI-FARM) =================
@@ -928,56 +943,54 @@ public partial class Home : ContentPage
 
     private async void OnJoinLearningClicked(object sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: LearningHubItem item })
+        if (_rewardActionBusy || sender is not Button { CommandParameter: LearningHubItem item })
             return;
 
-        if (!item.IsJoined)
+        _rewardActionBusy = true;
+        try
         {
-            item.IsJoined = true;
-            SetItemPersistedState(item.StateKey, true);
-
-            string message = item.PointsAwarded
+            bool isActive = !item.IsJoined;
+            string? message = isActive && UserSession.CurrentUser is null && item.PointsAwarded
                 ? $"Saved \"{item.Title}\" to your learning list."
-                : RollChancePointsForFirstTimeAction($"joining \"{item.Title}\"");
+                : await ApplyRewardActionAsync(item.StateKey, isActive, $"joining \"{item.Title}\"");
+            if (message is null)
+            {
+                await DisplayAlert("List Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
+                return;
+            }
 
-            item.PointsAwarded = true;
-            await DisplayAlert($"{item.Icon} {item.Title}", message, "OK");
+            item.IsJoined = isActive;
+            SetItemPersistedState(item.StateKey, isActive);
+            if (isActive) item.PointsAwarded = true;
+            await DisplayAlert(isActive ? $"{item.Icon} {item.Title}" : "Removed from List", message, "OK");
         }
-        else
-        {
-            item.IsJoined = false;
-            SetItemPersistedState(item.StateKey, false);
-
-            string message = RollChanceOnUnjoin($"\"{item.Title}\"");
-            await DisplayAlert("Removed from List", message, "OK");
-        }
+        finally { _rewardActionBusy = false; }
     }
 
     private async void OnRsvpEventClicked(object sender, EventArgs e)
     {
-        if (sender is not Button { CommandParameter: LocalEventItem item })
+        if (_rewardActionBusy || sender is not Button { CommandParameter: LocalEventItem item })
             return;
 
-        if (!item.IsGoing)
+        _rewardActionBusy = true;
+        try
         {
-            item.IsGoing = true;
-            SetItemPersistedState(item.StateKey, true);
-
-            string message = item.PointsAwarded
+            bool isActive = !item.IsGoing;
+            string? message = isActive && UserSession.CurrentUser is null && item.PointsAwarded
                 ? $"RSVP active for {item.EventName}."
-                : RollChancePointsForFirstTimeAction($"RSVPing to {item.EventName}");
+                : await ApplyRewardActionAsync(item.StateKey, isActive, $"RSVP for {item.EventName}");
+            if (message is null)
+            {
+                await DisplayAlert("RSVP Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
+                return;
+            }
 
-            item.PointsAwarded = true;
-            await DisplayAlert("RSVP Updated", message, "OK");
+            item.IsGoing = isActive;
+            SetItemPersistedState(item.StateKey, isActive);
+            if (isActive) item.PointsAwarded = true;
+            await DisplayAlert(isActive ? "RSVP Updated" : "RSVP Cancelled", message, "OK");
         }
-        else
-        {
-            item.IsGoing = false;
-            SetItemPersistedState(item.StateKey, false);
-
-            string message = RollChanceOnUnjoin($"RSVP for {item.EventName}");
-            await DisplayAlert("RSVP Cancelled", message, "OK");
-        }
+        finally { _rewardActionBusy = false; }
     }
 
     private async void OnWatchVideoClicked(object sender, EventArgs e)

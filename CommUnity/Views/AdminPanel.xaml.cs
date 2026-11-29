@@ -8,11 +8,10 @@ public partial class AdminPanel : ContentPage
     private readonly DatabaseService _databaseService;
     private readonly BackgroundDataSyncService _backgroundSync;
     private List<AdminUser> _users = new();
+    private int? _selectedPointsUserId;
     private const int PageSize = 6;
     private int _pageIndex;
     private bool _busy;
-    private DateTimeOffset _lastLoadedAt;
-    private int _lastLoadedVersion = -1;
 
     public AdminPanel(DatabaseService databaseService, BackgroundDataSyncService backgroundSync)
     {
@@ -30,12 +29,7 @@ public partial class AdminPanel : ContentPage
             return;
         }
         _backgroundSync.DataUpdated += OnBackgroundDataUpdated;
-        if (_lastLoadedVersion == _databaseService.DataVersion &&
-            DateTimeOffset.UtcNow - _lastLoadedAt < TimeSpan.FromMinutes(1))
-            return;
-        await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
-        _lastLoadedAt = DateTimeOffset.UtcNow;
-        _lastLoadedVersion = _databaseService.DataVersion;
+        await Task.WhenAll(LoadUsersAsync(true), LoadModerationAsync());
     }
 
     protected override void OnDisappearing()
@@ -50,22 +44,84 @@ public partial class AdminPanel : ContentPage
         MainThread.BeginInvokeOnMainThread(async () =>
         {
             if (Shell.Current?.CurrentPage != this || !UserSession.IsAdmin) return;
-            await Task.WhenAll(LoadUsersAsync(), LoadModerationAsync());
-            _lastLoadedAt = DateTimeOffset.UtcNow;
-            _lastLoadedVersion = _databaseService.DataVersion;
+            await Task.WhenAll(LoadUsersAsync(true), LoadModerationAsync());
         });
     }
 
-    private void SyncPointsUserPicker()
+    private void SyncPointsTarget()
     {
-        var previousSelectedId = (PointsTargetUserPicker.SelectedItem as AdminUser)?.Id;
-        PointsTargetUserPicker.ItemsSource = null;
-        PointsTargetUserPicker.ItemsSource = _users;
-
-        if (previousSelectedId is not null)
+        if (_selectedPointsUserId is int id)
         {
-            PointsTargetUserPicker.SelectedItem = _users.FirstOrDefault(u => u.Id == previousSelectedId);
+            var selected = _users.FirstOrDefault(user => user.Id == id);
+            if (selected is not null)
+            {
+                SelectPointsTarget(selected);
+                return;
+            }
+
+            _selectedPointsUserId = null;
+            PointsTargetUserEntry.Text = string.Empty;
         }
+
+        PointsSelectedUserLabel.IsVisible = false;
+        PointsSelectedBalanceLabel.IsVisible = false;
+        UpdatePointsSuggestions();
+    }
+
+    private void SelectPointsTarget(AdminUser user)
+    {
+        PointsTargetUserEntry.Text = user.Username;
+        _selectedPointsUserId = user.Id;
+        PointsSelectedUserLabel.Text = $"Selected: {user.Username}";
+        PointsSelectedUserLabel.IsVisible = true;
+        PointsSelectedBalanceLabel.Text = $"Current points: {user.PointsBalance}";
+        PointsSelectedBalanceLabel.IsVisible = true;
+        PointsSuggestions.IsVisible = false;
+    }
+
+    private void UpdatePointsSuggestions()
+    {
+        var query = PointsTargetUserEntry.Text?.Trim();
+        if (string.IsNullOrEmpty(query) || _selectedPointsUserId is not null)
+        {
+            PointsSuggestions.IsVisible = false;
+            return;
+        }
+
+        var matches = _users.Where(user =>
+            user.Username.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        PointsSuggestions.ItemsSource = matches;
+        PointsSuggestions.IsVisible = matches.Count > 0;
+    }
+
+    private void OnPointsTargetTextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_selectedPointsUserId is int id &&
+            _users.Any(user => user.Id == id && user.Username == e.NewTextValue))
+            return;
+
+        _selectedPointsUserId = null;
+        PointsSelectedUserLabel.IsVisible = false;
+        PointsSelectedBalanceLabel.IsVisible = false;
+        UpdatePointsSuggestions();
+    }
+
+    private void OnPointsSuggestionClicked(object sender, EventArgs e)
+    {
+        if (_busy || sender is not Button { CommandParameter: AdminUser user }) return;
+        var current = _users.FirstOrDefault(candidate => candidate.Id == user.Id);
+        if (current is not null) SelectPointsTarget(current);
+    }
+
+    private async void OnApplyPointsClicked(object sender, EventArgs e)
+    {
+        if (_busy || sender is not Button { CommandParameter: AdminUser user }) return;
+        var current = _users.FirstOrDefault(candidate => candidate.Id == user.Id);
+        if (current is null) return;
+
+        SelectPointsTarget(current);
+        await AdminScrollView.ScrollToAsync(PointsSection, ScrollToPosition.Start, true);
+        PointsAmountEntry.Focus();
     }
 
     private async Task LoadUsersAsync(bool forceRefresh = false)
@@ -75,7 +131,7 @@ public partial class AdminPanel : ContentPage
         try
         {
             _users = await _databaseService.GetAdminUsersAsync(forceRefresh);
-            SyncPointsUserPicker();
+            SyncPointsTarget();
             MemberCount.Text = _users.Count.ToString();
             ApplySearch();
             FeedbackLabel.IsVisible = _users.Count == 0;
@@ -89,7 +145,7 @@ public partial class AdminPanel : ContentPage
         {
             MemberCount.Text = "—";
             _users.Clear();
-            SyncPointsUserPicker();
+            SyncPointsTarget();
             UserList.ItemsSource = null;
             UserList.IsVisible = false;
             PaginationBar.IsVisible = false;
@@ -99,7 +155,7 @@ public partial class AdminPanel : ContentPage
         {
             MemberCount.Text = "—";
             _users.Clear();
-            SyncPointsUserPicker();
+            SyncPointsTarget();
             UserList.ItemsSource = null;
             UserList.IsVisible = false;
             PaginationBar.IsVisible = false;
@@ -118,9 +174,10 @@ public partial class AdminPanel : ContentPage
     {
         if (_busy) return;
 
-        if (PointsTargetUserPicker.SelectedItem is not AdminUser targetUser)
+        var targetUser = _users.FirstOrDefault(user => user.Id == _selectedPointsUserId);
+        if (targetUser is null)
         {
-            await DisplayAlert("Select a User", "Please pick a user from the list first.", "OK");
+            await DisplayAlert("Select a User", "Choose a username from the suggestions first.", "OK");
             return;
         }
 
@@ -130,24 +187,58 @@ public partial class AdminPanel : ContentPage
             return;
         }
 
-        int signedDelta = isAddition ? rawAmount : -rawAmount;
-        string adminName = UserSession.CurrentUser?.Username ?? "Admin";
+        if (rawAmount > 100_000)
+        {
+            await DisplayAlert("Invalid Amount", "Enter at most 100,000 Unity Points.", "OK");
+            return;
+        }
 
-        // TODO: Also persist point delta to backend API if an endpoint is added
-        int updatedBalance = UnityPointsNotificationService.GrantPointsFromAdmin(
-            targetUser.Id,
-            targetUser.Username,
-            signedDelta,
-            adminName);
-
-        PointsAmountEntry.Text = string.Empty;
-        string actionSummary = isAddition
-            ? $"Added +{rawAmount} Unity Points to {targetUser.Username} (New balance: {updatedBalance} pts). They'll get an in-app pop-up when they log in!"
-            : $"Deducted -{rawAmount} Unity Points from {targetUser.Username} (New balance: {updatedBalance} pts).";
-
-        PointsFeedbackLabel.Text = actionSummary;
-        PointsFeedbackLabel.IsVisible = true;
-        await DisplayAlert("Unity Points Updated", actionSummary, "OK");
+        SetBusy(true);
+        try
+        {
+            int signedDelta = isAddition ? rawAmount : -rawAmount;
+            int updatedBalance = await _databaseService.AdjustAdminUserPointsAsync(
+                targetUser.Id, signedDelta, targetUser.PointsBalance);
+            int appliedDelta = updatedBalance - targetUser.PointsBalance;
+            targetUser.PointsBalance = updatedBalance;
+            SelectPointsTarget(targetUser);
+            PointsAmountEntry.Text = string.Empty;
+            ApplySearch();
+            string actionSummary = appliedDelta switch
+            {
+                > 0 => $"Added +{appliedDelta} Unity Points to {targetUser.Username} (New balance: {updatedBalance} pts).",
+                < 0 => $"Deducted {Math.Abs(appliedDelta)} Unity Points from {targetUser.Username} (New balance: {updatedBalance} pts).",
+                _ => $"{targetUser.Username}'s balance remains {updatedBalance} Unity Points."
+            };
+            PointsFeedbackLabel.Text = actionSummary;
+            PointsFeedbackLabel.IsVisible = true;
+            await DisplayAlert("Unity Points Updated", actionSummary, "OK");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Conflict)
+        {
+            try
+            {
+                _users = await _databaseService.GetAdminUsersAsync(true);
+                SyncPointsTarget();
+                ApplySearch();
+                PointsFeedbackLabel.Text = "That member's balance changed. Review it and try again.";
+            }
+            catch (Exception refreshError) when (refreshError is HttpRequestException or TaskCanceledException)
+            {
+                PointsFeedbackLabel.Text = "That member's balance changed. Refresh the user list before trying again.";
+            }
+            PointsFeedbackLabel.IsVisible = true;
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized)
+        {
+            await Shell.Current.GoToAsync("//MainPage");
+        }
+        catch (Exception)
+        {
+            PointsFeedbackLabel.Text = "The points change didn't save. Please try again.";
+            PointsFeedbackLabel.IsVisible = true;
+        }
+        finally { SetBusy(false); }
     }
 
     private void ApplySearch()
@@ -179,7 +270,8 @@ public partial class AdminPanel : ContentPage
         LoadingIndicator.IsRunning = busy;
         UserList.IsEnabled = !busy;
         PaginationBar.IsEnabled = !busy;
-        PointsTargetUserPicker.IsEnabled = !busy;
+        PointsTargetUserEntry.IsEnabled = !busy;
+        PointsSuggestions.IsEnabled = !busy;
         PointsAmountEntry.IsEnabled = !busy;
         AddPointsButton.IsEnabled = !busy;
         DeductPointsButton.IsEnabled = !busy;
@@ -199,7 +291,7 @@ public partial class AdminPanel : ContentPage
         {
             await change();
             _users = await _databaseService.GetAdminUsersAsync();
-            SyncPointsUserPicker();
+            SyncPointsTarget();
             MemberCount.Text = _users.Count.ToString();
             ApplySearch();
             ShowFeedback(success);
@@ -265,8 +357,6 @@ public partial class AdminPanel : ContentPage
     private async void OnRefreshClicked(object sender, EventArgs e)
     {
         await Task.WhenAll(LoadUsersAsync(true), LoadModerationAsync(true));
-        _lastLoadedAt = DateTimeOffset.UtcNow;
-        _lastLoadedVersion = _databaseService.DataVersion;
     }
 
     private void OnToggleReportsClicked(object sender, EventArgs e) => ToggleSection(ReportsBody, ToggleReportsButton);

@@ -57,7 +57,7 @@
                             <HorizontalStackLayout Spacing="5">
                                 <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
                                 <Label x:Name="PointsLabel"
-                                       Text="140 Unity Points"
+                                       Text="0 Unity Points"
                                        TextColor="{DynamicResource ThemeTextColor}"
                                        FontSize="11.5"
                                        FontAttributes="Bold"
@@ -124,7 +124,7 @@
                                        FontSize="24"
                                        HorizontalOptions="Center" />
                                 <Label x:Name="HeroFocalPointsLabel"
-                                       Text="140 pts"
+                                       Text="0 pts"
                                        FontSize="22"
                                        FontAttributes="Bold"
                                        TextColor="{DynamicResource ThemeTextColor}"
@@ -1070,7 +1070,7 @@
                            TextColor="{DynamicResource ThemeLinkColor}"
                            HorizontalOptions="Center" />
                     <Label x:Name="PointsModalHeadline"
-                           Text="140 Unity Points • 🔥 3-Day Streak"
+                           Text="0 Unity Points • 🔥 3-Day Streak"
                            FontSize="19"
                            FontAttributes="Bold"
                            TextColor="{DynamicResource ThemeTextColor}"
