@@ -70,6 +70,16 @@ public sealed class NavigationIcon : GraphicsView
                     canvas.DrawLine(5, 18, 5, 22);
                     canvas.DrawLine(5, 22, 10, 18);
                     break;
+                case "Contacts":
+                    canvas.DrawRoundedRectangle(4, 2, 17, 20, 3);
+                    canvas.DrawLine(2, 8, 5, 8);
+                    canvas.DrawLine(2, 16, 5, 16);
+                    canvas.DrawCircle(13, 9, 2.5f);
+                    var shoulders = new PathF();
+                    shoulders.MoveTo(8, 17);
+                    shoulders.CurveTo(9, 12, 17, 12, 18, 17);
+                    canvas.DrawPath(shoulders);
+                    break;
                 case "Profile":
                     canvas.DrawCircle(12, 7, 4);
                     var profile = new PathF();
