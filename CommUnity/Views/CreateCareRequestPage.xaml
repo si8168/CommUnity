@@ -21,8 +21,12 @@
             <Label Text="Your location is used by default. Tap the map to refine it, or choose to post without a location."
                    TextColor="Gray" FontSize="12"/>
             <controls:LocationPickerView x:Name="LocationPicker" />
-            <Button Text="Submit Request" Clicked="OnSubmitCareRequestClicked"
-                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+            <Button x:Name="SubmitButton"
+                    Text="Submit Request"
+                    Clicked="OnSubmitCareRequestClicked"
+                    controls:InterlockingButtonVisual.UsePlanes="False"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White"/>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

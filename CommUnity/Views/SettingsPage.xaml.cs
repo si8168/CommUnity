@@ -473,3 +473,4 @@ public partial class SettingsPage : ContentPage
         await SyncPreferencesToServerAsync();
     }
 }
+
