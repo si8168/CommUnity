@@ -365,8 +365,32 @@ public class DatabaseService
 
     public async Task<int> SaveCareRequestAsync(CareRequest careRequest)
     {
-        using var response = await _httpClient.PostAsJsonAsync("api/CareRequests", careRequest);
-        response.EnsureSuccessStatusCode();
+        var payloadJson = JsonSerializer.Serialize(careRequest, _jsonOptions);
+        using var response = await _httpClient.PostAsJsonAsync("api/CareRequests", careRequest, _jsonOptions);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var errorBody = string.Empty;
+            try
+            {
+                errorBody = await response.Content.ReadAsStringAsync();
+            }
+            catch
+            {
+                // Ignore secondary read failures when inspecting error body
+            }
+
+            var statusCode = (int)response.StatusCode;
+            System.Diagnostics.Debug.WriteLine(
+                $"[SaveCareRequestAsync] HTTP {statusCode} ({response.ReasonPhrase}) | Payload: {payloadJson} | Response: {errorBody}");
+
+            var detail = string.IsNullOrWhiteSpace(errorBody)
+                ? $"Server returned {statusCode} ({response.ReasonPhrase})."
+                : $"Server returned {statusCode} ({response.ReasonPhrase}): {errorBody}";
+
+            throw new HttpRequestException(detail, null, response.StatusCode);
+        }
+
         ClearListCache();
         return 1;
     }

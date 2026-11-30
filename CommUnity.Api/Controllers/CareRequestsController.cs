@@ -1,10 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using CommUnity.Api.Data;
+﻿using CommUnity.Api.Data;
 using CommUnity.Api.Services;
 using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using System;
 using System.Security.Claims;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace CommUnity.Api.Controllers;
 
@@ -116,15 +119,22 @@ public class CareRequestsController : ControllerBase
             var commentBody = $"{authorEmail} commented on care request #{id}:\n\n{body}";
             if (requester is not null && requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
             {
-                await _pushService.SendToUserAsync(
-                    recipientUserId: requester.Id,
-                    title: $"New comment on Care Request #{id}",
-                    body: $"{authorEmail} commented on care request #{id}.",
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "care_request_comment",
-                        ["careRequestId"] = id.ToString()
-                    });
+                try
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: requester.Id,
+                        title: $"New comment on Care Request #{id}",
+                        body: $"{authorEmail} commented on care request #{id}.",
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "care_request_comment",
+                            ["careRequestId"] = id.ToString()
+                        });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send comment push notification for care request {CareRequestId}", id);
+                }
             }
 
             if (requester is not null && requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
@@ -180,16 +190,23 @@ public class CareRequestsController : ControllerBase
             var statusBody = $"Your care request #{id} status is now '{request.Status}'.";
             if (requester is not null && requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
             {
-                await _pushService.SendToUserAsync(
-                    recipientUserId: requester.Id,
-                    title: $"Care Request #{id} status: {request.Status}",
-                    body: statusBody,
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "care_request_status",
-                        ["careRequestId"] = id.ToString(),
-                        ["status"] = request.Status
-                    });
+                try
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: requester.Id,
+                        title: $"Care Request #{id} status: {request.Status}",
+                        body: statusBody,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "care_request_status",
+                            ["careRequestId"] = id.ToString(),
+                            ["status"] = request.Status
+                        });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send status push notification for care request {CareRequestId}", id);
+                }
             }
 
             if (requester is not null && requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
@@ -214,18 +231,43 @@ public class CareRequestsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<CareRequest>> PostCareRequest(CareRequest careRequest)
     {
+        var nameIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(nameIdValue, out var userId) || userId <= 0)
+        {
+            return Unauthorized("Missing or invalid user identifier claim.");
+        }
+
+        var requesterEmail = User.FindFirstValue(ClaimTypes.Email);
+        if (string.IsNullOrWhiteSpace(requesterEmail))
+        {
+            return BadRequest("Authenticated user email is required.");
+        }
+
         careRequest.Id = 0;
-        careRequest.RequesterEmail = User.FindFirstValue(ClaimTypes.Email)!;
+        careRequest.Title = careRequest.Title?.Trim() ?? string.Empty;
+        careRequest.Description = careRequest.Description?.Trim() ?? string.Empty;
+        careRequest.Category = string.IsNullOrWhiteSpace(careRequest.Category) ? "General" : careRequest.Category.Trim();
+        careRequest.RequesterEmail = requesterEmail;
         careRequest.RequesterName = User.FindFirstValue(ClaimTypes.Name) ?? "Community member";
         careRequest.DateCreated = DateTime.UtcNow;
         careRequest.Status = "Open";
-        _context.CareRequests.Add(careRequest);
-        _context.BadgeActivities.Add(new BadgeActivity
+
+        try
         {
-            UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
-            Kind = BadgeActivityKind.CareRequestPosted
-        });
-        await _context.SaveChangesAsync();
+            _context.CareRequests.Add(careRequest);
+            _context.BadgeActivities.Add(new BadgeActivity
+            {
+                UserId = userId,
+                Kind = BadgeActivityKind.CareRequestPosted
+            });
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save care request for user {UserId}", userId);
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                $"Failed to save care request: {ex.InnerException?.Message ?? ex.Message}");
+        }
 
         var helpers = await _context.Users
             .AsNoTracking()
@@ -247,15 +289,22 @@ public class CareRequestsController : ControllerBase
         {
             if (helper.PushNotificationsEnabled && helper.CareRequestsPushEnabled)
             {
-                await _pushService.SendToUserAsync(
-                    recipientUserId: helper.Id,
-                    title: "New Care Request",
-                    body: helperBody,
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "care_request",
-                        ["careRequestId"] = careRequest.Id.ToString()
-                    });
+                try
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: helper.Id,
+                        title: "New Care Request",
+                        body: helperBody,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "care_request",
+                            ["careRequestId"] = careRequest.Id.ToString()
+                        });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send push notification to helper {UserId}", helper.Id);
+                }
             }
 
             if (helper.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(helper.Email))
@@ -289,15 +338,22 @@ public class CareRequestsController : ControllerBase
             const string requesterBody = "Your care request has been shared with community helpers.";
             if (requester.PushNotificationsEnabled && requester.CareRequestsPushEnabled)
             {
-                await _pushService.SendToUserAsync(
-                    recipientUserId: requester.Id,
-                    title: "Care Request Posted",
-                    body: requesterBody,
-                    data: new Dictionary<string, string>
-                    {
-                        ["type"] = "care_request_submitted",
-                        ["careRequestId"] = careRequest.Id.ToString()
-                    });
+                try
+                {
+                    await _pushService.SendToUserAsync(
+                        recipientUserId: requester.Id,
+                        title: "Care Request Posted",
+                        body: requesterBody,
+                        data: new Dictionary<string, string>
+                        {
+                            ["type"] = "care_request_submitted",
+                            ["careRequestId"] = careRequest.Id.ToString()
+                        });
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to send push confirmation to {UserId}", requester.Id);
+                }
             }
 
             if (requester.CareRequestsEmailEnabled && !string.IsNullOrWhiteSpace(requester.Email))
@@ -313,6 +369,6 @@ public class CareRequestsController : ControllerBase
             }
         }
 
-        return CreatedAtAction(nameof(GetCareRequests), new { id = careRequest.Id }, careRequest);
+        return CreatedAtAction(nameof(GetCareRequest), new { id = careRequest.Id }, careRequest);
     }
 }
