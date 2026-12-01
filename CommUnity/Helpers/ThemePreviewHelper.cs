@@ -81,6 +81,54 @@ public static class ThemePreviewHelper
         },
         new Theme
         {
+            Name = "Christmas",
+            MainText = "#39242C",
+            Background = "#FFF9F5",
+            Accent = "#B52D3B",
+            Secondary = "#FCECE8",
+            DarkMainText = "#FFF2E8",
+            DarkBackground = "#1C1119",
+            DarkAccent = "#F07883",
+            DarkSecondary = "#382029"
+        },
+        new Theme
+        {
+            Name = "Halloween",
+            MainText = "#39244D",
+            Background = "#F5EEF8",
+            Accent = "#A84A0B",
+            Secondary = "#E8D9F0",
+            DarkMainText = "#F8EAFB",
+            DarkBackground = "#130B20",
+            DarkAccent = "#FFAA52",
+            DarkSecondary = "#2C1740"
+        },
+        new Theme
+        {
+            Name = "New Years",
+            MainText = "#1F2A44",
+            Background = "#F6F5FA",
+            Accent = "#795811",
+            Secondary = "#E3E9F2",
+            DarkMainText = "#F3F4FA",
+            DarkBackground = "#0A1125",
+            DarkAccent = "#F0CA72",
+            DarkSecondary = "#1F2942"
+        },
+        new Theme
+        {
+            Name = "Easter",
+            MainText = "#344B48",
+            Background = "#F5FBF4",
+            Accent = "#75569A",
+            Secondary = "#FBE6EF",
+            DarkMainText = "#F8F5EF",
+            DarkBackground = "#1B3030",
+            DarkAccent = "#EBAED1",
+            DarkSecondary = "#2F4543"
+        },
+        new Theme
+        {
             Name = "Techtorium",
             MainText = "#172B54",
             Background = "#FDFDFD",
@@ -92,6 +140,15 @@ public static class ThemePreviewHelper
             DarkSecondary = "#476E64"
         }
     ];
+
+    static ThemePreviewHelper()
+    {
+        for (var index = 0; index < Previews.Count; index++)
+        {
+            Previews[index].PreviewRow = index / 4;
+            Previews[index].PreviewColumn = index % 4;
+        }
+    }
 
     private const string DarkModePreference = "Theme.DarkMode";
     private const string SelectedThemePreference = "Theme.Selected";
@@ -150,6 +207,8 @@ public static class ThemePreviewHelper
     public static void AddPreview(Theme preview)
     {
         preview.IsDarkMode = IsDarkMode;
+        preview.PreviewRow = Previews.Count / 4;
+        preview.PreviewColumn = Previews.Count % 4;
         Previews.Add(preview);
     }
 }
@@ -166,6 +225,8 @@ public sealed class Theme : INotifyPropertyChanged
     public required string Background { get; init; }
     public required string Accent { get; init; }
     public required string Secondary { get; init; }
+    public int PreviewRow { get; internal set; }
+    public int PreviewColumn { get; internal set; }
     public string DarkMainText { get; init; } = "#FDFDFD";
     public string DarkBackground { get; init; } = "#1F1F1F";
     public string? DarkAccent { get; init; }
@@ -186,7 +247,15 @@ public sealed class Theme : INotifyPropertyChanged
     }
 
     public int SelectionBorderWidth => IsSelected ? 4 : 1;
-    public string PreviewSymbol => Name == "Galaxy" ? "✦" : string.Empty;
+    public string PreviewSymbol => Name switch
+    {
+        "Galaxy" => "✦",
+        "Christmas" => "❄",
+        "Halloween" => "🦇",
+        "New Years" => "✦",
+        "Easter" => "🥚",
+        _ => string.Empty
+    };
     public Color PreviewSymbolColor => Name == "Galaxy" && !IsDarkMode
         ? Color.FromArgb("#263366") : Colors.White;
     public string AccessibilityDescription => IsSelected
@@ -256,6 +325,31 @@ public sealed class Theme : INotifyPropertyChanged
                     forrestStops.Add(new GradientStop(Color.FromArgb(forrestColors[index]),
                         (float)index / (forrestColors.Length - 1)));
                 return new LinearGradientBrush(forrestStops, new Point(0, 0), new Point(1, 1));
+            }
+
+            var holidayColors = Name switch
+            {
+                "Christmas" => IsDarkMode
+                    ? new[] { "#1C1119", "#B52D3B", "#086B44", "#EAC475" }
+                    : new[] { "#FFF9F5", "#B52D3B", "#086B44", "#EAC475" },
+                "Halloween" => IsDarkMode
+                    ? new[] { "#130B20", "#512270", "#9A4DAD", "#FFAA52" }
+                    : new[] { "#39244D", "#754280", "#BA79C8", "#E77315" },
+                "New Years" => IsDarkMode
+                    ? new[] { "#0A1125", "#25395F", "#F0CA72", "#C7D3E4" }
+                    : new[] { "#1F2A44", "#526888", "#E4B854", "#EDF0F6" },
+                "Easter" => IsDarkMode
+                    ? new[] { "#8ABFA9", "#DFACC6", "#EBD18C", "#A7C5E8" }
+                    : new[] { "#B9E8D3", "#F9DCEB", "#FAE7A0", "#C9DAF2" },
+                _ => null
+            };
+            if (holidayColors is not null)
+            {
+                var holidayStops = new GradientStopCollection();
+                for (var index = 0; index < holidayColors.Length; index++)
+                    holidayStops.Add(new GradientStop(Color.FromArgb(holidayColors[index]),
+                        (float)index / (holidayColors.Length - 1)));
+                return new LinearGradientBrush(holidayStops, new Point(0, 0), new Point(1, 1));
             }
 
             var palette = IsDarkMode

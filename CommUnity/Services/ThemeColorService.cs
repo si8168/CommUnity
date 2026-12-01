@@ -36,6 +36,8 @@ public static class ThemeColorService
         var isGalaxy = theme.Name == "Galaxy";
         var isTidepool = theme.Name == "Tidepool";
         var isForrest = theme.Name == "Forrest";
+        var isChristmas = theme.Name == "Christmas";
+        var isSeasonal = theme.Name is "Christmas" or "Halloween" or "New Years" or "Easter";
         var isThemeTwoLight = theme.Name == "2" && !isDarkMode;
 
         if (isThemeTwoLight)
@@ -115,26 +117,75 @@ public static class ThemeColorService
             tile = Color.FromArgb(isDarkMode ? "#2C4935" : "#EDF2E7");
         }
 
-        var borderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(border);
-        var accentBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(accent);
-        var dangerBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(danger);
+        if (isSeasonal)
+        {
+            // Use each palette's secondary shade for the cards and navigation,
+            // keeping the brighter holiday colors on controls and highlights.
+            surface = Color.FromArgb(isDarkMode ? theme.DarkSecondary : theme.Secondary);
+            border = Mix(surface, text, isDarkMode ? 0.32f : 0.26f);
+            navigation = surface;
+            navigationText = text;
+            navigationBorder = border;
+            tile = Mix(surface, background, 0.38f);
+            muted = Mix(background, text, 0.72f);
+        }
+
+        var borderBrush = isChristmas ? CandyCaneBrush(isDarkMode)
+            : isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(border);
+        var accentBorderBrush = isChristmas ? CandyCaneBrush(isDarkMode)
+            : isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(accent);
+        var dangerBorderBrush = isChristmas ? CandyCaneBrush(isDarkMode)
+            : isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(danger);
         var pageBackgroundBrush = new SolidColorBrush(background);
-        var navigationBorderBrush = isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(navigationBorder);
+        Brush heroCardBrush = theme.Name == "Halloween"
+            ? new LinearGradientBrush(new GradientStopCollection
+                {
+                    new(surface, 0f),
+                    new(Color.FromArgb(isDarkMode ? "#512270" : "#D4B6E3"), 0.5f),
+                    new(surface, 1f)
+                }, new Point(0, 0), new Point(1, 1))
+            : new SolidColorBrush(surface);
+        var navigationBorderBrush = isChristmas ? CandyCaneBrush(isDarkMode)
+            : isNeonRainbow ? RainbowBorderBrush() : new SolidColorBrush(navigationBorder);
         var reportColor = isNeonRainbow ? Color.FromArgb("#B98CFA")
             : isDefault ? Color.FromArgb(isDarkMode ? "#E58D7E" : "#D96C5F")
             : isGalaxy ? Color.FromArgb("#E07AC7")
             : isTidepool ? Color.FromArgb(isDarkMode ? "#57C3D6" : "#0B5B75")
             : isForrest ? Color.FromArgb(isDarkMode ? "#E2A47D" : "#D58B65")
+            : theme.Name == "Christmas" ? Color.FromArgb(isDarkMode ? "#43C68C" : "#086B44")
+            : theme.Name == "Halloween" ? Color.FromArgb(isDarkMode ? "#CF94EB" : "#683789")
+            : theme.Name == "New Years" ? Color.FromArgb(isDarkMode ? "#B4C7DE" : "#526888")
+            : theme.Name == "Easter" ? Color.FromArgb(isDarkMode ? "#91DAC2" : "#417263")
             : isThemeTwoLight ? Color.FromArgb("#DCA3BC") : tile;
         var reportBrush = isNeonRainbow ? RainbowReportBrush()
             : isGalaxy ? GalaxyReportBrush(isDarkMode)
             : isTidepool ? TidepoolReportBrush(isDarkMode)
+            : isSeasonal ? new LinearGradientBrush(
+                new GradientStopCollection
+                {
+                    new(reportColor, 0f),
+                    new(accent, 1f)
+                }, new Point(0, 0), new Point(1, 1))
             : new SolidColorBrush(reportColor);
+        var reportTextColor = isNeonRainbow ? Color.FromArgb("#171331")
+            : isDefault ? Color.FromArgb("#172332")
+            : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF")
+            : isTidepool ? Color.FromArgb(isDarkMode ? "#071F2A" : "#FFFFFF")
+            : isForrest ? Color.FromArgb("#17352F")
+            : isSeasonal ? ReadableText(reportColor)
+            : isThemeTwoLight ? Color.FromArgb("#3F2846") : navigationText;
 
         return new Dictionary<string, object>
         {
             ["ThemeBackgroundColor"] = background,
             ["ThemePageBackgroundBrush"] = pageBackgroundBrush,
+            ["ThemeHeroCardBrush"] = heroCardBrush,
+            ["ThemeHalloweenVisible"] = theme.Name == "Halloween",
+            ["ThemeNewYearsVisible"] = theme.Name == "New Years",
+            ["ThemeEasterVisible"] = theme.Name == "Easter",
+            ["ThemeEasterEggPink"] = Color.FromArgb(isDarkMode ? "#EBAED1" : "#C97EAE"),
+            ["ThemeEasterEggYellow"] = Color.FromArgb(isDarkMode ? "#F0D58A" : "#C7A740"),
+            ["ThemeEasterEggMint"] = Color.FromArgb(isDarkMode ? "#91DAC2" : "#5C9C81"),
             ["ThemeSparklesVisible"] = isNeonRainbow,
             ["ThemeSparkleColor"] = Color.FromArgb(isDarkMode ? "#89E8FF" : "#8264C8"),
             ["ThemeTidepoolVisible"] = isTidepool,
@@ -193,13 +244,23 @@ public static class ThemeColorService
                 : isThemeTwoLight ? Colors.White : buttonText,
             ["NavigationReportColor"] = reportColor,
             ["NavigationReportBrush"] = reportBrush,
-            ["NavigationReportTextColor"] = isNeonRainbow ? Color.FromArgb("#171331")
-                : isDefault ? Color.FromArgb("#172332")
-                : isGalaxy ? Color.FromArgb(isDarkMode ? "#0B1027" : "#FFFFFF")
-                : isTidepool ? Color.FromArgb(isDarkMode ? "#071F2A" : "#FFFFFF")
-                : isForrest ? Color.FromArgb("#17352F")
-                : isThemeTwoLight ? Color.FromArgb("#3F2846") : navigationText
+            ["NavigationReportTextColor"] = reportTextColor,
+            ["NavigationReportOutlineBrush"] = new SolidColorBrush(reportTextColor)
         };
+    }
+
+    private static Brush CandyCaneBrush(bool isDarkMode)
+    {
+        var stops = new GradientStopCollection();
+        for (var index = 0; index < 8; index++)
+        {
+            var color = Color.FromArgb(index % 2 == 0
+                ? isDarkMode ? "#CC6571" : "#A83D4B"
+                : isDarkMode ? "#E8D3CF" : "#FFF8F5");
+            stops.Add(new GradientStop(color, index / 8f));
+            stops.Add(new GradientStop(color, (index + 1) / 8f));
+        }
+        return new LinearGradientBrush(stops, new Point(0, 0), new Point(1, 1));
     }
 
     private static Brush RainbowBorderBrush() => new LinearGradientBrush(

@@ -16,7 +16,7 @@
                            TextColor="{DynamicResource ThemeTextColor}" />
                     <Border x:Name="TaskStatusBadge" IsVisible="False" HorizontalOptions="Start"
                             Padding="10,4" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                            Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                         <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                         <Label x:Name="TaskStatusLabel" FontSize="12" FontAttributes="Bold"
                                TextColor="{DynamicResource ThemeTextColor}" />
@@ -35,7 +35,7 @@
                 </VerticalStackLayout>
 
                 <Border Padding="18" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                     <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                     <VerticalStackLayout Spacing="12">
                         <Label Text="THE PLAN" FontSize="11" FontAttributes="Bold" CharacterSpacing="2"

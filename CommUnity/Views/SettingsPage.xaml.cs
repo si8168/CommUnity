@@ -21,6 +21,8 @@ public partial class SettingsPage : ContentPage
         InitializeComponent();
         _databaseService = databaseService;
         _notificationRegistration = notificationRegistration;
+        for (var row = 0; row < (ThemePreviewHelper.Previews.Count + 3) / 4; row++)
+            ThemeSamples.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         BindableLayout.SetItemsSource(ThemeSamples, ThemePreviewHelper.Previews);
         DarkModeSwitch.IsToggled = ThemePreviewHelper.IsDarkMode;
         DarkModeSwitch.Toggled += OnDarkModeToggled;
