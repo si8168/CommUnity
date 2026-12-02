@@ -1,33 +1,58 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:CommUnity.Views"
              x:Class="CommUnity.Views.Home"
              x:Name="RootPage"
              Title="Home"
              BackgroundColor="{DynamicResource ThemeBackgroundColor}">
 
+    <ContentPage.Resources>
+        <local:InverseBoolConverter x:Key="InvertedBoolConverter" />
+    </ContentPage.Resources>
+
     <Grid RowDefinitions="*">
-        <!-- Main Scrollable Hub -->
         <ScrollView Grid.Row="0" Padding="18,16,18,36">
             <VerticalStackLayout Spacing="20">
 
-                <!-- Top Row: Personalized Greeting + Compact Unity Points & Streak Pills -->
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
-                    <VerticalStackLayout Grid.Column="0" Spacing="3">
-                        <HorizontalStackLayout Spacing="6" VerticalOptions="Center">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                    <Border Grid.Column="0"
+                            BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                            Stroke="{DynamicResource ThemeAccentColor}"
+                            StrokeThickness="1.4"
+                            StrokeShape="RoundRectangle 18"
+                            Padding="10,5"
+                            VerticalOptions="Center">
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
+                        </Border.GestureRecognizers>
+                        <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
+                            <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
+                            <Label x:Name="PointsLabel"
+                                   Text="0 pts"
+                                   TextColor="{DynamicResource ThemeTextColor}"
+                                   FontSize="12"
+                                   FontAttributes="Bold"
+                                   VerticalOptions="Center" />
+                        </HorizontalStackLayout>
+                    </Border>
+
+                    <VerticalStackLayout Grid.Column="1" Spacing="3" VerticalOptions="Center">
+                        <FlexLayout Wrap="Wrap" AlignItems="Center" JustifyContent="Start">
                             <Label x:Name="WelcomeLabel"
-                                   Text="Welcome to CommUnity"
-                                   FontSize="22"
+                                   Text="Welcome!"
+                                   FontSize="17"
                                    FontAttributes="Bold"
                                    TextColor="{DynamicResource ThemeTextColor}"
-                                   VerticalOptions="Center" />
+                                   Margin="0,0,6,2" />
+
                             <Border x:Name="ActiveFlexBadgePill"
                                     BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
                                     Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                     StrokeThickness="1.2"
                                     StrokeShape="RoundRectangle 12"
                                     Padding="7,2"
-                                    VerticalOptions="Center">
+                                    Margin="0,0,0,2">
                                 <Border.GestureRecognizers>
                                     <TapGestureRecognizer Tapped="OnCycleEquippedBadgeTapped" />
                                 </Border.GestureRecognizers>
@@ -37,12 +62,14 @@
                                        FontAttributes="Bold"
                                        TextColor="{DynamicResource ThemeTextColor}" />
                             </Border>
-                        </HorizontalStackLayout>
+                        </FlexLayout>
 
                         <Label x:Name="PersonalSubtextLabel"
                                Text="Your local hub for care, volunteer action, news &amp; perks"
-                               FontSize="12.5"
-                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                               FontSize="11.5"
+                               TextColor="{DynamicResource ThemeMutedTextColor}"
+                               MaxLines="1"
+                               LineBreakMode="TailTruncation" />
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Grid.Column="1" Spacing="5" HorizontalOptions="End">
@@ -86,7 +113,6 @@
                     </VerticalStackLayout>
                 </Grid>
 
-                <!-- ================= HERO COMMUNITY FOCAL CENTERPIECE ================= -->
                 <Border x:Name="HeroFocalCard"
                         Background="{DynamicResource ThemeHeroCardBrush}"
                         Stroke="{DynamicResource ThemeAccentBorderBrush}"
@@ -124,7 +150,6 @@
                                     StrokeShape="RoundRectangle 9" BackgroundColor="{DynamicResource ThemeEasterEggMint}" />
                         </HorizontalStackLayout>
 
-                        <!-- Prominent Circular Focal Ring -->
                         <Border x:Name="HeroFocalRing"
                                 WidthRequest="180"
                                 HeightRequest="180"
@@ -148,7 +173,7 @@
                                        TextColor="{DynamicResource ThemeTextColor}"
                                        HorizontalOptions="Center" />
                                 <Label x:Name="HeroFocalStreakLabel"
-                                       Text="🔥 3-Day Streak"
+                                       Text="🔥 1-Day Streak"
                                        FontSize="12"
                                        FontAttributes="Bold"
                                        TextColor="{DynamicResource ThemeMutedTextColor}"
@@ -177,7 +202,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- Quick Hero Actions -->
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                     <Button Grid.Column="0"
                             Text="🤝 Offer a Hand"
@@ -199,7 +223,6 @@
                             Clicked="OnRequestCareClicked" />
                 </Grid>
 
-                <!-- Live Community Pulse Strip -->
                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10">
                     <Border Grid.Column="0"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
@@ -271,7 +294,6 @@
                     </Border>
                 </Grid>
 
-                <!-- ================= AUTO-CYCLING KŌRERO BANNER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                         Stroke="{DynamicResource ThemeBorderBrush}"
                         StrokeThickness="1.2"
@@ -345,7 +367,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ================= ROLE PANELS ================= -->
                 <VerticalStackLayout x:Name="ResidentPanel" Spacing="12" IsVisible="False">
                     <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1" StrokeShape="RoundRectangle 14" Padding="14">
                         <VerticalStackLayout Spacing="8">
@@ -379,7 +400,6 @@
                     </Border>
                 </VerticalStackLayout>
 
-                <!-- ================= VISUAL NEIGHBOURHOOD NEWS WINDOW ================= -->
                 <VerticalStackLayout Spacing="10">
                     <Label Text="📰 Neighbourhood News Window"
                            FontSize="18"
@@ -400,18 +420,40 @@
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnNewsItemTapped" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
-                                    <Grid ColumnDefinitions="68,*" ColumnSpacing="12">
+                                    <Grid ColumnDefinitions="88,*" ColumnSpacing="12">
                                         <Border Grid.Column="0"
                                                 BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
                                                 Stroke="{DynamicResource ThemeAccentBorderBrush}"
                                                 StrokeThickness="1.2"
                                                 StrokeShape="RoundRectangle 12"
-                                                HeightRequest="72"
+                                                WidthRequest="88"
+                                                HeightRequest="82"
+                                                Padding="0"
                                                 VerticalOptions="Center">
-                                            <VerticalStackLayout HorizontalOptions="Center" VerticalOptions="Center" Spacing="2">
-                                                <Label Text="{Binding VisualEmoji}" FontSize="26" HorizontalOptions="Center" />
-                                                <Label Text="{Binding VisualTag}" FontSize="9" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" HorizontalOptions="Center" />
-                                            </VerticalStackLayout>
+                                            <Grid>
+                                                <Image Source="{Binding ImageUrl}"
+                                                       IsVisible="{Binding HasImageUrl}"
+                                                       Aspect="AspectFill"
+                                                       HorizontalOptions="Fill"
+                                                       VerticalOptions="Fill" />
+
+                                                <VerticalStackLayout IsVisible="{Binding HasImageUrl, Converter={StaticResource InvertedBoolConverter}}"
+                                                                     HorizontalOptions="Center"
+                                                                     VerticalOptions="Center"
+                                                                     Padding="4"
+                                                                     Spacing="2">
+                                                    <Label Text="{Binding VisualEmoji}"
+                                                           FontSize="24"
+                                                           HorizontalOptions="Center" />
+                                                    <Label Text="{Binding VisualTag}"
+                                                           FontSize="8.5"
+                                                           FontAttributes="Bold"
+                                                           TextColor="{DynamicResource ThemeTextColor}"
+                                                           HorizontalOptions="Center"
+                                                           MaxLines="1"
+                                                           LineBreakMode="TailTruncation" />
+                                                </VerticalStackLayout>
+                                            </Grid>
                                         </Border>
 
                                         <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
@@ -474,35 +516,44 @@
                         StrokeThickness="1.4"
                         StrokeShape="RoundRectangle 14"
                         Padding="16">
-                    <VerticalStackLayout Spacing="8">
-                        <Grid ColumnDefinitions="*,Auto">
-                            <Label Grid.Column="0"
-                                   Text="🔨 SPONSORED FIX-IT SPOTLIGHT"
-                                   FontSize="11"
+                    <VerticalStackLayout Spacing="10">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                            <Border Grid.Column="0"
+                                    BackgroundColor="#F59E0B"
+                                    StrokeShape="RoundRectangle 6"
+                                    Padding="8,3">
+                                <Label Text="📣 SPONSORED AD"
+                                       FontSize="10"
+                                       FontAttributes="Bold"
+                                       TextColor="#0F172A" />
+                            </Border>
+                            <Label Grid.Column="2"
+                                   Text="BUNNINGS LOCAL PARTNER"
+                                   FontSize="10.5"
                                    FontAttributes="Bold"
-                                   TextColor="{DynamicResource ThemeLinkColor}" />
-                            <Label Grid.Column="1"
-                                   Text="BUNNINGS LOCAL"
-                                   FontSize="10"
-                                   FontAttributes="Bold"
-                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                   TextColor="#FDE68A"
+                                   VerticalOptions="Center" />
                         </Grid>
 
-                        <Label Text="Spotted a loose fence paling, blocked drain, or overgrown verge?"
-                               FontSize="16"
+                        <Label Text="🔨 Spotted a loose fence paling, blocked drain, or overgrown verge?"
+                               FontSize="16.5"
                                FontAttributes="Bold"
-                               TextColor="{DynamicResource ThemeTextColor}" />
+                               TextColor="#FFFFFF" />
 
-                        <Label Text="Grab outdoor fasteners, drain clearers, or pruning gear with 30-min Click &amp; Collect—or check our quick DIY fix-it list before reporting."
+                        <Label Text="Grab outdoor fasteners, drain clearers, or pruning gear with 30-min Click &amp; Collect—plus save 10% in-store with code BUNNINGS10."
                                FontSize="13"
-                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                               LineHeight="1.25"
+                               TextColor="#E2E8F0" />
 
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,4,0,0">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10" Margin="0,2,0,0">
                             <Button Grid.Column="0"
                                     Text="Fix-It Checklist"
-                                    BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                    TextColor="{DynamicResource ThemeTextColor}"
+                                    BackgroundColor="#334155"
+                                    TextColor="#FFFFFF"
+                                    BorderColor="#94A3B8"
+                                    BorderWidth="1"
                                     FontSize="12"
+                                    FontAttributes="Bold"
                                     CornerRadius="10"
                                     Clicked="OnOpenFixItChecklistClicked" />
                             <Button Grid.Column="1"
@@ -517,7 +568,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ================= EXPANDED COMMUNITY BULLETIN BOARD ================= -->
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="2">
@@ -525,8 +575,8 @@
                                    FontSize="18"
                                    FontAttributes="Bold"
                                    TextColor="{DynamicResource ThemeTextColor}" />
-                            <Label Text="Swap homegrown produce, lend tools &amp; connect locally"
-                                   FontSize="12"
+                            <Label Text="Showing latest 5 notices • 1 post/day • Auto-expires after 30 days"
+                                   FontSize="11.5"
                                    TextColor="{DynamicResource ThemeMutedTextColor}" />
                         </VerticalStackLayout>
 
@@ -608,14 +658,9 @@
                                                    FontAttributes="Bold"
                                                    TextColor="{DynamicResource Gray900}"
                                                    VerticalOptions="Center" />
-                                            <Label Grid.Column="1"
-                                                   Text="{Binding PostedBy}"
-                                                   FontSize="11"
-                                                   TextColor="{DynamicResource Gray600}"
-                                                   VerticalOptions="Center" />
-                                            <Button Grid.Column="2"
+                                            <Button Grid.Column="1"
                                                     Text="✏️ Edit"
-                                                    IsVisible="{Binding Source={x:Reference RootPage}, Path=IsAdminMode}"
+                                                    IsVisible="{Binding CanEditOrDelete}"
                                                     FontSize="10"
                                                     Padding="7,2"
                                                     MinimumHeightRequest="24"
@@ -624,7 +669,23 @@
                                                     CornerRadius="6"
                                                     Clicked="OnEditBulletinNoteClicked"
                                                     CommandParameter="{Binding .}" />
+                                            <Button Grid.Column="2"
+                                                    Text="🗑️ Delete"
+                                                    IsVisible="{Binding CanEditOrDelete}"
+                                                    FontSize="10"
+                                                    Padding="7,2"
+                                                    MinimumHeightRequest="24"
+                                                    BackgroundColor="#FEE2E2"
+                                                    TextColor="#991B1B"
+                                                    CornerRadius="6"
+                                                    Clicked="OnDeleteBulletinNoteClicked"
+                                                    CommandParameter="{Binding .}" />
                                         </Grid>
+
+                                        <Label Text="{Binding AuthorAndTimestamp}"
+                                               FontSize="11"
+                                               TextColor="{DynamicResource Gray600}" />
+
                                         <Label Text="{Binding Title}"
                                                FontSize="15.5"
                                                FontAttributes="Bold"
@@ -657,9 +718,20 @@
                             </DataTemplate>
                         </CollectionView.ItemTemplate>
                     </CollectionView>
+
+                    <Button x:Name="ViewAllNoticesButton"
+                            Text="📋 View All Notices (Search &amp; Pages)"
+                            BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                            TextColor="{DynamicResource ThemeTextColor}"
+                            BorderColor="{DynamicResource ThemeAccentColor}"
+                            BorderWidth="1.2"
+                            FontSize="12.5"
+                            FontAttributes="Bold"
+                            CornerRadius="10"
+                            HeightRequest="40"
+                            Clicked="OnOpenAllNoticesClicked" />
                 </VerticalStackLayout>
 
-                <!-- ================= LIBRARY, LEARNING, TUTORING & HOLIDAY HUB ================= -->
                 <VerticalStackLayout Spacing="10">
                     <VerticalStackLayout Spacing="2">
                         <Label Text="📚 Library, Learning &amp; Holiday Hub"
@@ -753,7 +825,6 @@
                     </CollectionView>
                 </VerticalStackLayout>
 
-                <!-- ================= WEEKEND LOCAL EVENTS CAROUSEL ================= -->
                 <VerticalStackLayout Spacing="10">
                     <Label Text="🎉 Local Events Near You"
                            FontSize="18"
@@ -815,7 +886,6 @@
                     </CarouselView>
                 </VerticalStackLayout>
 
-                <!-- ================= COMMUNITY VIDEOS & UPDATES ================= -->
                 <VerticalStackLayout Spacing="10">
                     <Label Text="🎬 Community Videos &amp; Highlights"
                            FontSize="18"
@@ -874,7 +944,6 @@
                     </CollectionView>
                 </VerticalStackLayout>
 
-                <!-- ================= LOCAL REWARDS, MOVIES, POOLS & CAFES CAROUSEL ================= -->
                 <VerticalStackLayout Spacing="10">
                     <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
                         <VerticalStackLayout Grid.Column="0" Spacing="2">
@@ -887,12 +956,13 @@
                                    TextColor="{DynamicResource ThemeMutedTextColor}" />
                         </VerticalStackLayout>
                         <Button Grid.Column="1"
-                                Text="Sponsor Ad"
+                                Text="📣 Featured Ad"
                                 FontSize="11"
+                                FontAttributes="Bold"
                                 Padding="10,4"
                                 MinimumHeightRequest="30"
-                                BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                TextColor="{DynamicResource ThemeTextColor}"
+                                BackgroundColor="#F59E0B"
+                                TextColor="#0F172A"
                                 CornerRadius="8"
                                 Clicked="OnShowSponsorAdClicked" />
                     </Grid>
@@ -936,7 +1006,6 @@
                     </CarouselView>
                 </VerticalStackLayout>
 
-                <!-- ================= DAILY VIBE CHECK POLL ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                         Stroke="{DynamicResource ThemeBorderBrush}"
                         StrokeThickness="1"
@@ -972,7 +1041,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ================= DAILY WELLNESS, QUOTE & TIMED REMINDER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                         Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.3"
@@ -1039,7 +1107,6 @@
                     </VerticalStackLayout>
                 </Border>
 
-                <!-- ================= BOTTOM COMMUNITY IMPACT HERO FOOTER ================= -->
                 <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                         Stroke="{DynamicResource ThemeAccentBorderBrush}"
                         StrokeThickness="1.5"
@@ -1069,7 +1136,140 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- ================= UNITY POINTS, APP REWARDS & FLEX BADGES POP-UP OVERLAY ================= -->
+        <Grid x:Name="AllNoticesOverlay"
+              Grid.Row="0"
+              IsVisible="False"
+              BackgroundColor="#CC000000"
+              Padding="16">
+            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                    Stroke="{DynamicResource ThemeAccentColor}"
+                    StrokeThickness="2"
+                    StrokeShape="RoundRectangle 18"
+                    Padding="16">
+                <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="10">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2">
+                            <Label Text="📋 All Neighbourhood Notices"
+                                   FontSize="17"
+                                   FontAttributes="Bold"
+                                   TextColor="{DynamicResource ThemeTextColor}" />
+                            <Label Text="Active notices from the last 30 days"
+                                   FontSize="11.5"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1"
+                                Text="✕ Close"
+                                FontSize="11.5"
+                                Padding="10,4"
+                                MinimumHeightRequest="30"
+                                BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                                TextColor="{DynamicResource ThemeTextColor}"
+                                CornerRadius="8"
+                                Clicked="OnCloseAllNoticesClicked" />
+                    </Grid>
+
+                    <SearchBar x:Name="NoticesSearchBar"
+                               Grid.Row="1"
+                               Placeholder="Search notices by title, details, or author..."
+                               TextColor="{DynamicResource ThemeTextColor}"
+                               PlaceholderColor="{DynamicResource ThemeMutedTextColor}"
+                               TextChanged="OnNoticesSearchTextChanged" />
+
+                    <CollectionView x:Name="AllNoticesCollectionView"
+                                    Grid.Row="2"
+                                    SelectionMode="None">
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                        </CollectionView.ItemsLayout>
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate>
+                                <Border BackgroundColor="{Binding CardColor}"
+                                        Stroke="{DynamicResource ThemeBorderColor}"
+                                        StrokeThickness="1"
+                                        StrokeShape="RoundRectangle 12"
+                                        Padding="12">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                                            <Label Grid.Column="0"
+                                                   Text="{Binding Tag}"
+                                                   FontSize="10.5"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource Gray900}" />
+                                            <Button Grid.Column="1"
+                                                    Text="✏️ Edit"
+                                                    IsVisible="{Binding CanEditOrDelete}"
+                                                    FontSize="10"
+                                                    Padding="6,2"
+                                                    MinimumHeightRequest="22"
+                                                    BackgroundColor="#FFFFFF"
+                                                    TextColor="#0F172A"
+                                                    CornerRadius="6"
+                                                    Clicked="OnEditBulletinNoteClicked"
+                                                    CommandParameter="{Binding .}" />
+                                            <Button Grid.Column="2"
+                                                    Text="🗑️ Delete"
+                                                    IsVisible="{Binding CanEditOrDelete}"
+                                                    FontSize="10"
+                                                    Padding="6,2"
+                                                    MinimumHeightRequest="22"
+                                                    BackgroundColor="#FEE2E2"
+                                                    TextColor="#991B1B"
+                                                    CornerRadius="6"
+                                                    Clicked="OnDeleteBulletinNoteClicked"
+                                                    CommandParameter="{Binding .}" />
+                                        </Grid>
+                                        <Label Text="{Binding AuthorAndTimestamp}"
+                                               FontSize="10.5"
+                                               TextColor="{DynamicResource Gray600}" />
+                                        <Label Text="{Binding Title}"
+                                               FontSize="14.5"
+                                               FontAttributes="Bold"
+                                               TextColor="{DynamicResource Gray950}" />
+                                        <Label Text="{Binding Body}"
+                                               FontSize="12.5"
+                                               TextColor="{DynamicResource Gray900}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+
+                    <Grid Grid.Row="3" ColumnDefinitions="Auto,*,Auto" VerticalOptions="Center">
+                        <Button x:Name="PrevNoticesPageButton"
+                                Grid.Column="0"
+                                Text="← Prev"
+                                FontSize="11.5"
+                                Padding="12,4"
+                                MinimumHeightRequest="32"
+                                BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                                TextColor="{DynamicResource ThemeTextColor}"
+                                CornerRadius="8"
+                                Clicked="OnPrevNoticesPageClicked" />
+
+                        <Label x:Name="NoticesPageIndicatorLabel"
+                               Grid.Column="1"
+                               Text="Page 1 of 1"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}"
+                               HorizontalOptions="Center"
+                               VerticalOptions="Center" />
+
+                        <Button x:Name="NextNoticesPageButton"
+                                Grid.Column="2"
+                                Text="Next →"
+                                FontSize="11.5"
+                                Padding="12,4"
+                                MinimumHeightRequest="32"
+                                BackgroundColor="{DynamicResource ThemeAccentColor}"
+                                TextColor="{DynamicResource White}"
+                                CornerRadius="8"
+                                Clicked="OnNextNoticesPageClicked" />
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+
         <Grid x:Name="PointsRewardsOverlay"
               Grid.Row="0"
               IsVisible="False"
@@ -1088,12 +1288,12 @@
                            TextColor="{DynamicResource ThemeLinkColor}"
                            HorizontalOptions="Center" />
                     <Label x:Name="PointsModalHeadline"
-                           Text="0 Unity Points • 🔥 3-Day Streak"
+                           Text="0 Unity Points • 🔥 1-Day Streak"
                            FontSize="19"
                            FontAttributes="Bold"
                            TextColor="{DynamicResource ThemeTextColor}"
                            HorizontalOptions="Center" />
-                    <Label Text="Join, save, RSVP, and pin notes for a chance at Unity Points. Un-joining or rolling a slip can also cost points—so every move counts!"
+                    <Label Text="Complete reports, care requests, volunteer tasks, and bulletin actions for a chance at Unity Points—plus a big bonus when unlocking a new badge tier!"
                            FontSize="12.5"
                            TextColor="{DynamicResource ThemeMutedTextColor}"
                            HorizontalTextAlignment="Center" />
@@ -1137,7 +1337,6 @@
             </Border>
         </Grid>
 
-        <!-- ================= ADMIN EDIT ITEM MODAL OVERLAY ================= -->
         <Grid x:Name="AdminEditOverlay"
               Grid.Row="0"
               IsVisible="False"
@@ -1150,7 +1349,7 @@
                     Padding="20"
                     VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="✏️ ADMIN ITEM EDITOR"
+                    <Label Text="✏️ ITEM EDITOR"
                            FontSize="11"
                            FontAttributes="Bold"
                            TextColor="{DynamicResource ThemeLinkColor}" />
@@ -1159,6 +1358,29 @@
                            FontSize="16"
                            FontAttributes="Bold"
                            TextColor="{DynamicResource ThemeTextColor}" />
+
+                    <VerticalStackLayout x:Name="NewsEmojiPickerSection" Spacing="6" IsVisible="False">
+                        <Label x:Name="SelectedNewsEmojiLabel"
+                               Text="Selected Icon: 📰"
+                               FontSize="12"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                            <HorizontalStackLayout Spacing="6">
+                                <Button Text="📰" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="📰" />
+                                <Button Text="⛈️" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="⛈️" />
+                                <Button Text="🌿" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🌿" />
+                                <Button Text="🚰" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🚰" />
+                                <Button Text="🚧" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🚧" />
+                                <Button Text="🎉" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🎉" />
+                                <Button Text="⚠️" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="⚠️" />
+                                <Button Text="📣" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="📣" />
+                                <Button Text="🤝" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🤝" />
+                                <Button Text="🏡" FontSize="18" Padding="8,4" MinimumWidthRequest="40" BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}" CornerRadius="8" Clicked="OnSelectPresetNewsEmojiClicked" CommandParameter="🏡" />
+                            </HorizontalStackLayout>
+                        </ScrollView>
+                    </VerticalStackLayout>
+
                     <Entry x:Name="AdminEditTitleEntry"
                            Placeholder="Title / Headline"
                            PlaceholderColor="{DynamicResource ThemeMutedTextColor}"
@@ -1187,7 +1409,6 @@
             </Border>
         </Grid>
 
-        <!-- ================= DAILY WELLNESS / QUOTE POP-UP OVERLAY ================= -->
         <Grid x:Name="WellnessPopupOverlay"
               Grid.Row="0"
               IsVisible="False"
@@ -1231,11 +1452,10 @@
             </Border>
         </Grid>
 
-        <!-- ================= SPONSOR / AD POP-UP OVERLAY ================= -->
         <Grid x:Name="SponsorAdOverlay"
               Grid.Row="0"
               IsVisible="False"
-              BackgroundColor="#99000000"
+              BackgroundColor="#B3000000"
               Padding="24">
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                     Stroke="{DynamicResource ThemeAccentBorderBrush}"
@@ -1244,19 +1464,23 @@
                     Padding="20"
                     VerticalOptions="Center">
                 <VerticalStackLayout Spacing="12">
-                    <Label Text="📣 SPONSORED LOCAL SPOTLIGHT"
-                           FontSize="11"
-                           FontAttributes="Bold"
-                           TextColor="{DynamicResource ThemeLinkColor}"
-                           HorizontalOptions="Center" />
+                    <Border BackgroundColor="#F59E0B"
+                            StrokeShape="RoundRectangle 6"
+                            Padding="10,3"
+                            HorizontalOptions="Center">
+                        <Label Text="📣 SPONSORED LOCAL SPOTLIGHT"
+                               FontSize="10.5"
+                               FontAttributes="Bold"
+                               TextColor="#0F172A" />
+                    </Border>
                     <Label Text="Cornerstone Roasters &amp; Deli"
                            FontSize="20"
                            FontAttributes="Bold"
-                           TextColor="{DynamicResource ThemeTextColor}"
+                           TextColor="#FFFFFF"
                            HorizontalOptions="Center" />
                     <Label Text="Show CommUnity in-store for a free upsize on any morning coffee or 15% off weekend brunch boxes!"
-                           FontSize="13"
-                           TextColor="{DynamicResource ThemeMutedTextColor}"
+                           FontSize="13.5"
+                           TextColor="#E2E8F0"
                            HorizontalTextAlignment="Center" />
                     <Button Text="Grab Code: CORNER15"
                             BackgroundColor="{DynamicResource ThemeAccentColor}"
@@ -1265,8 +1489,8 @@
                             CornerRadius="10"
                             Clicked="OnGrabAdCodeClicked" />
                     <Button Text="Dismiss Ad"
-                            BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                            TextColor="{DynamicResource ThemeTextColor}"
+                            BackgroundColor="#334155"
+                            TextColor="#FFFFFF"
                             CornerRadius="10"
                             Clicked="OnCloseSponsorAdClicked" />
                 </VerticalStackLayout>
