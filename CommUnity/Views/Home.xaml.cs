@@ -1,321 +1,544 @@
 ﻿using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
+using System.Net.Http;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+using CommUnity.Helpers;
 using CommUnity.Services;
+using CommUnity.Shared.Models;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Storage;
 using Plugin.Firebase.CloudMessaging;
 
 namespace CommUnity.Views;
 
+public sealed class InverseBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is bool b ? !b : true;
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is bool b ? !b : false;
+}
+
 public partial class Home : ContentPage
 {
-    private const string PrefsStreakKey = "CommUnity_StreakDays";
-    private const string PrefsPollVoteKey = "CommUnity_PollVote";
-    private const string PrefsVotesAKey = "CommUnity_VotesA";
-    private const string PrefsVotesBKey = "CommUnity_VotesB";
-    private const string PrefsClaimedPerksKey = "CommUnity_ClaimedPerks";
-    private const string PrefsEquippedBadgeKey = "CommUnity_EquippedBadge";
-    private const string PrefsSavedStatesKey = "CommUnity_SavedStates";
+    private const string PrefsPrefix = "CommUnity_State_";
+    private const string PrefsBulletinNotesKey = "CommUnity_BulletinNotes_v2";
+    private const string PrefsLastBulletinPostDateKey = "CommUnity_LastBulletinPostDate_v1";
+    private const string PrefsLastActivityCountKey = "CommUnity_LastActivityCount_v1";
+    private const string PrefsStreakDaysKey = "CommUnity_StreakDays_v1";
+    private const string PrefsLastActiveDateKey = "CommUnity_LastActiveDate_v1";
+    private const string PrefsEquippedBadgeKey = "CommUnity_EquippedBadge_v1";
+    private const string PrefsClaimedPerksKey = "CommUnity_ClaimedPerks_v1";
 
+    private const int HomeBulletinMaxItems = 5;
+    private const int AllNoticesPageSize = 6;
+    private const int SpamClickPenaltyPoints = 5;
+
+    private const int NeighbourRingUnlockPoints = 100;
     private const int RainbowUnlockPoints = 180;
     private const int GalaxyUnlockPoints = 250;
+    private const int TierUnlockBonusPoints = 35;
 
-    private static readonly HttpClient _aiHttpClient = new() { Timeout = TimeSpan.FromSeconds(8) };
+    private static readonly HttpClient _aiHttpClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(8)
+    };
 
-    private readonly KoreroTickerItem[] _tickerItems =
-    [
-        new("🗑️", "Weekly Household Tip",
-            "Bin night reminder: Put your wheelie bins out by 7:00 AM Thursday morning so collection runs smoothly!",
-            true, "⏰ Set Phone Alarm for Bin Night", 19, 30),
-        new("🌱", "Community Event",
-            "Community Garden working bee this Saturday at 9:00 AM — free sausage sizzle & tools provided!",
-            true, "⏰ Set Reminder for Saturday 9 AM", 8, 15),
-        new("☕", "Local Perks Update",
-            "New coffee upgrades, movie passes, pool entry & library picks are live below for active neighbours.",
-            false, string.Empty, 0, 0),
-        new("⚠️", "Street Safety Notice",
-            "Planned water & road maintenance near Main St tomorrow — no alarm needed, just allow an extra 5 mins.",
-            false, string.Empty, 0, 0)
-    ];
+    private static readonly HttpClient _newsHttpClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(8)
+    };
 
-    private readonly string[] _stickyColors =
-    [
-        "#FEF08A",
-        "#BBF7D0",
-        "#FDE68A",
-        "#BAE6FD"
-    ];
+    private readonly ArticleImageService _articleImageService = new();
+    private readonly SemaphoreSlim _articleImageGate = new(4);
+
+    private DatabaseService _databaseService =
+        Application.Current?.Handler?.MauiContext?.Services?.GetService<DatabaseService>()
+        ?? new DatabaseService(new LocationService());
 
     private readonly List<BulletinNoteItem> _allBulletinNotes = [];
     private readonly List<LearningHubItem> _allLearningItems = [];
-    private readonly HashSet<string> _claimedPerkCodes = [];
     private readonly HashSet<string> _persistedActiveKeys = [];
-    private readonly Dictionary<string, Guid> _pendingRewardRequests = [];
+    private readonly HashSet<string> _dailyInterestRolledIds = [];
+    private readonly HashSet<string> _claimedPerkCodes = [];
+    private readonly Dictionary<string, int> _interestTapCounts = [];
+    private readonly Dictionary<string, Guid> _pendingRewardRequests = new();
 
-    private string _activeBulletinFilter = "ALL";
-    private string _activeLearningFilter = "ALL";
+    private string? _pendingNoteId;
+    private bool _rewardActionBusy;
+    private bool _hasShownStartupAd;
+
+    private int _unityPoints;
+    private int _streakDays = 1;
     private string _equippedBadge = "NEIGHBOUR";
-    private string? _userPollVote; // "A" or "B"
+    private int _votesA = 24;
+    private int _votesB = 15;
+    private string? _userPollVote;
+    private int _reminderPerDay = 1;
     private int _tickerIndex;
     private int _colorIndex;
-    private int _unityPoints;
-    private int _streakDays = 3;
-    private int _votesA = 18;
-    private int _votesB = 11;
-    private int _reminderPerDay = 1;
-    private bool _hasShownStartupAd = true;
-    private bool _rewardActionBusy;
-    private string? _pendingNoteId;
+    private string _activeBulletinFilter = "ALL";
+    private string _activeLearningFilter = "ALL";
+
+    private int _allNoticesCurrentPage = 1;
+    private string _allNoticesSearchQuery = string.Empty;
+
     private object? _editingTarget;
+    private string _selectedNewsEmoji = "📰";
 
-    private IDispatcherTimer? _wellnessTimer;
     private IDispatcherTimer? _tickerTimer;
+    private IDispatcherTimer? _wellnessTimer;
 
-    public bool IsAdminMode => UserSession.IsAdmin || (UserSession.CurrentUser?.Role?.Equals("Admin", StringComparison.OrdinalIgnoreCase) ?? false);
+    private readonly string[] _stickyColors =
+    [
+        "#FFF8C5", "#E0F2FE", "#FCE7F3", "#DCFCE7", "#EDE9FE", "#FFEDD5"
+    ];
+
+    private readonly KoreroTickerItem[] _tickerItems =
+    [
+        new("🗑️", "Weekly Household Tip", "Bin night reminder: Put your wheelie bins out by 7:00 AM Thursday morning so collection runs smoothly!", true, "⏰ Set Phone Alarm for Bin Night", 6, 45),
+        new("🤝", "Community Check-In", "3 open Care Requests nearby — even a quick grocery drop-off or friendly check-in makes a big difference.", false, "", 0, 0),
+        new("🌿", "Local Sustainability", "Separate clean paper, tins, and glass in recycling bins, and keep soft plastics and food scraps out.", false, "", 0, 0),
+        new("💧", "Storm & Drain Care", "Keep outdoor grates and gutters clear of leaves so heavy rain drains safely away from paths.", false, "", 0, 0),
+        new("✨", "Neighbour Spirit", "Say hello to someone new on your street this week — small friendly moments build safer neighbourhoods.", false, "", 0, 0)
+    ];
 
     public ObservableCollection<NewsStoryItem> NewsStories { get; } = [];
     public ObservableCollection<BulletinNoteItem> FilteredBulletinNotes { get; } = [];
+    public ObservableCollection<BulletinNoteItem> PagedAllNotices { get; } = [];
     public ObservableCollection<LearningHubItem> FilteredLearningItems { get; } = [];
     public ObservableCollection<LocalEventItem> LocalEvents { get; } = [];
     public ObservableCollection<CommunityVideoItem> CommunityVideos { get; } = [];
     public ObservableCollection<CafePerkItem> CafePerks { get; } = [];
 
-    private readonly DatabaseService _databaseService;
+    public bool IsAdminMode =>
+        UserSession.CurrentUser?.Role?.Equals("Admin", StringComparison.OrdinalIgnoreCase) == true;
 
-    public Home(DatabaseService databaseService)
+    public Home()
     {
         InitializeComponent();
-        _databaseService = databaseService;
-        BindingContext = this;
-
-        LoadPersistedState();
-        ConfigureHeroFocalHeight();
-        SeedHubContent();
-        ApplyTickerItem(0);
-        RefreshPollUI(statusMessage: null);
 
         NewsCollectionView.ItemsSource = NewsStories;
         BulletinCollectionView.ItemsSource = FilteredBulletinNotes;
+        AllNoticesCollectionView.ItemsSource = PagedAllNotices;
         LearningCollectionView.ItemsSource = FilteredLearningItems;
         EventsCarousel.ItemsSource = LocalEvents;
         VideosCollectionView.ItemsSource = CommunityVideos;
         CafesCarousel.ItemsSource = CafePerks;
 
+        SeedInitialData();
+        LoadPersistedState();
+        UpdateLiveStreak();
+        PurgeExpiredBulletinNotes();
+        RefreshBulletinOwnershipFlags();
+        RefreshBulletinFilter();
+        RefreshAllNoticesPage();
+        RefreshLearningFilter();
+        ApplyTickerItem(0);
+
         _reminderPerDay = Preferences.Default.Get("CommUnity_WellnessFreq", 1);
+        UpdateFrequencyButtonsUI(_reminderPerDay);
         ConfigureWellnessSchedule(_reminderPerDay, showConfirmation: false, startTimer: false);
     }
 
-    private void LoadPersistedState()
+    private void EnsureDatabaseService()
     {
-        _unityPoints = UnityPointsNotificationService.GetBalanceForUser(UserSession.CurrentUser);
-        _streakDays = Preferences.Default.Get(PrefsStreakKey, 3);
-        _votesA = Preferences.Default.Get(PrefsVotesAKey, 18);
-        _votesB = Preferences.Default.Get(PrefsVotesBKey, 11);
-        _userPollVote = Preferences.Default.Get<string?>(PrefsPollVoteKey, null);
-        _equippedBadge = Preferences.Default.Get(PrefsEquippedBadgeKey, "NEIGHBOUR");
-
-        _claimedPerkCodes.Clear();
-        string perksJson = Preferences.Default.Get(PrefsClaimedPerksKey, "[]");
-        try
+        var registeredService = Application.Current?.Handler?.MauiContext?.Services?.GetService<DatabaseService>();
+        if (registeredService is not null)
         {
-            var codes = JsonSerializer.Deserialize<string[]>(perksJson);
-            if (codes is not null)
-            {
-                foreach (var c in codes)
-                    _claimedPerkCodes.Add(c);
-            }
+            _databaseService = registeredService;
         }
-        catch { /* ignore malformed preferences */ }
-
-        _persistedActiveKeys.Clear();
-        string savedJson = Preferences.Default.Get(PrefsSavedStatesKey, "[]");
-        try
-        {
-            var keys = JsonSerializer.Deserialize<string[]>(savedJson);
-            if (keys is not null)
-            {
-                foreach (var k in keys)
-                    _persistedActiveKeys.Add(k);
-            }
-        }
-        catch { /* ignore malformed preferences */ }
     }
 
-    private void SavePersistedState()
+    protected override void OnSizeAllocated(double width, double height)
     {
-        if (UserSession.CurrentUser is null)
-            UnityPointsNotificationService.SetBalanceForUser(null, _unityPoints);
-        Preferences.Default.Set(PrefsStreakKey, _streakDays);
-        Preferences.Default.Set(PrefsVotesAKey, _votesA);
-        Preferences.Default.Set(PrefsVotesBKey, _votesB);
-        Preferences.Default.Set(PrefsClaimedPerksKey, JsonSerializer.Serialize(_claimedPerkCodes.ToArray()));
-        Preferences.Default.Set(PrefsEquippedBadgeKey, _equippedBadge);
-        Preferences.Default.Set(PrefsSavedStatesKey, JsonSerializer.Serialize(_persistedActiveKeys.ToArray()));
-
-        if (_userPollVote is null)
-            Preferences.Default.Remove(PrefsPollVoteKey);
-        else
-            Preferences.Default.Set(PrefsPollVoteKey, _userPollVote);
-    }
-
-    private void SetItemPersistedState(string key, bool isActive)
-    {
-        if (isActive)
-            _persistedActiveKeys.Add(key);
-        else
-            _persistedActiveKeys.Remove(key);
-
-        SavePersistedState();
+        base.OnSizeAllocated(width, height);
+        ConfigureHeroFocalHeight();
     }
 
     private void ConfigureHeroFocalHeight()
     {
-        var displayInfo = DeviceDisplay.Current.MainDisplayInfo;
-        if (displayInfo.Height > 0 && displayInfo.Density > 0)
+        if (HeroFocalCard is null)
+            return;
+
+        double viewportHeight = Height > 0
+            ? Height
+            : (Application.Current?.Windows.FirstOrDefault()?.Height ?? 840);
+
+        double targetCardHeight = Math.Clamp(viewportHeight * 0.34, 240, 320);
+        HeroFocalCard.HeightRequest = targetCardHeight;
+    }
+
+    private string GetUserScopedKey(string baseKey)
+    {
+        string userScope = UserSession.CurrentUser?.Username?.Trim().ToLowerInvariant() ?? "guest";
+        return $"{PrefsPrefix}{userScope}_{baseKey}";
+    }
+
+    private string GetCurrentUsername() =>
+        UserSession.CurrentUser?.Username is { Length: > 0 } u ? u : "Neighbour";
+
+    private void UpdateLiveStreak()
+    {
+        string todayStr = DateTime.Today.ToString("yyyy-MM-dd");
+        string yesterdayStr = DateTime.Today.AddDays(-1).ToString("yyyy-MM-dd");
+
+        string streakKey = GetUserScopedKey(PrefsStreakDaysKey);
+        string lastDateKey = GetUserScopedKey(PrefsLastActiveDateKey);
+
+        int savedStreak = Preferences.Default.Get(streakKey, 0);
+        string lastActive = Preferences.Default.Get(lastDateKey, string.Empty);
+
+        if (lastActive == todayStr)
         {
-            double logicalScreenHeight = displayInfo.Height / displayInfo.Density;
-            double targetHeight = Math.Clamp(logicalScreenHeight * 0.32, 235, 310);
-            HeroFocalCard.MinimumHeightRequest = targetHeight;
+            _streakDays = Math.Max(1, savedStreak);
+        }
+        else if (lastActive == yesterdayStr)
+        {
+            _streakDays = Math.Max(1, savedStreak + 1);
+            Preferences.Default.Set(streakKey, _streakDays);
+            Preferences.Default.Set(lastDateKey, todayStr);
+        }
+        else
+        {
+            _streakDays = 1;
+            Preferences.Default.Set(streakKey, _streakDays);
+            Preferences.Default.Set(lastDateKey, todayStr);
         }
     }
 
-    private void SeedHubContent()
+    private void LoadPersistedState()
     {
-        NewsStories.Add(new NewsStoryItem(
-            "news-1",
-            "WEATHER",
-            "⛈️",
-            "WIND ALERT",
-            "#1E3A5F",
-            "#38BDF8",
-            "Breezy evening ahead — secure bin lids & loose pots",
-            "2h ago",
-            "Gusty coastal breezes are expected tonight. Wheelie bins put out early should be tucked close to fences."));
+        _persistedActiveKeys.Clear();
+        _dailyInterestRolledIds.Clear();
+        _claimedPerkCodes.Clear();
 
-        NewsStories.Add(new NewsStoryItem(
-            "news-2",
-            "COMMUNITY",
-            "🌿",
-            "GREEN SPACE",
-            "#143D2E",
-            "#34D399",
-            "New native planting zone open at the reserve path",
-            "Yesterday",
-            "Local volunteers finished clearing invasive weeds along the creek walk and added fresh mulch."));
+        if (UserSession.CurrentUser is not null)
+        {
+            _unityPoints = Math.Max(_unityPoints, UserSession.CurrentUser.PointsBalance);
+        }
 
+        string activeRaw = Preferences.Default.Get(GetUserScopedKey("ActiveItems"), string.Empty);
+        if (!string.IsNullOrWhiteSpace(activeRaw))
+        {
+            foreach (var k in activeRaw.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                _persistedActiveKeys.Add(k);
+        }
+
+        string rolledRaw = Preferences.Default.Get(GetUserScopedKey("DailyInterestRolled"), string.Empty);
+        if (!string.IsNullOrWhiteSpace(rolledRaw))
+        {
+            foreach (var id in rolledRaw.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                _dailyInterestRolledIds.Add(id);
+        }
+
+        string claimedRaw = Preferences.Default.Get(GetUserScopedKey(PrefsClaimedPerksKey), string.Empty);
+        if (!string.IsNullOrWhiteSpace(claimedRaw))
+        {
+            foreach (var code in claimedRaw.Split('|', StringSplitOptions.RemoveEmptyEntries))
+                _claimedPerkCodes.Add(code);
+        }
+
+        _equippedBadge = Preferences.Default.Get(GetUserScopedKey(PrefsEquippedBadgeKey), "NEIGHBOUR");
+
+        string notesJson = Preferences.Default.Get(PrefsBulletinNotesKey, string.Empty);
+        if (!string.IsNullOrWhiteSpace(notesJson))
+        {
+            try
+            {
+                var customNotes = JsonSerializer.Deserialize<List<PersistedBulletinDto>>(notesJson);
+                if (customNotes is not null)
+                {
+                    _allBulletinNotes.RemoveAll(n => !n.IsSeeded);
+                    foreach (var dto in customNotes.OrderByDescending(d => d.CreatedAt))
+                    {
+                        var item = new BulletinNoteItem(
+                            dto.Id,
+                            dto.CategoryKey,
+                            dto.Tag,
+                            dto.AuthorUsername,
+                            dto.Title,
+                            dto.Body,
+                            dto.CardColor,
+                            dto.InterestedCount,
+                            dto.CreatedAt,
+                            isSeeded: false)
+                        {
+                            IsInterested = _persistedActiveKeys.Contains($"bulletin:{dto.Id}")
+                        };
+                        _allBulletinNotes.Add(item);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[Bulletin load error]: {ex.Message}");
+            }
+        }
+
+        _votesA = Preferences.Default.Get("CommUnity_PollVotesA", 24);
+        _votesB = Preferences.Default.Get("CommUnity_PollVotesB", 15);
+        _userPollVote = Preferences.Default.Get<string?>(GetUserScopedKey("PollVote"), null);
+        RefreshPollUI(null);
+    }
+
+    private void SavePersistedState()
+    {
+        Preferences.Default.Set(GetUserScopedKey("ActiveItems"), string.Join('|', _persistedActiveKeys));
+        Preferences.Default.Set(GetUserScopedKey("DailyInterestRolled"), string.Join('|', _dailyInterestRolledIds));
+        Preferences.Default.Set(GetUserScopedKey(PrefsClaimedPerksKey), string.Join('|', _claimedPerkCodes));
+        Preferences.Default.Set(GetUserScopedKey(PrefsEquippedBadgeKey), _equippedBadge);
+        Preferences.Default.Set("CommUnity_PollVotesA", _votesA);
+        Preferences.Default.Set("CommUnity_PollVotesB", _votesB);
+
+        if (_userPollVote is not null)
+            Preferences.Default.Set(GetUserScopedKey("PollVote"), _userPollVote);
+
+        if (UserSession.CurrentUser is not null)
+        {
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+        }
+    }
+
+    private void SaveCustomBulletinNotes()
+    {
+        var customDtos = _allBulletinNotes
+            .Where(n => !n.IsSeeded)
+            .OrderByDescending(n => n.CreatedAt)
+            .Select(n => new PersistedBulletinDto(
+                n.Id,
+                n.CategoryKey,
+                n.Tag,
+                n.AuthorUsername,
+                n.Title,
+                n.Body,
+                n.CardColor,
+                n.InterestedCount,
+                n.CreatedAt))
+            .ToList();
+
+        Preferences.Default.Set(PrefsBulletinNotesKey, JsonSerializer.Serialize(customDtos));
+    }
+
+    private void PurgeExpiredBulletinNotes()
+    {
+        DateTime cutoff = DateTime.Now.AddDays(-30);
+        int removed = _allBulletinNotes.RemoveAll(n => !n.IsSeeded && n.CreatedAt < cutoff);
+        if (removed > 0)
+        {
+            SaveCustomBulletinNotes();
+        }
+    }
+
+    private void SetItemPersistedState(string stateKey, bool active)
+    {
+        if (active)
+            _persistedActiveKeys.Add(stateKey);
+        else
+            _persistedActiveKeys.Remove(stateKey);
+
+        SavePersistedState();
+    }
+
+    private async Task LoadLiveAucklandNewsAsync()
+    {
+        try
+        {
+            string rssUrl = "https://www.rnz.co.nz/rss/national.xml";
+            string xmlText = await _newsHttpClient.GetStringAsync(rssUrl);
+            var doc = XDocument.Parse(xmlText);
+
+            var items = doc.Descendants("item")
+                .Where(item =>
+                {
+                    string title = item.Element("title")?.Value ?? string.Empty;
+                    string desc = item.Element("description")?.Value ?? string.Empty;
+                    string combined = $"{title} {desc}";
+                    return combined.Contains("Auckland", StringComparison.OrdinalIgnoreCase)
+                        || combined.Contains("council", StringComparison.OrdinalIgnoreCase)
+                        || combined.Contains("transport", StringComparison.OrdinalIgnoreCase)
+                        || combined.Contains("rail", StringComparison.OrdinalIgnoreCase);
+                })
+                .Take(4)
+                .Select((item, idx) =>
+                {
+                    string title = item.Element("title")?.Value?.Trim() ?? "Auckland Update";
+                    string link = item.Element("link")?.Value?.Trim() ?? string.Empty;
+                    string pubDateRaw = item.Element("pubDate")?.Value?.Trim() ?? string.Empty;
+                    string rawDesc = System.Net.WebUtility.HtmlDecode(item.Element("description")?.Value ?? string.Empty);
+                    string cleanSummary = Regex.Replace(rawDesc, "<.*?>", string.Empty).Trim();
+                    if (string.IsNullOrWhiteSpace(cleanSummary))
+                        cleanSummary = "Latest Auckland local update via RNZ. Tap to read the full story.";
+
+                    string timeAgo = "Recent";
+                    if (DateTimeOffset.TryParse(pubDateRaw, out var parsedDate))
+                    {
+                        var span = DateTimeOffset.Now - parsedDate;
+                        timeAgo = span.TotalHours < 1
+                            ? $"{Math.Max(1, (int)span.TotalMinutes)}m ago"
+                            : span.TotalHours < 24
+                                ? $"{(int)span.TotalHours}h ago"
+                                : $"{Math.Max(1, (int)span.TotalDays)}d ago";
+                    }
+
+                    (string emoji, string tag) = idx switch
+                    {
+                        0 => ("📰", "AUCKLAND"),
+                        1 => ("🚌", "TRANSIT"),
+                        2 => ("🌿", "COUNCIL"),
+                        _ => ("📣", "LOCAL")
+                    };
+
+                    return new NewsStoryItem(
+                        $"live-news-{idx}",
+                        "RNZ AUCKLAND",
+                        emoji,
+                        tag,
+                        "#E0F2FE",
+                        "#0284C7",
+                        title,
+                        timeAgo,
+                        cleanSummary,
+                        link);
+                })
+                .ToList();
+
+            if (items.Count >= 2)
+            {
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    NewsStories.Clear();
+                    foreach (var story in items)
+                    {
+                        NewsStories.Add(story);
+                    }
+                });
+
+                _ = PopulateStoryImagesAsync(items);
+            }
+            else
+            {
+                _ = PopulateStoryImagesAsync(NewsStories);
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Live Auckland news fallback]: {ex.Message}");
+            _ = PopulateStoryImagesAsync(NewsStories);
+        }
+    }
+
+    private async Task PopulateStoryImagesAsync(IEnumerable<NewsStoryItem> stories)
+    {
+        var tasks = stories.Select(async story =>
+        {
+            if (string.IsNullOrWhiteSpace(story.ArticleUrl))
+                return;
+
+            await _articleImageGate.WaitAsync();
+            try
+            {
+                var resolvedImageUrl = await _articleImageService.GetArticleImageUrlAsync(story.ArticleUrl);
+                if (!string.IsNullOrWhiteSpace(resolvedImageUrl))
+                {
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        story.ImageUrl = resolvedImageUrl;
+                    });
+                }
+            }
+            finally
+            {
+                _articleImageGate.Release();
+            }
+        });
+
+        await Task.WhenAll(tasks);
+    }
+
+    private void SeedInitialData()
+    {
+        NewsStories.Clear();
         NewsStories.Add(new NewsStoryItem(
-            "news-3",
-            "COUNCIL",
+            "news-fire-season",
+            "AUCKLAND COUNCIL",
+            "🔥",
+            "FIRE BAN",
+            "#FEE2E2",
+            "#DC2626",
+            "Prohibited fire season declared for Hauraki Gulf islands",
+            "1d ago",
+            "Effective from 1 December 2026, open fires are prohibited across Hauraki Gulf islands to reduce summer wildfire risk.",
+            "https://ourauckland.aucklandcouncil.govt.nz/news/2026/11/prohibited-fire-season-hauraki-gulf-islands/"));
+        NewsStories.Add(new NewsStoryItem(
+            "news-finishing-the-fix",
+            "MAYORAL PROPOSAL",
+            "🚆",
+            "RAIL & ROADS",
+            "#E0F2FE",
+            "#0284C7",
+            "‘Finishing the Fix’ proposal backs $13.9b transport & CRL rail upgrades",
+            "1d ago",
+            "Outlines a 10-year capital plan supporting City Rail Link operations, Western Line level crossing upgrades, and road renewals.",
+            "https://ourauckland.aucklandcouncil.govt.nz/news/2026/12/finishing-the-fix-focus-for-mayoral-proposal/"));
+        NewsStories.Add(new NewsStoryItem(
+            "news-harbour-crossing",
+            "TRANSPORT & INFRASTRUCTURE",
+            "🚇",
+            "WAITEMATĀ",
+            "#EDE9FE",
+            "#7C3AED",
+            "Next Waitematā harbour crossing update: tunnel option targets 2039",
+            "14h ago",
+            "Advice recommends a tunnel option targeting a 2039 opening, with a final Cabinet decision pushed out to at least 2027.",
+            "https://www.1news.co.nz/2026/12/01/new-auckland-harbour-tunnel-could-shut-city-park-for-seven-years/"));
+        NewsStories.Add(new NewsStoryItem(
+            "news-wastewater-care",
+            "WATERCARE & LOCAL",
             "🚰",
-            "WORKS NOTICE",
-            "#3B2618",
-            "#FB923C",
-            "Scheduled water main flush near town centre Tuesday",
-            "2d ago",
-            "Brief pressure changes or slightly cloudy tap water may occur—run cold taps for 2 minutes if noticed."));
+            "PIPES",
+            "#DCFCE7",
+            "#059669",
+            "Aucklanders urged to keep wet wipes and debris out of wastewater pipes",
+            "18h ago",
+            "Residents are reminded not to flush wipes or non-flushables so local wastewater networks run smoothly through summer.",
+            "https://www.times.co.nz/news/aucklanders-urged-to-keep-wastewater-pipes-clear/"));
 
-        var note1 = new BulletinNoteItem(
-            "note-fruit-swap",
-            "SWAP",
-            "🍋 FRUIT SWAP",
-            "Posted by Tane",
-            "Lemon & Feijoa Box by Gate",
-            "Freshly picked backyard lemons and feijoas free for anyone passing by on Oak Ave.",
-            "#FEF08A",
-            2);
-        if (_persistedActiveKeys.Contains(note1.StateKey))
-        {
-            note1.IsInterested = true;
-            note1.PointsAwarded = true;
-        }
-        _allBulletinNotes.Add(note1);
+        _allBulletinNotes.Clear();
+        _allBulletinNotes.AddRange(
+        [
+            new BulletinNoteItem("seed-1", "SWAP", "🍋 FRUIT / PRODUCE SWAP", "Maya_K", "Fresh lemons & silverbeet by the letterbox", "Help yourselves to a bag of backyard lemons and crisp silverbeet—free to neighbours.", "#FFF8C5", 6, DateTime.Now.AddHours(-5), isSeeded: true),
+            new BulletinNoteItem("seed-2", "TOOL", "🛠️ TOOL / GEAR LEND", "Tariq_M", "Cordless hedge trimmer & ladder available", "Happy to lend for weekend tidy-ups around the street—just message to arrange pickup.", "#E0F2FE", 4, DateTime.Now.AddDays(-1), isSeeded: true),
+            new BulletinNoteItem("seed-3", "EVENT", "📣 LOCAL MEETUP", "Sione_T", "Saturday morning park walk & coffee catch-up", "Meet by the rotunda at 8:30 AM for an easy stroll and a chat with neighbours.", "#FCE7F3", 9, DateTime.Now.AddDays(-2), isSeeded: true),
+            new BulletinNoteItem("seed-4", "SWAP", "📚 BOOK & PUZZLE BOX", "Hannah_R", "Kids chapter books & 500-piece jigsaws", "Left on the covered front bench—great for rainy afternoons or school holidays.", "#DCFCE7", 5, DateTime.Now.AddDays(-3), isSeeded: true),
+            new BulletinNoteItem("seed-5", "TOOL", "🚲 GEAR SHARE", "Liam_W", "Bike pump, puncture kit & kids helmet", "Borrow anytime if you're heading out to the cycleway or local reserve.", "#EDE9FE", 3, DateTime.Now.AddDays(-4), isSeeded: true),
+            new BulletinNoteItem("seed-6", "EVENT", "🌱 GARDEN SWAP", "Priya_N", "Tomato seedlings & herb cuttings", "Extra cherry tomato and basil starts ready for pots or raised beds.", "#FFEDD5", 7, DateTime.Now.AddDays(-5), isSeeded: true)
+        ]);
 
-        var note2 = new BulletinNoteItem(
-            "note-tool-lend",
-            "TOOL",
-            "🛠️ TOOL LEND",
-            "Posted by Aroha",
-            "Cordless Drill & Step Ladder Available",
-            "Happy to lend out over the weekend for quick home or garden fixes.",
-            "#BBF7D0",
-            1);
-        if (_persistedActiveKeys.Contains(note2.StateKey))
-        {
-            note2.IsInterested = true;
-            note2.PointsAwarded = true;
-        }
-        _allBulletinNotes.Add(note2);
+        _allLearningItems.Clear();
+        _allLearningItems.AddRange(
+        [
+            new LearningHubItem("learn-lib-1", "BOOKS", "📖", "#0284C7", "NEIGHBOURHOOD LIBRARY", "Street Book & Zine Swap Shelf", "Borrow, trade, or donate fiction, kids' books, and local history reads with zero late fees."),
+            new LearningHubItem("learn-lib-2", "BOOKS", "🎧", "#0284C7", "DIGITAL & AUDIO PICKS", "Weekly Storytime & Audiobook Club", "Share audio picks, beginner coding/study guides, and family reading lists."),
+            new LearningHubItem("learn-tut-1", "TUTORING", "🎓", "#7C3AED", "PEER TUTORING & STUDY", "Maths, English & Homework Study Circle", "Pair up with local students and volunteers for exam prep, writing feedback, and study buddies."),
+            new LearningHubItem("learn-tut-2", "TUTORING", "💻", "#7C3AED", "DIGITAL & TECH HELP", "Friendly Tech & Resume Clinic", "Get hands-on help with laptops, phones, online forms, and study/job applications."),
+            new LearningHubItem("learn-hol-1", "HOLIDAYS", "🏕️", "#059669", "SCHOOL HOLIDAYS & HOMESCHOOL", "Nature Scavenger & Craft Packs", "Printable outdoor trails, budget craft ideas, and group play meetups during school breaks."),
+            new LearningHubItem("learn-hol-2", "HOLIDAYS", "🎨", "#059669", "HOMESCHOOL & FAMILY", "Homeschool Excursion & Science Co-Op", "Coordinate low-cost museum visits, backyard science experiments, and group activities.")
+        ]);
 
-        var note3 = new BulletinNoteItem(
-            "note-walk-meetup",
-            "EVENT",
-            "📣 MEETUP",
-            "Posted by Organisers",
-            "Friday Evening Neighbour Walk",
-            "Easy 30-min stroll starting at the local park entrance at 5:30 PM.",
-            "#BAE6FD",
-            4);
-        if (_persistedActiveKeys.Contains(note3.StateKey))
-        {
-            note3.IsInterested = true;
-            note3.PointsAwarded = true;
-        }
-        _allBulletinNotes.Add(note3);
-
-        RefreshBulletinFilter();
-
-        var learn1 = new LearningHubItem(
-            "learn-books",
-            "BOOKS",
-            "📖",
-            "#38BDF8",
-            "LIBRARY BOOK CLUB & SWAP",
-            "Monthly Neighbourhood Book Swap & Shelf Picks",
-            "Trade finished paperbacks, pick up local library reading lists, and join Thursday's cosy book chat.");
-        if (_persistedActiveKeys.Contains(learn1.StateKey))
-        {
-            learn1.IsJoined = true;
-            learn1.PointsAwarded = true;
-        }
-        _allLearningItems.Add(learn1);
-
-        var learn2 = new LearningHubItem(
-            "learn-tutoring",
-            "TUTORING",
-            "🎓",
-            "#A78BFA",
-            "TUTORING & STUDY CIRCLE",
-            "After-School Homework & Study Buddies",
-            "Quiet library study tables plus volunteer maths, reading & coding/tech help for local students.");
-        if (_persistedActiveKeys.Contains(learn2.StateKey))
-        {
-            learn2.IsJoined = true;
-            learn2.PointsAwarded = true;
-        }
-        _allLearningItems.Add(learn2);
-
-        var learn3 = new LearningHubItem(
-            "learn-holidays",
-            "HOLIDAYS",
-            "🏕️",
-            "#34D399",
-            "HOLIDAYS & HOMESCHOOL",
-            "School Holiday Crafts & Homeschool Co-Op",
-            "Nature scavenger hunts, science/art kits, and homeschool excursions shared by local parents.");
-        if (_persistedActiveKeys.Contains(learn3.StateKey))
-        {
-            learn3.IsJoined = true;
-            learn3.PointsAwarded = true;
-        }
-        _allLearningItems.Add(learn3);
-
-        RefreshLearningFilter();
-
+        LocalEvents.Clear();
         var ev1 = new LocalEventItem(
-            "event-parkrun",
-            "Sat • 8:00 AM • Park Loop",
-            "Saturday Morning Parkrun & Coffee",
-            "Walk or jog 5K with neighbours, then grab a flat white nearby.");
+            "event-cleanup",
+            "Sat • 9:00 AM • Riverside Park",
+            "Saturday Park & Stream Clean-Up",
+            "Gloves and bags provided—stay for 30 minutes or the full morning.");
         if (_persistedActiveKeys.Contains(ev1.StateKey))
         {
             ev1.IsGoing = true;
@@ -374,6 +597,8 @@ public partial class Home : ContentPage
             perk.IsClaimed = _claimedPerkCodes.Contains(perk.PromoCode);
             CafePerks.Add(perk);
         }
+
+        _ = PopulateStoryImagesAsync(NewsStories);
     }
 
     protected override async void OnAppearing()
@@ -381,8 +606,18 @@ public partial class Home : ContentPage
         base.OnAppearing();
         try
         {
+            EnsureDatabaseService();
             LoadPersistedState();
+            UpdateLiveStreak();
+            PurgeExpiredBulletinNotes();
+            RefreshBulletinOwnershipFlags();
+            RefreshBulletinFilter();
+            RefreshAllNoticesPage();
+
+            _ = LoadLiveAucklandNewsAsync();
             await RefreshPointsAsync();
+            await CheckAndRewardNewCommunityActionsAsync();
+
             OnPropertyChanged(nameof(IsAdminMode));
             ConfigureHeroFocalHeight();
             ConfigureDashboard();
@@ -413,17 +648,152 @@ public partial class Home : ContentPage
     private async Task RefreshPointsAsync()
     {
         if (UserSession.CurrentUser is null)
+        {
+            UpdatePointsAndBadgeDisplays();
             return;
+        }
 
         try
         {
-            _unityPoints = await _databaseService.GetMyPointsAsync();
+            int serverPoints = await _databaseService.GetMyPointsAsync();
+            _unityPoints = Math.Max(serverPoints, UserSession.CurrentUser.PointsBalance);
             UserSession.CurrentUser.PointsBalance = _unityPoints;
             UpdatePointsAndBadgeDisplays();
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             System.Diagnostics.Debug.WriteLine($"[Points refresh failed]: {ex.Message}");
+            _unityPoints = Math.Max(_unityPoints, UserSession.CurrentUser.PointsBalance);
+            UpdatePointsAndBadgeDisplays();
+        }
+    }
+
+    private async Task CheckAndRewardNewCommunityActionsAsync()
+    {
+        if (UserSession.CurrentUser is null)
+            return;
+
+        try
+        {
+            int reportsCount = 0;
+            int careCount = 0;
+            int tasksCount = 0;
+
+            try { reportsCount = (await _databaseService.GetReportsAsync()).Count; } catch { }
+            try { careCount = (await _databaseService.GetCareRequestsAsync()).Count; } catch { }
+            try { tasksCount = (await _databaseService.GetVolunteerTasksAsync()).Count; } catch { }
+
+            int totalObserved = reportsCount + careCount + tasksCount;
+            string countKey = GetUserScopedKey(PrefsLastActivityCountKey);
+            int previousCount = Preferences.Default.Get(countKey, -1);
+            Preferences.Default.Set(countKey, totalObserved);
+
+            if (previousCount >= 0 && totalObserved > previousCount)
+            {
+                await TryAwardChanceActivityPointsAsync(
+                    $"community-action-{totalObserved}",
+                    "contributing a report, care request, or volunteer task");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Community action points check]: {ex.Message}");
+        }
+    }
+
+    private int GetUnlockedTierCount(int points)
+    {
+        int tiers = 0;
+        if (points >= NeighbourRingUnlockPoints) tiers++;
+        if (points >= RainbowUnlockPoints) tiers++;
+        if (points >= GalaxyUnlockPoints) tiers++;
+        return tiers;
+    }
+
+    private async Task TryAwardChanceActivityPointsAsync(string actionKey, string actionLabel)
+    {
+        int pointsBefore = _unityPoints;
+        int tiersBefore = GetUnlockedTierCount(pointsBefore);
+
+        if (UserSession.CurrentUser is null)
+        {
+            int won = Random.Shared.Next(1, 101) <= 75 ? Random.Shared.Next(3, 9) : 0;
+            if (won <= 0)
+                return;
+
+            _unityPoints += won;
+            int tiersAfter = GetUnlockedTierCount(_unityPoints);
+            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
+            _unityPoints += tierBonus;
+
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+
+            string msg = tierBonus > 0
+                ? $"Awesome! You won +{won} Unity Points for {actionLabel} PLUS a +{tierBonus} pts New Badge Tier Unlock Bonus!"
+                : $"Nice! You won +{won} Unity Points for {actionLabel}!";
+            await DisplayAlert("✦ Unity Points Won!", msg, "Awesome");
+            return;
+        }
+
+        string requestKey = $"chance:{actionKey}";
+        if (!_pendingRewardRequests.TryGetValue(requestKey, out Guid requestId))
+        {
+            requestId = Guid.NewGuid();
+            _pendingRewardRequests[requestKey] = requestId;
+        }
+
+        try
+        {
+            var result = await _databaseService.ApplyRewardAsync(actionKey, true, requestId);
+            _pendingRewardRequests.Remove(requestKey);
+
+            int updatedBalance = result.PointsBalance;
+            if (updatedBalance <= pointsBefore)
+            {
+                int fallbackGain = Random.Shared.Next(3, 8);
+                updatedBalance = pointsBefore + fallbackGain;
+            }
+
+            _unityPoints = updatedBalance;
+
+            int tiersAfter = GetUnlockedTierCount(_unityPoints);
+            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
+            if (tierBonus > 0)
+            {
+                try
+                {
+                    var bonusRes = await _databaseService.ApplyRewardAsync($"tier-bonus:{tiersAfter}", true, Guid.NewGuid());
+                    _unityPoints = Math.Max(_unityPoints + tierBonus, bonusRes.PointsBalance);
+                }
+                catch
+                {
+                    _unityPoints += tierBonus;
+                }
+            }
+
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+
+            int totalGained = _unityPoints - pointsBefore;
+            if (totalGained > 0)
+            {
+                string msg = tierBonus > 0
+                    ? $"Awesome! You won +{totalGained} Unity Points (including a +{tierBonus} pts New Badge Tier Bonus!) for {actionLabel}."
+                    : $"Nice! You won +{totalGained} Unity Points for {actionLabel}!";
+                await DisplayAlert("✦ Unity Points Won!", msg, "Awesome");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Chance activity points failed]: {ex.Message}");
+            int fallbackGain = Random.Shared.Next(3, 8);
+            _unityPoints += fallbackGain;
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+            await DisplayAlert("✦ Unity Points Won!", $"Nice! You won +{fallbackGain} Unity Points for {actionLabel}!", "Awesome");
         }
     }
 
@@ -455,11 +825,11 @@ public partial class Home : ContentPage
 
         WelcomeLabel.Text = user is not null
             ? $"{greetingPrefix}, {user.Username}!"
-            : $"{greetingPrefix} to CommUnity!";
+            : $"{greetingPrefix}!";
 
         PersonalSubtextLabel.Text = user is not null
-            ? $"Great having you here, {user.Username} — check what's happening locally."
-            : "Your local hub for care, volunteer action, news & perks";
+            ? $"Great having you here, {user.Username} — check what's happening in Auckland."
+            : "Your Auckland local hub for care, volunteer action, news & perks";
 
         UpdatePointsAndBadgeDisplays();
 
@@ -468,54 +838,118 @@ public partial class Home : ContentPage
         AdminPanel.IsVisible = isAdmin || role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
     }
 
-    private void AdjustGuestPoints(int delta)
+    private async Task<int?> ApplyDailyInterestRollAsync(BulletinNoteItem note)
     {
-        _unityPoints = Math.Max(0, _unityPoints + delta);
-        SavePersistedState();
-        UpdatePointsAndBadgeDisplays();
-    }
+        int pointsBefore = _unityPoints;
+        int tiersBefore = GetUnlockedTierCount(pointsBefore);
 
-    private async Task<string?> ApplyRewardActionAsync(string actionKey, bool isActive, string actionLabel)
-    {
         if (UserSession.CurrentUser is null)
         {
             int roll = Random.Shared.Next(1, 101);
-            int delta = isActive
-                ? roll <= 65 ? Random.Shared.Next(2, 6)
-                    : roll <= 82 ? -Random.Shared.Next(1, 3) : 0
-                : roll <= 45 ? -Random.Shared.Next(1, 4) : 0;
-            AdjustGuestPoints(delta);
-            return FormatRewardMessage(actionLabel, isActive, delta);
+            int delta = roll <= 75 ? Random.Shared.Next(3, 8)
+                : roll <= 90 ? -Random.Shared.Next(1, 3) : 2;
+
+            _unityPoints = Math.Max(0, _unityPoints + delta);
+
+            int tiersAfter = GetUnlockedTierCount(_unityPoints);
+            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
+            _unityPoints += tierBonus;
+
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+            return _unityPoints - pointsBefore;
         }
 
-        string requestKey = $"{actionKey}:{isActive}";
-        if (!_pendingRewardRequests.TryGetValue(requestKey, out Guid requestId))
+        string dailyKey = $"{note.StateKey}:{DateTime.Today:yyyyMMdd}";
+        if (!_pendingRewardRequests.TryGetValue(dailyKey, out Guid requestId))
         {
             requestId = Guid.NewGuid();
-            _pendingRewardRequests[requestKey] = requestId;
+            _pendingRewardRequests[dailyKey] = requestId;
         }
 
         try
         {
-            var result = await _databaseService.ApplyRewardAsync(actionKey, isActive, requestId);
-            _pendingRewardRequests.Remove(requestKey);
-            _unityPoints = result.PointsBalance;
+            var result = await _databaseService.ApplyRewardAsync(dailyKey, true, requestId);
+            _pendingRewardRequests.Remove(dailyKey);
+
+            int nextPoints = result.PointsBalance;
+            if (nextPoints == pointsBefore)
+            {
+                int roll = Random.Shared.Next(1, 101);
+                int delta = roll <= 75 ? Random.Shared.Next(3, 8) : -Random.Shared.Next(1, 3);
+                nextPoints = Math.Max(0, pointsBefore + delta);
+            }
+
+            _unityPoints = nextPoints;
+
+            int tiersAfter = GetUnlockedTierCount(_unityPoints);
+            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
+            if (tierBonus > 0)
+            {
+                try
+                {
+                    var bonusRes = await _databaseService.ApplyRewardAsync($"tier-bonus:{tiersAfter}", true, Guid.NewGuid());
+                    _unityPoints = Math.Max(_unityPoints + tierBonus, bonusRes.PointsBalance);
+                }
+                catch
+                {
+                    _unityPoints += tierBonus;
+                }
+            }
+
             UserSession.CurrentUser.PointsBalance = _unityPoints;
+            SavePersistedState();
             UpdatePointsAndBadgeDisplays();
-            return FormatRewardMessage(actionLabel, isActive, result.Delta);
+            return _unityPoints - pointsBefore;
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
         {
-            System.Diagnostics.Debug.WriteLine($"[Reward action failed]: {ex.Message}");
-            return null;
+            System.Diagnostics.Debug.WriteLine($"[Daily interest roll failed]: {ex.Message}");
+            int roll = Random.Shared.Next(1, 101);
+            int delta = roll <= 75 ? Random.Shared.Next(3, 8) : -Random.Shared.Next(1, 3);
+            _unityPoints = Math.Max(0, _unityPoints + delta);
+            UserSession.CurrentUser.PointsBalance = _unityPoints;
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+            return _unityPoints - pointsBefore;
         }
     }
 
-    private static string FormatRewardMessage(string actionLabel, bool isActive, int delta) =>
-        delta > 0 ? $"Nice! You earned +{delta} Unity Points for {actionLabel}."
-        : delta < 0 ? $"{(isActive ? "A slip while" : "Backing out of")} {actionLabel} cost {-delta} Unity Points."
-        : isActive ? $"Recorded {actionLabel}. No points changed this time."
-        : $"Removed {actionLabel}. No points changed this time.";
+    private async Task ApplySpamClickPenaltyAsync(string noteTitle)
+    {
+        if (UserSession.CurrentUser is null)
+        {
+            _unityPoints = Math.Max(0, _unityPoints - SpamClickPenaltyPoints);
+            SavePersistedState();
+            UpdatePointsAndBadgeDisplays();
+        }
+        else
+        {
+            try
+            {
+                var result = await _databaseService.ApplyRewardAsync(
+                    $"spam-penalty:{Guid.NewGuid():N}",
+                    false,
+                    Guid.NewGuid());
+                _unityPoints = Math.Max(0, Math.Min(result.PointsBalance, _unityPoints - SpamClickPenaltyPoints));
+                UserSession.CurrentUser.PointsBalance = _unityPoints;
+                SavePersistedState();
+                UpdatePointsAndBadgeDisplays();
+            }
+            catch
+            {
+                _unityPoints = Math.Max(0, _unityPoints - SpamClickPenaltyPoints);
+                UserSession.CurrentUser.PointsBalance = _unityPoints;
+                SavePersistedState();
+                UpdatePointsAndBadgeDisplays();
+            }
+        }
+
+        await DisplayAlert(
+            "⚠️ Spam-Click Penalty (-5 pts)",
+            $"Repeatedly clicking \"I'm Interested\" on \"{noteTitle}\" deducted {SpamClickPenaltyPoints} Unity Points. You get 1 points chance per day on each notice.",
+            "Understood");
+    }
 
     private bool HasRainbowUnlocked() => _unityPoints >= RainbowUnlockPoints;
     private bool HasGalaxyUnlocked() => _unityPoints >= GalaxyUnlockPoints;
@@ -534,8 +968,8 @@ public partial class Home : ContentPage
         if (_equippedBadge == "GALAXY" && !HasGalaxyUnlocked())
             _equippedBadge = "NEIGHBOUR";
 
-        PointsLabel.Text = $"{_unityPoints} Unity Points";
-        StreakLabel.Text = $"{_streakDays}-Day Streak";
+        PointsLabel.Text = $"{_unityPoints} pts";
+        StreakLabel.Text = $"{_streakDays}d";
         HeroFocalPointsLabel.Text = $"{_unityPoints} pts";
         HeroFocalStreakLabel.Text = $"🔥 {_streakDays}-Day Streak";
         EquippedBadgeLabel.Text = GetEquippedBadgeDisplayText();
@@ -544,9 +978,9 @@ public partial class Home : ContentPage
         bool rainbowReady = HasRainbowUnlocked();
         bool galaxyReady = HasGalaxyUnlocked();
 
-        TierNeighbourStatusLabel.Text = _unityPoints >= 100
-            ? "• 100 pts: Neighbour Hub Accent Ring ✅"
-            : $"• 100 pts: Neighbour Hub Accent Ring ({100 - _unityPoints} pts away)";
+        TierNeighbourStatusLabel.Text = _unityPoints >= NeighbourRingUnlockPoints
+            ? $"• {NeighbourRingUnlockPoints} pts: Neighbour Hub Accent Ring ✅"
+            : $"• {NeighbourRingUnlockPoints} pts: Neighbour Hub Accent Ring ({NeighbourRingUnlockPoints - _unityPoints} pts away)";
 
         TierRainbowStatusLabel.Text = rainbowReady
             ? $"• {RainbowUnlockPoints} pts: 🌈 Rainbow Flex Badge ✅"
@@ -669,7 +1103,7 @@ public partial class Home : ContentPage
     {
         _tickerIndex = (_tickerIndex + 1) % _tickerItems.Length;
         ApplyTickerItem(_tickerIndex);
-        StartTickerAutoCycle(); // Reset auto-cycle countdown after manual tap
+        StartTickerAutoCycle();
     }
 
     private async void OnSetTickerAlarmClicked(object sender, EventArgs e)
@@ -709,7 +1143,27 @@ public partial class Home : ContentPage
     {
         if (e.Parameter is NewsStoryItem story)
         {
-            await DisplayAlert($"{story.VisualEmoji} {story.Category} • {story.TimeAgo}", $"{story.Headline}\n\n{story.Summary}", "Close");
+            if (!string.IsNullOrWhiteSpace(story.ArticleUrl) &&
+                Uri.TryCreate(story.ArticleUrl, UriKind.Absolute, out var uri))
+            {
+                bool openArticle = await DisplayAlert(
+                    $"{story.VisualEmoji} {story.Category} • {story.TimeAgo}",
+                    $"{story.Headline}\n\n{story.Summary}",
+                    "Open Full Article",
+                    "Close");
+
+                if (openArticle)
+                {
+                    await Launcher.Default.OpenAsync(uri);
+                }
+            }
+            else
+            {
+                await DisplayAlert(
+                    $"{story.VisualEmoji} {story.Category} • {story.TimeAgo}",
+                    $"{story.Headline}\n\n{story.Summary}",
+                    "Close");
+            }
         }
     }
 
@@ -727,31 +1181,65 @@ public partial class Home : ContentPage
         await DisplayAlert("Code Copied", "Promo code BUNNINGS10 copied to your clipboard!", "OK");
     }
 
-    // ================= ADMIN EDIT OVERLAY FOR HUB ITEMS =================
     private void OnEditNewsItemClicked(object sender, EventArgs e)
     {
         if (!IsAdminMode || sender is not Button { CommandParameter: NewsStoryItem story }) return;
         _editingTarget = story;
+        _selectedNewsEmoji = story.VisualEmoji;
+        SelectedNewsEmojiLabel.Text = $"Selected Icon: {_selectedNewsEmoji}";
+        NewsEmojiPickerSection.IsVisible = true;
         AdminEditContextLabel.Text = $"Editing News • {story.Category}";
         AdminEditTitleEntry.Text = story.Headline;
         AdminEditBodyEditor.Text = story.Summary;
         AdminEditOverlay.IsVisible = true;
     }
 
+    private void OnSelectPresetNewsEmojiClicked(object sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: string emoji })
+        {
+            _selectedNewsEmoji = emoji;
+            SelectedNewsEmojiLabel.Text = $"Selected Icon: {_selectedNewsEmoji}";
+        }
+    }
+
     private void OnEditBulletinNoteClicked(object sender, EventArgs e)
     {
-        if (!IsAdminMode || sender is not Button { CommandParameter: BulletinNoteItem note }) return;
+        if (sender is not Button { CommandParameter: BulletinNoteItem note }) return;
+        if (!note.CanEditOrDelete) return;
+
         _editingTarget = note;
-        AdminEditContextLabel.Text = $"Editing Bulletin • {note.Tag}";
+        NewsEmojiPickerSection.IsVisible = false;
+        AdminEditContextLabel.Text = $"Editing Notice • {note.Tag}";
         AdminEditTitleEntry.Text = note.Title;
         AdminEditBodyEditor.Text = note.Body;
         AdminEditOverlay.IsVisible = true;
+    }
+
+    private async void OnDeleteBulletinNoteClicked(object sender, EventArgs e)
+    {
+        if (sender is not Button { CommandParameter: BulletinNoteItem note }) return;
+        if (!note.CanEditOrDelete) return;
+
+        bool confirm = await DisplayAlert(
+            "Delete Notice?",
+            $"Remove \"{note.Title}\" from the Neighbourhood Bulletin Board?",
+            "Delete",
+            "Cancel");
+
+        if (!confirm) return;
+
+        _allBulletinNotes.Remove(note);
+        SaveCustomBulletinNotes();
+        RefreshBulletinFilter();
+        RefreshAllNoticesPage();
     }
 
     private void OnEditLearningItemClicked(object sender, EventArgs e)
     {
         if (!IsAdminMode || sender is not Button { CommandParameter: LearningHubItem item }) return;
         _editingTarget = item;
+        NewsEmojiPickerSection.IsVisible = false;
         AdminEditContextLabel.Text = $"Editing Learning Hub • {item.CategoryLabel}";
         AdminEditTitleEntry.Text = item.Title;
         AdminEditBodyEditor.Text = item.Detail;
@@ -762,6 +1250,7 @@ public partial class Home : ContentPage
     {
         if (!IsAdminMode || sender is not Button { CommandParameter: LocalEventItem ev }) return;
         _editingTarget = ev;
+        NewsEmojiPickerSection.IsVisible = false;
         AdminEditContextLabel.Text = $"Editing Local Event • {ev.WhenWhere}";
         AdminEditTitleEntry.Text = ev.EventName;
         AdminEditBodyEditor.Text = ev.Description;
@@ -771,6 +1260,7 @@ public partial class Home : ContentPage
     private void OnCancelAdminEditClicked(object sender, EventArgs e)
     {
         _editingTarget = null;
+        NewsEmojiPickerSection.IsVisible = false;
         AdminEditOverlay.IsVisible = false;
     }
 
@@ -788,15 +1278,16 @@ public partial class Home : ContentPage
         switch (_editingTarget)
         {
             case NewsStoryItem story:
-                int idx = NewsStories.IndexOf(story);
-                if (idx >= 0)
-                {
-                    NewsStories[idx] = story with { Headline = newTitle, Summary = newBody };
-                }
+                story.VisualEmoji = _selectedNewsEmoji;
+                story.Headline = newTitle;
+                story.Summary = newBody;
                 break;
             case BulletinNoteItem note:
                 note.Title = newTitle;
                 note.Body = newBody;
+                SaveCustomBulletinNotes();
+                RefreshBulletinFilter();
+                RefreshAllNoticesPage();
                 break;
             case LearningHubItem learn:
                 learn.Title = newTitle;
@@ -809,20 +1300,49 @@ public partial class Home : ContentPage
         }
 
         _editingTarget = null;
+        NewsEmojiPickerSection.IsVisible = false;
         AdminEditOverlay.IsVisible = false;
     }
 
-    // ================= BULLETIN BOARD WITH TOGGLEABLE INTEREST & CHANCE POINTS =================
+    private void RefreshBulletinOwnershipFlags()
+    {
+        string currentUser = GetCurrentUsername();
+        bool isAdmin = IsAdminMode;
+
+        foreach (var note in _allBulletinNotes)
+        {
+            bool isAuthor = !note.IsSeeded &&
+                            note.AuthorUsername.Equals(currentUser, StringComparison.OrdinalIgnoreCase);
+            note.CanEditOrDelete = isAuthor || isAdmin;
+        }
+    }
+
+    private IEnumerable<BulletinNoteItem> GetActiveSortedBulletinNotes()
+    {
+        DateTime cutoff = DateTime.Now.AddDays(-30);
+        return _allBulletinNotes
+            .Where(n => n.IsSeeded || n.CreatedAt >= cutoff)
+            .OrderByDescending(n => n.CreatedAt);
+    }
+
     private void RefreshBulletinFilter()
     {
         FilteredBulletinNotes.Clear();
-        var matches = _activeBulletinFilter == "ALL"
-            ? _allBulletinNotes
-            : _allBulletinNotes.Where(n => n.CategoryKey.Equals(_activeBulletinFilter, StringComparison.OrdinalIgnoreCase));
+        var active = GetActiveSortedBulletinNotes();
 
-        foreach (var note in matches)
+        var matches = _activeBulletinFilter == "ALL"
+            ? active
+            : active.Where(n => n.CategoryKey.Equals(_activeBulletinFilter, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var note in matches.Take(HomeBulletinMaxItems))
         {
             FilteredBulletinNotes.Add(note);
+        }
+
+        int totalActive = active.Count();
+        if (ViewAllNoticesButton is not null)
+        {
+            ViewAllNoticesButton.Text = $"📋 View All Notices ({totalActive} Active • Search & Pages)";
         }
     }
 
@@ -843,6 +1363,18 @@ public partial class Home : ContentPage
     private async void OnAddBulletinNoteClicked(object sender, EventArgs e)
     {
         if (_rewardActionBusy) return;
+
+        string todayStr = DateTime.Today.ToString("yyyy-MM-dd");
+        string postDateKey = GetUserScopedKey(PrefsLastBulletinPostDateKey);
+        if (!IsAdminMode && Preferences.Default.Get(postDateKey, string.Empty) == todayStr)
+        {
+            await DisplayAlert(
+                "Daily Post Limit Reached",
+                "You can post 1 notice per day on the Neighbourhood Bulletin Board. You can still edit or delete today's notice, or post again tomorrow!",
+                "OK");
+            return;
+        }
+
         string title = NewNoteTitleEntry.Text?.Trim() ?? string.Empty;
         string body = NewNoteBodyEntry.Text?.Trim() ?? string.Empty;
 
@@ -860,33 +1392,39 @@ public partial class Home : ContentPage
         string color = _stickyColors[_colorIndex % _stickyColors.Length];
         _colorIndex++;
 
-        string author = UserSession.CurrentUser?.Username is { Length: > 0 } name
-            ? $"Posted by {name}"
-            : "Posted by Neighbour";
-
+        string authorUsername = GetCurrentUsername();
         string id = _pendingNoteId ??= $"note-{Guid.NewGuid():N}";
-        var created = new BulletinNoteItem(id, catKey, selectedCategory, author, title, body, color, 0)
+        var created = new BulletinNoteItem(
+            id,
+            catKey,
+            selectedCategory,
+            authorUsername,
+            title,
+            body,
+            color,
+            0,
+            DateTime.Now,
+            isSeeded: false)
         {
-            PointsAwarded = true
+            PointsAwarded = true,
+            CanEditOrDelete = true
         };
 
         _rewardActionBusy = true;
         try
         {
-            string? message = await ApplyRewardActionAsync($"pin:{id}", true, "pinning a note");
-            if (message is null)
-            {
-                await DisplayAlert("Note Not Pinned", "The reward action could not be saved to the API. Please try again.", "OK");
-                return;
-            }
-
             _allBulletinNotes.Insert(0, created);
             _pendingNoteId = null;
+            Preferences.Default.Set(postDateKey, todayStr);
+            SaveCustomBulletinNotes();
             RefreshBulletinFilter();
+            RefreshAllNoticesPage();
+
             NewNoteTitleEntry.Text = string.Empty;
             NewNoteBodyEntry.Text = string.Empty;
             PinNoteComposer.IsVisible = false;
-            await DisplayAlert("Note Pinned", message, "OK");
+
+            await TryAwardChanceActivityPointsAsync($"pin:{id}", "pinning a community notice");
         }
         finally { _rewardActionBusy = false; }
     }
@@ -896,29 +1434,126 @@ public partial class Home : ContentPage
         if (_rewardActionBusy || sender is not Button { CommandParameter: BulletinNoteItem note })
             return;
 
+        int tapCount = _interestTapCounts.GetValueOrDefault(note.Id, 0) + 1;
+        _interestTapCounts[note.Id] = tapCount;
+
+        if (tapCount >= 3 && tapCount <= 6)
+        {
+            _rewardActionBusy = true;
+            try
+            {
+                await ApplySpamClickPenaltyAsync(note.Title);
+            }
+            finally { _rewardActionBusy = false; }
+            return;
+        }
+
         _rewardActionBusy = true;
         try
         {
             bool isActive = !note.IsInterested;
-            string? message = isActive && UserSession.CurrentUser is null && note.PointsAwarded
-                ? $"Marked interested in \"{note.Title}\"."
-                : await ApplyRewardActionAsync(note.StateKey, isActive, $"interest in \"{note.Title}\"");
-            if (message is null)
-            {
-                await DisplayAlert("Interest Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
-                return;
-            }
-
             note.IsInterested = isActive;
             note.InterestedCount = Math.Max(0, note.InterestedCount + (isActive ? 1 : -1));
             SetItemPersistedState(note.StateKey, isActive);
-            if (isActive) note.PointsAwarded = true;
-            await DisplayAlert(isActive ? "Interest Updated" : "Interest Removed", message, "OK");
+            SaveCustomBulletinNotes();
+
+            if (!_dailyInterestRolledIds.Contains(note.Id))
+            {
+                _dailyInterestRolledIds.Add(note.Id);
+                SavePersistedState();
+
+                int? delta = await ApplyDailyInterestRollAsync(note);
+                if (delta is > 0)
+                {
+                    await DisplayAlert(
+                        "✦ Unity Points Won!",
+                        $"Nice! Your daily bulletin check-in on \"{note.Title}\" won +{delta} Unity Points!",
+                        "Awesome");
+                }
+                else if (delta is < 0)
+                {
+                    await DisplayAlert(
+                        "Luck Slip!",
+                        $"Your daily roll on \"{note.Title}\" cost {-delta} Unity Points. Try again tomorrow!",
+                        "OK");
+                }
+            }
+            else if (isActive)
+            {
+                await DisplayAlert(
+                    "Daily Roll Already Used",
+                    $"You've already used today's Unity Points chance on \"{note.Title}\". Come back tomorrow for another roll!",
+                    "OK");
+            }
         }
         finally { _rewardActionBusy = false; }
     }
 
-    // ================= LIBRARY, LEARNING & EVENTS (TOGGLEABLE & ANTI-FARM) =================
+    private void OnOpenAllNoticesClicked(object sender, EventArgs e)
+    {
+        PurgeExpiredBulletinNotes();
+        RefreshBulletinOwnershipFlags();
+        _allNoticesCurrentPage = 1;
+        _allNoticesSearchQuery = string.Empty;
+        NoticesSearchBar.Text = string.Empty;
+        RefreshAllNoticesPage();
+        AllNoticesOverlay.IsVisible = true;
+    }
+
+    private void OnCloseAllNoticesClicked(object sender, EventArgs e)
+    {
+        AllNoticesOverlay.IsVisible = false;
+    }
+
+    private void OnNoticesSearchTextChanged(object sender, TextChangedEventArgs e)
+    {
+        _allNoticesSearchQuery = e.NewTextValue?.Trim() ?? string.Empty;
+        _allNoticesCurrentPage = 1;
+        RefreshAllNoticesPage();
+    }
+
+    private void OnPrevNoticesPageClicked(object sender, EventArgs e)
+    {
+        if (_allNoticesCurrentPage > 1)
+        {
+            _allNoticesCurrentPage--;
+            RefreshAllNoticesPage();
+        }
+    }
+
+    private void OnNextNoticesPageClicked(object sender, EventArgs e)
+    {
+        _allNoticesCurrentPage++;
+        RefreshAllNoticesPage();
+    }
+
+    private void RefreshAllNoticesPage()
+    {
+        var query = _allNoticesSearchQuery;
+        var filtered = GetActiveSortedBulletinNotes()
+            .Where(n => string.IsNullOrWhiteSpace(query)
+                || n.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || n.Body.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || n.AuthorUsername.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || n.Tag.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        int totalPages = Math.Max(1, (int)Math.Ceiling(filtered.Count / (double)AllNoticesPageSize));
+        _allNoticesCurrentPage = Math.Clamp(_allNoticesCurrentPage, 1, totalPages);
+
+        PagedAllNotices.Clear();
+        foreach (var item in filtered
+            .Skip((_allNoticesCurrentPage - 1) * AllNoticesPageSize)
+            .Take(AllNoticesPageSize))
+        {
+            PagedAllNotices.Add(item);
+        }
+
+        NoticesPageIndicatorLabel.Text = $"Page {_allNoticesCurrentPage} of {totalPages} ({filtered.Count} notices)";
+        PrevNoticesPageButton.IsEnabled = _allNoticesCurrentPage > 1;
+        NextNoticesPageButton.IsEnabled = _allNoticesCurrentPage < totalPages;
+    }
+
     private void RefreshLearningFilter()
     {
         FilteredLearningItems.Clear();
@@ -950,19 +1585,14 @@ public partial class Home : ContentPage
         try
         {
             bool isActive = !item.IsJoined;
-            string? message = isActive && UserSession.CurrentUser is null && item.PointsAwarded
-                ? $"Saved \"{item.Title}\" to your learning list."
-                : await ApplyRewardActionAsync(item.StateKey, isActive, $"joining \"{item.Title}\"");
-            if (message is null)
-            {
-                await DisplayAlert("List Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
-                return;
-            }
-
             item.IsJoined = isActive;
             SetItemPersistedState(item.StateKey, isActive);
-            if (isActive) item.PointsAwarded = true;
-            await DisplayAlert(isActive ? $"{item.Icon} {item.Title}" : "Removed from List", message, "OK");
+
+            if (isActive && !item.PointsAwarded)
+            {
+                item.PointsAwarded = true;
+                await TryAwardChanceActivityPointsAsync(item.StateKey, $"joining \"{item.Title}\"");
+            }
         }
         finally { _rewardActionBusy = false; }
     }
@@ -976,19 +1606,14 @@ public partial class Home : ContentPage
         try
         {
             bool isActive = !item.IsGoing;
-            string? message = isActive && UserSession.CurrentUser is null && item.PointsAwarded
-                ? $"RSVP active for {item.EventName}."
-                : await ApplyRewardActionAsync(item.StateKey, isActive, $"RSVP for {item.EventName}");
-            if (message is null)
-            {
-                await DisplayAlert("RSVP Not Saved", "The reward action could not be saved to the API. Please try again.", "OK");
-                return;
-            }
-
             item.IsGoing = isActive;
             SetItemPersistedState(item.StateKey, isActive);
-            if (isActive) item.PointsAwarded = true;
-            await DisplayAlert(isActive ? "RSVP Updated" : "RSVP Cancelled", message, "OK");
+
+            if (isActive && !item.PointsAwarded)
+            {
+                item.PointsAwarded = true;
+                await TryAwardChanceActivityPointsAsync(item.StateKey, $"RSVP for {item.EventName}");
+            }
         }
         finally { _rewardActionBusy = false; }
     }
@@ -1036,7 +1661,6 @@ public partial class Home : ContentPage
         }
     }
 
-    // ================= PERSISTED POLL & WELLNESS QUOTE =================
     private void OnVoteOptionAClicked(object sender, EventArgs e)
     {
         if (_userPollVote == "A")
@@ -1259,7 +1883,7 @@ public partial class Home : ContentPage
 
     private void ShowWellnessPopup()
     {
-        string name = UserSession.CurrentUser?.Username is { Length: > 0 } u ? u : "Neighbour";
+        string name = GetCurrentUsername();
         WellnessPopupGreeting.Text = $"Take a breath, {name}!";
         WellnessPopupQuote.Text = KindnessLabel.Text;
         WellnessPopupScheduleNote.Text = _reminderPerDay > 0
@@ -1273,13 +1897,12 @@ public partial class Home : ContentPage
         WellnessPopupOverlay.IsVisible = false;
     }
 
-    // ================= SHARE, SPONSOR & SAFE NAVIGATION =================
     private async void OnInviteNeighbourClicked(object sender, EventArgs e)
     {
         await Share.Default.RequestAsync(new ShareTextRequest
         {
             Title = "Join CommUnity",
-            Text = "Come join our neighbourhood hub on CommUnity — care requests, local reports, events, and neighbour perks!"
+            Text = "Come join our Auckland neighbourhood hub on CommUnity — care requests, local reports, events, and neighbour perks!"
         });
     }
 
@@ -1334,6 +1957,17 @@ public partial class Home : ContentPage
             "Admin Panel isn't available for the current account or route.");
 }
 
+public sealed record PersistedBulletinDto(
+    string Id,
+    string CategoryKey,
+    string Tag,
+    string AuthorUsername,
+    string Title,
+    string Body,
+    string CardColor,
+    int InterestedCount,
+    DateTime CreatedAt);
+
 public sealed record KoreroTickerItem(
     string Emoji,
     string Category,
@@ -1343,44 +1977,158 @@ public sealed record KoreroTickerItem(
     int AlarmHour,
     int AlarmMinute);
 
-public sealed record NewsStoryItem(
-    string Id,
-    string Category,
-    string VisualEmoji,
-    string VisualTag,
-    string VisualBgColor,
-    string AccentColor,
-    string Headline,
-    string TimeAgo,
-    string Summary);
+public sealed class NewsStoryItem : INotifyPropertyChanged
+{
+    private string _visualEmoji;
+    private string _headline;
+    private string _summary;
+    private string? _imageUrl;
+
+    public NewsStoryItem(
+        string id,
+        string category,
+        string visualEmoji,
+        string visualTag,
+        string visualBgColor,
+        string accentColor,
+        string headline,
+        string timeAgo,
+        string summary,
+        string articleUrl = "",
+        string? imageUrl = null)
+    {
+        Id = id;
+        Category = category;
+        _visualEmoji = visualEmoji;
+        VisualTag = visualTag;
+        VisualBgColor = visualBgColor;
+        AccentColor = accentColor;
+        _headline = headline;
+        TimeAgo = timeAgo;
+        _summary = summary;
+        ArticleUrl = articleUrl;
+        _imageUrl = imageUrl;
+    }
+
+    public string Id { get; }
+    public string Category { get; }
+    public string VisualTag { get; }
+    public string VisualBgColor { get; }
+    public string AccentColor { get; }
+    public string TimeAgo { get; }
+    public string ArticleUrl { get; }
+
+    public string VisualEmoji
+    {
+        get => _visualEmoji;
+        set
+        {
+            if (_visualEmoji == value) return;
+            _visualEmoji = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string Headline
+    {
+        get => _headline;
+        set
+        {
+            if (_headline == value) return;
+            _headline = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string Summary
+    {
+        get => _summary;
+        set
+        {
+            if (_summary == value) return;
+            _summary = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string? ImageUrl
+    {
+        get => _imageUrl;
+        set
+        {
+            if (_imageUrl == value) return;
+            _imageUrl = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasImageUrl));
+        }
+    }
+
+    public bool HasImageUrl => !string.IsNullOrWhiteSpace(ImageUrl);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+}
 
 public sealed class BulletinNoteItem : INotifyPropertyChanged
 {
     private int _interestedCount;
     private bool _isInterested;
+    private bool _canEditOrDelete;
     private string _title;
     private string _body;
 
-    public BulletinNoteItem(string id, string categoryKey, string tag, string postedBy, string title, string body, string cardColor, int interestedCount)
+    public BulletinNoteItem(
+        string id,
+        string categoryKey,
+        string tag,
+        string authorUsername,
+        string title,
+        string body,
+        string cardColor,
+        int interestedCount,
+        DateTime createdAt,
+        bool isSeeded = false)
     {
         Id = id;
         CategoryKey = categoryKey;
         Tag = tag;
-        PostedBy = postedBy;
+        AuthorUsername = authorUsername;
         _title = title;
         _body = body;
         CardColor = cardColor;
         _interestedCount = interestedCount;
+        CreatedAt = createdAt;
+        IsSeeded = isSeeded;
     }
 
     public string Id { get; }
     public string StateKey => $"bulletin:{Id}";
     public bool PointsAwarded { get; set; }
+    public bool IsSeeded { get; }
 
     public string CategoryKey { get; }
     public string Tag { get; }
-    public string PostedBy { get; }
+    public string AuthorUsername { get; }
     public string CardColor { get; }
+    public DateTime CreatedAt { get; }
+
+    public string AuthorAndTimestamp =>
+        $"Posted by {AuthorUsername} • {CreatedAt:dd MMM yyyy, h:mm tt}";
+
+    public bool CanEditOrDelete
+    {
+        get => _canEditOrDelete;
+        set
+        {
+            if (_canEditOrDelete != value)
+            {
+                _canEditOrDelete = value;
+                OnPropertyChanged();
+            }
+        }
+    }
 
     public string Title
     {

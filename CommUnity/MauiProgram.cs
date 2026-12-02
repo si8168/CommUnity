@@ -76,8 +76,10 @@ namespace CommUnity
 
             // 1. Register Core Services & HttpClient
             builder.Services.AddHttpClient();
-            builder.Services.AddSingleton<DatabaseService>();
+            builder.Services.AddSingleton<HttpClient>();
+            builder.Services.AddSingleton<ArticleImageService>();
             builder.Services.AddSingleton<LocationService>();
+            builder.Services.AddSingleton<DatabaseService>();
             builder.Services.AddSingleton<BackgroundDataSyncService>();
             builder.Services.AddSingleton<SessionService>();
             builder.Services.AddSingleton<ReportService>();
