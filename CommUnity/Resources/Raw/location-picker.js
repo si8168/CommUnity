@@ -4,7 +4,6 @@
   const container = document.getElementById("map");
   const message = document.getElementById("message");
   const mapLibreBase = "https://unpkg.com/maplibre-gl@6.17.0/dist/";
-  const leafletBase = "https://unpkg.com/leaflet@1.9.4/dist/";
   const styleUrl = "https://tiles.openfreemap.org/styles/positron";
   const emptyFeatures = { type: "FeatureCollection", features: [] };
   const earthRadiusMetres = 6371008.8;
@@ -220,80 +219,12 @@
     }
   }
 
-  async function createRasterMap() {
-    await withTimeout(Promise.all([
-      window.L ? Promise.resolve() : loadAsset("script", "src", leafletBase + "leaflet.js"),
-      loadAsset("link", "href", leafletBase + "leaflet.css", { rel: "stylesheet" })
-    ]), 10000);
-
-    const L = window.L;
-    const initial = origin || [174.7633, -36.8485];
-    const map = L.map(container, { scrollWheelZoom: false })
-      .setView([initial[1], initial[0]], 14);
-    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    });
-    tiles.on("tileerror", () => showMessage("Some map tiles are unavailable."));
-    tiles.on("tileload", () => showMessage(""));
-    tiles.addTo(map);
-    map.on("click", event => selectOnMap([event.latlng.lng, event.latlng.lat]));
-    let circle;
-    let startMarker;
-    let selectedMarker;
-
-    return {
-      applyTheme() {
-        circle?.setStyle({ color: palette.accent, fillColor: palette.accent });
-        startMarker?.setStyle({ color: palette.location, fillColor: palette.location });
-        selectedMarker?.setStyle({ fillColor: palette.accent });
-      },
-      setOrigin(coordinates) {
-        circle?.remove();
-        startMarker?.remove();
-        const latLng = [coordinates[1], coordinates[0]];
-        circle = L.circle(latLng, { radius: selectionRadiusMetres,
-          color: palette.accent, weight: 2, fillColor: palette.accent,
-          fillOpacity: 0.10, interactive: false }).addTo(map);
-        startMarker = L.circleMarker(latLng, { radius: 4, color: palette.location,
-          weight: 2, fillColor: palette.location, fillOpacity: 1, interactive: false }).addTo(map);
-        const bounds = circle.getBounds();
-        map.setMinZoom(0);
-        map.fitBounds(bounds, { padding: [8, 8], animate: false });
-        map.setMinZoom(map.getZoom());
-        map.setMaxBounds(bounds);
-        map.options.maxBoundsViscosity = 1;
-        map.invalidateSize();
-      },
-      setSelection(coordinates) {
-        selectedMarker?.remove();
-        selectedMarker = coordinates ? L.circleMarker([coordinates[1], coordinates[0]], {
-          radius: 8, color: "#ffffff", weight: 3,
-          fillColor: palette.accent, fillOpacity: 1, interactive: false
-        }).addTo(map) : null;
-      },
-      clearOrigin() {
-        circle?.remove();
-        startMarker?.remove();
-        selectedMarker?.remove();
-        circle = startMarker = selectedMarker = null;
-        map.setMinZoom(0);
-        map.setMaxBounds(null);
-      },
-      resize() { map.invalidateSize({ pan: false }); }
-    };
-  }
-
   async function startMap() {
     if (starting || renderer || !origin) return;
     starting = true;
     showMessage("Loading map…");
     try {
-      try {
-        renderer = await createVectorMap();
-      } catch (error) {
-        console.warn("Vector map unavailable. Loading the raster map.", error);
-        renderer = await createRasterMap();
-      }
+      renderer = await createVectorMap();
       applyTheme();
       if (origin) {
         renderer.setOrigin(origin);

@@ -37,6 +37,7 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
 
     private async Task LoadReportAsync()
     {
+        DeleteReportButton.IsVisible = false;
         if (_reportId <= 0)
         {
             ReportImageContainer.IsVisible = false;
@@ -63,6 +64,8 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
             }
 
             var email = _session.CurrentUserEmail;
+            DeleteReportButton.IsVisible = UserSession.IsAdmin ||
+                (_report.UserId > 0 && _report.UserId == UserSession.CurrentUser?.Id);
 
             ReportTitleLabel.Text = _report.Title;
             ReportDescriptionLabel.Text = _report.Description;
@@ -204,5 +207,26 @@ public partial class ReportDetailsPage : ContentPage, IQueryAttributable
         var recipient = Uri.EscapeDataString(_reporterEmail);
         var prefill = Uri.EscapeDataString($"Hi! Regarding your report \"{_report.Title}\": ");
         await Shell.Current.GoToAsync($"//Messages?recipient={recipient}&prefill={prefill}");
+    }
+
+    private async void OnDeleteReportClicked(object sender, EventArgs e)
+    {
+        if (_busy || _report is null || !DeleteReportButton.IsVisible) return;
+        if (!await DisplayAlert("Delete report?", "Permanently delete this report and its votes?",
+                "Delete", "Cancel")) return;
+
+        _busy = true;
+        DeleteReportButton.IsEnabled = false;
+        try
+        {
+            await _database.DeleteReportAsync(_report.Id);
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Report not deleted", "Could not delete this report. Please try again.", "OK");
+            DeleteReportButton.IsEnabled = true;
+            _busy = false;
+        }
     }
 }

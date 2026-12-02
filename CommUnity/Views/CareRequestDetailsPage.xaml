@@ -44,6 +44,9 @@
                 </VerticalStackLayout>
             </Border>
 
+            <Button x:Name="DeleteRequestButton" Text="Delete request" IsVisible="False"
+                    Clicked="OnDeleteRequestClicked" Style="{StaticResource SecondaryButtonStyle}" />
+
             <Label x:Name="CommentsHeading" Text="Conversation" FontSize="21" FontAttributes="Bold"
                    TextColor="{DynamicResource ThemeTextColor}" />
             <Label x:Name="EmptyCommentsLabel" Text="No comments yet. Start the conversation."

@@ -395,6 +395,13 @@ public class DatabaseService
         return 1;
     }
 
+    public async Task DeleteCareRequestAsync(int id)
+    {
+        using var response = await _httpClient.DeleteAsync($"api/CareRequests/{id}");
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+    }
+
     public async Task<CareRequest?> GetCareRequestAsync(int id) =>
         await _httpClient.GetFromJsonAsync<CareRequest>($"api/CareRequests/{id}", _jsonOptions);
 
@@ -426,6 +433,13 @@ public class DatabaseService
         response.EnsureSuccessStatusCode();
         ClearListCache();
         return 1;
+    }
+
+    public async Task DeleteVolunteerTaskAsync(int id)
+    {
+        using var response = await _httpClient.DeleteAsync($"api/VolunteerTasks/{id}");
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
     }
 
     public async Task<List<Report>> GetCachedReportsAsync()
@@ -511,7 +525,7 @@ public class DatabaseService
 
                     var reports = sync.IsFullSnapshot
                         ? sync.Reports
-                        : MergeReports(previous.Reports, sync.Reports);
+                        : MergeReports(previous.Reports, sync.Reports, sync.DeletedReportIds);
                     updated = new ReportsCacheDocument
                     {
                         Reports = reports,
@@ -519,7 +533,7 @@ public class DatabaseService
                         LastFullRefreshUtcTicks = sync.IsFullSnapshot
                             ? sync.CursorUtcTicks : previous.LastFullRefreshUtcTicks
                     };
-                    reportsChanged = sync.IsFullSnapshot || sync.Reports.Count > 0;
+                    reportsChanged = sync.IsFullSnapshot || sync.Reports.Count > 0 || sync.DeletedReportIds.Count > 0;
                 }
             }
 
@@ -556,13 +570,15 @@ public class DatabaseService
         }
     }
 
-    private static List<Report> MergeReports(List<Report> current, List<Report> changed)
+    private static List<Report> MergeReports(List<Report> current, List<Report> changed, List<int> deletedIds)
     {
         var byId = new Dictionary<int, Report>();
         foreach (var report in current)
             byId[report.Id] = report;
         foreach (var report in changed)
             byId[report.Id] = report;
+        foreach (var id in deletedIds)
+            byId.Remove(id);
         return byId.Values.ToList();
     }
 
@@ -595,6 +611,25 @@ public class DatabaseService
 
     public Task<Report?> GetReportAsync(int id) =>
         _httpClient.GetFromJsonAsync<Report>($"api/Reports/{id}", _jsonOptions);
+
+    public async Task DeleteReportAsync(int id)
+    {
+        using var response = await _httpClient.DeleteAsync($"api/Reports/{id}");
+        response.EnsureSuccessStatusCode();
+        ClearListCache();
+        Interlocked.Increment(ref _reportsMutationVersion);
+        await _reportsSyncGate.WaitAsync();
+        try
+        {
+            _reportsCache = new ReportsCacheDocument();
+            _reportsLastChecked = DateTimeOffset.MinValue;
+            DeleteReportsCacheFile();
+        }
+        finally
+        {
+            _reportsSyncGate.Release();
+        }
+    }
 
     public async Task<byte[]?> GetReportImageAsync(int id)
     {

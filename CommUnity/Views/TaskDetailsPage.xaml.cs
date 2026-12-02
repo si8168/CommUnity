@@ -38,6 +38,7 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         TaskContent.IsVisible = false;
         TaskStatusBadge.IsVisible = false;
         TaskStateLabel.IsVisible = false;
+        DeleteTaskButton.IsVisible = false;
 
         if (_taskId <= 0)
         {
@@ -65,6 +66,9 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         TaskStatusLabel.Text = _task.Status;
         TaskStatusBadge.IsVisible = true;
         TaskContent.IsVisible = true;
+        DeleteTaskButton.IsVisible = UserSession.IsAdmin ||
+            (!string.IsNullOrWhiteSpace(_session.CurrentUserEmail) &&
+             string.Equals(_task.CreatorEmail, _session.CurrentUserEmail, StringComparison.OrdinalIgnoreCase));
 
         var available = _task.Status.Equals("Pending", StringComparison.OrdinalIgnoreCase) &&
                         string.IsNullOrWhiteSpace(_task.AssignedVolunteerEmail);
@@ -140,6 +144,25 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
 
     private async void OnSignInClicked(object sender, EventArgs e) =>
         await Shell.Current.GoToAsync("//LoginPage");
+
+    private async void OnDeleteTaskClicked(object sender, EventArgs e)
+    {
+        if (_task is null || !DeleteTaskButton.IsVisible) return;
+        if (!await DisplayAlert("Delete task?", "Permanently delete this volunteer task?",
+                "Delete", "Cancel")) return;
+
+        DeleteTaskButton.IsEnabled = false;
+        try
+        {
+            await _databaseService.DeleteVolunteerTaskAsync(_task.Id);
+            await Shell.Current.GoToAsync("..");
+        }
+        catch (Exception)
+        {
+            await DisplayAlert("Task not deleted", "Could not delete this task. Please try again.", "OK");
+            DeleteTaskButton.IsEnabled = true;
+        }
+    }
 
     private async void OnOpenMapClicked(object sender, EventArgs e)
     {

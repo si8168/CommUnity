@@ -80,6 +80,8 @@
                     </VerticalStackLayout>
                 </Grid>
             </VerticalStackLayout>
+            <Button x:Name="DeleteTaskButton" Text="Delete task" IsVisible="False"
+                    Clicked="OnDeleteTaskClicked" Style="{StaticResource SecondaryButtonStyle}" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>
