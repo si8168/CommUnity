@@ -22,7 +22,7 @@ public sealed class NotificationsController(
 
     public sealed record UnregisterTokenRequest(int UserId, string? FcmToken = null);
 
-    private async Task<User?> ResolveTargetUserAsync(int requestedUserId, CancellationToken cancellationToken)
+    private async Task<User?> ResolveAuthenticatedUserAsync(CancellationToken cancellationToken)
     {
         var currentUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var currentEmailClaim = User.FindFirstValue(ClaimTypes.Email);
@@ -33,16 +33,13 @@ public sealed class NotificationsController(
         if (!string.IsNullOrWhiteSpace(currentEmailClaim))
             return await dbContext.Users.FirstOrDefaultAsync(u => u.Email == currentEmailClaim, cancellationToken);
 
-        if (requestedUserId > 0)
-            return await dbContext.Users.FirstOrDefaultAsync(u => u.Id == requestedUserId, cancellationToken);
-
         return null;
     }
 
     [HttpGet]
     public async Task<ActionResult<List<AppNotification>>> GetNotifications(CancellationToken cancellationToken)
     {
-        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         if (user is null)
             return Unauthorized();
 
@@ -58,7 +55,7 @@ public sealed class NotificationsController(
     [HttpPut("{id:int}/read")]
     public async Task<IActionResult> MarkNotificationRead(int id, CancellationToken cancellationToken)
     {
-        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         if (user is null)
             return Unauthorized();
 
@@ -80,7 +77,7 @@ public sealed class NotificationsController(
     [HttpPut("read-all")]
     public async Task<IActionResult> MarkAllNotificationsRead(CancellationToken cancellationToken)
     {
-        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         if (user is null)
             return Unauthorized();
 
@@ -105,9 +102,9 @@ public sealed class NotificationsController(
         if (string.IsNullOrWhiteSpace(request.FcmToken))
             return BadRequest("FCM token is required.");
 
-        var user = await ResolveTargetUserAsync(request.UserId, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         if (user is null)
-            return NotFound();
+            return Unauthorized();
 
         user.FcmToken = request.FcmToken.Trim();
         user.PushNotificationsEnabled = true;
@@ -120,9 +117,9 @@ public sealed class NotificationsController(
     [HttpPost("unregister-token")]
     public async Task<IActionResult> UnregisterToken([FromBody] UnregisterTokenRequest request, CancellationToken cancellationToken)
     {
-        var user = await ResolveTargetUserAsync(request.UserId, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         if (user is null)
-            return NotFound();
+            return Unauthorized();
 
         user.PushNotificationsEnabled = false;
         user.FcmToken = null;
@@ -136,7 +133,7 @@ public sealed class NotificationsController(
     [EnableRateLimiting("email-test")]
     public async Task<IActionResult> SendTestEmail(CancellationToken cancellationToken)
     {
-        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        var user = await ResolveAuthenticatedUserAsync(cancellationToken);
         var recipient = user?.Email ?? User.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(recipient) || !MailAddress.TryCreate(recipient, out var recipientAddress))
             return Unauthorized();
@@ -151,7 +148,7 @@ public sealed class NotificationsController(
             !MailAddress.TryCreate(from, out var fromAddress) ||
             !int.TryParse(portText, out var port) || port is < 1 or > 65535)
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
-                "Server SMTP settings are missing or invalid.");
+                "Email delivery is currently unavailable.");
 
         const string subject = "CommUnity test email";
         const string body = "Hello! This is a test email from CommUnity. Your email settings are working.";
@@ -181,7 +178,7 @@ public sealed class NotificationsController(
                 {
                     UserId = user.Id,
                     Title = $"✉️ Email: {subject}",
-                    Description = $"Sent to {recipientAddress.Address} — {body}",
+                    Description = body,
                     Timestamp = DateTime.UtcNow,
                     IsRead = false,
                     TargetRoute = null
