@@ -1,10 +1,59 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "API overview";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="overview-hero" aria-labelledby="overview-title">
+    <div class="eyebrow">Service overview</div>
+    <h1 id="overview-title">CommUnity API</h1>
+    <p>Service status and key routes for the CommUnity app.</p>
+</section>
+
+<section class="overview-panel" aria-labelledby="status-title">
+    <div class="panel-heading">
+        <div>
+            <div class="eyebrow">Live check</div>
+            <h2 id="status-title">Connection</h2>
+        </div>
+        <span id="api-status" class="status-badge" role="status" aria-live="polite">Checking…</span>
+    </div>
+    <p id="status-detail" class="status-detail">Contacting the version endpoint.</p>
+    <dl class="service-details">
+        <div>
+            <dt>API version</dt>
+            <dd id="api-version">—</dd>
+        </div>
+        <div>
+            <dt>Database migrations</dt>
+            <dd id="database-version">—</dd>
+        </div>
+    </dl>
+</section>
+
+<section class="routes-section" aria-labelledby="routes-title">
+    <div class="eyebrow">Reference</div>
+    <h2 id="routes-title">Useful routes</h2>
+    <div class="route-list">
+        <div class="route-row">
+            <a href="/api/version"><code>GET /api/version</code></a>
+            <span>Version and database migration count</span>
+            <span class="access-label">Public</span>
+        </div>
+        <div class="route-row">
+            <a href="/api/reports"><code>GET /api/reports</code></a>
+            <span>Community reports</span>
+            <span class="access-label">Public</span>
+        </div>
+        <div class="route-row">
+            <code>GET /api/careRequests</code>
+            <span>Care requests</span>
+            <span class="access-label">Session required</span>
+        </div>
+        <div class="route-row">
+            <code>GET /api/volunteerTasks</code>
+            <span>Volunteer tasks</span>
+            <span class="access-label">Session required</span>
+        </div>
+    </div>
+</section>
