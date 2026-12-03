@@ -3,7 +3,7 @@ using FirebaseAdmin.Messaging;
 
 namespace CommUnity.Api.Services;
 
-public class PushNotificationService(CommUnityDbContext db)
+public class PushNotificationService(CommUnityDbContext db, ILogger<PushNotificationService> logger)
 {
     public async Task SendToUserAsync(
         int recipientUserId,
@@ -16,6 +16,14 @@ public class PushNotificationService(CommUnityDbContext db)
             !recipient.PushNotificationsEnabled ||
             string.IsNullOrWhiteSpace(recipient.FcmToken))
             return;
+
+        var messaging = FirebaseMessaging.DefaultInstance;
+        if (messaging is null)
+        {
+            logger.LogWarning("Push notification for user {UserId} was skipped because Firebase is not configured",
+                recipientUserId);
+            return;
+        }
 
         var message = new Message
         {
@@ -38,7 +46,7 @@ public class PushNotificationService(CommUnityDbContext db)
 
         try
         {
-            await FirebaseMessaging.DefaultInstance.SendAsync(message);
+            await messaging.SendAsync(message);
         }
         catch (FirebaseMessagingException ex) when (
             ex.MessagingErrorCode == MessagingErrorCode.Unregistered ||

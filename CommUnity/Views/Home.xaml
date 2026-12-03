@@ -72,26 +72,7 @@
                                LineBreakMode="TailTruncation" />
                     </VerticalStackLayout>
 
-                    <VerticalStackLayout Grid.Column="1" Spacing="5" HorizontalOptions="End">
-                        <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
-                                StrokeThickness="1.2"
-                                StrokeShape="RoundRectangle 18"
-                                Padding="10,4">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
-                            </Border.GestureRecognizers>
-                            <HorizontalStackLayout Spacing="5">
-                                <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
-                                <Label x:Name="PointsLabel"
-                                       Text="0 Unity Points"
-                                       TextColor="{DynamicResource ThemeTextColor}"
-                                       FontSize="11.5"
-                                       FontAttributes="Bold"
-                                       VerticalOptions="Center" />
-                            </HorizontalStackLayout>
-                        </Border>
-
+                    <VerticalStackLayout Grid.Column="2" Spacing="5" HorizontalOptions="End">
                         <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                                 Stroke="{DynamicResource ThemeBorderBrush}"
                                 StrokeThickness="1.2"
