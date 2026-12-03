@@ -2,28 +2,97 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.AboutPage"
-             Title="About CommUnity">
-    <Grid Padding="30" RowDefinitions="*,Auto">
-        <VerticalStackLayout Grid.Row="0" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
-            <VerticalStackLayout Spacing="8" HorizontalOptions="Center">
-                <Image Style="{StaticResource CommunityMark}" WidthRequest="88" HeightRequest="74" />
-                <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center" />
+             Title="About CommUnity"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+
+    <Grid Padding="32,36,32,24" RowDefinitions="*,Auto">
+
+        <VerticalStackLayout Grid.Row="0"
+                             Spacing="24"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center"
+                             MaximumWidthRequest="360">
+
+            <!-- Brand Mark & Title -->
+            <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                <Image Style="{StaticResource CommunityMark}"
+                       WidthRequest="80"
+                       HeightRequest="68"
+                       HorizontalOptions="Center" />
+
+                <Label Text="CommUnity"
+                       FontSize="30"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                <Label Text="VERSION 1.0.0  •  CAPSTONE MVP"
+                       FontSize="11"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       TextColor="{DynamicResource ThemeLinkColor}"
+                       HorizontalOptions="Center" />
             </VerticalStackLayout>
-            <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
 
-            <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project."
-                   FontSize="16"
-                   HorizontalTextAlignment="Center"
-                   Margin="0,10,0,10"/>
+            <!-- Subtle Hairline Divider -->
+            <BoxView HeightRequest="1"
+                     WidthRequest="48"
+                     Color="{DynamicResource ThemeBorderBrush}"
+                     HorizontalOptions="Center" />
 
-            <Label Text="Empowering local neighborhoods through transparent infrastructure reporting, care requests, and volunteer task coordination."
-                   FontSize="14"
-                   TextColor="{DynamicResource ThemeMutedTextColor}"
-                   HorizontalTextAlignment="Center"/>
+            <!-- Mission Statement -->
+            <Label Text="Empowering local neighbourhoods through transparent infrastructure reporting, care requests, and volunteer task coordination."
+                   FontSize="15"
+                   LineHeight="1.4"
+                   TextColor="{DynamicResource ThemeTextColor}"
+                   HorizontalTextAlignment="Center" />
+
+            <!-- Subtle Hairline Divider -->
+            <BoxView HeightRequest="1"
+                     WidthRequest="48"
+                     Color="{DynamicResource ThemeBorderBrush}"
+                     HorizontalOptions="Center" />
+
+            <!-- Team Credits -->
+            <VerticalStackLayout Spacing="6" HorizontalOptions="Center">
+                <Label Text="TEAM 'GIT HAPPENS'"
+                       FontSize="10.5"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                       HorizontalOptions="Center" />
+
+                <Label Text="Seanoa  •  Alex  •  Joshua"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                <Label Text="7-Week Software Development Capstone"
+                       FontSize="12.5"
+                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                       HorizontalOptions="Center" />
+            </VerticalStackLayout>
+
         </VerticalStackLayout>
-        <VerticalStackLayout Grid.Row="1" Spacing="2" Margin="0,12,0,0" HorizontalOptions="Center">
-            <Label x:Name="ClientVersionLabel" FontSize="10" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
-            <Label x:Name="ServerVersionLabel" Text="Server Version: Unavailable" FontSize="10" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center" />
-        </VerticalStackLayout>
+
+        <!-- Clean Minimalist Version Footer -->
+        <HorizontalStackLayout Grid.Row="1"
+                               Spacing="10"
+                               HorizontalOptions="Center"
+                               Margin="0,16,0,0">
+            <Label x:Name="ClientVersionLabel"
+                   Text="Client Version: -"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+            <Label Text="•"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+            <Label x:Name="ServerVersionLabel"
+                   Text="Server Version: Unavailable"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+        </HorizontalStackLayout>
+
     </Grid>
 </ContentPage>

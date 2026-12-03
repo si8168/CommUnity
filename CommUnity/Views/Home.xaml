@@ -74,6 +74,24 @@
 
                     <VerticalStackLayout Grid.Column="2" Spacing="5" HorizontalOptions="End">
                         <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
+                                StrokeThickness="1.2"
+                                StrokeShape="RoundRectangle 18"
+                                Padding="10,4">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
+                            </Border.GestureRecognizers>
+                            <HorizontalStackLayout Spacing="5">
+                                <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
+                                <Label Text="Points &amp; Perks"
+                                       TextColor="{DynamicResource ThemeTextColor}"
+                                       FontSize="11.5"
+                                       FontAttributes="Bold"
+                                       VerticalOptions="Center" />
+                            </HorizontalStackLayout>
+                        </Border>
+
+                        <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                                 Stroke="{DynamicResource ThemeBorderBrush}"
                                 StrokeThickness="1.2"
                                 StrokeShape="RoundRectangle 18"
@@ -382,64 +400,62 @@
                 </VerticalStackLayout>
 
                 <VerticalStackLayout Spacing="10">
-                    <Label Text="📰 Neighbourhood News Window"
-                           FontSize="18"
-                           FontAttributes="Bold"
-                           TextColor="{DynamicResource ThemeTextColor}" />
+                    <Grid ColumnDefinitions="*,Auto" VerticalOptions="Center">
+                        <Label Grid.Column="0"
+                               Text="📰 Neighbourhood News Window"
+                               FontSize="18"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Label Grid.Column="1"
+                               Text="Swipe →"
+                               FontSize="11.5"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeLinkColor}"
+                               VerticalOptions="Center" />
+                    </Grid>
 
-                    <CollectionView x:Name="NewsCollectionView" SelectionMode="None">
+                    <CollectionView x:Name="NewsCollectionView"
+                                    SelectionMode="None"
+                                    HeightRequest="325">
                         <CollectionView.ItemsLayout>
-                            <LinearItemsLayout Orientation="Vertical" ItemSpacing="12" />
+                            <LinearItemsLayout Orientation="Horizontal" ItemSpacing="12" />
                         </CollectionView.ItemsLayout>
                         <CollectionView.ItemTemplate>
                             <DataTemplate>
-                                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                <Border WidthRequest="300"
+                                        BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                                         Stroke="{DynamicResource ThemeBorderBrush}"
                                         StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 14"
-                                        Padding="14">
+                                        StrokeShape="RoundRectangle 16"
+                                        Padding="0">
                                     <Border.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="OnNewsItemTapped" CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
-                                    <Grid ColumnDefinitions="88,*" ColumnSpacing="12">
-                                        <Border Grid.Column="0"
-                                                BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                                Stroke="{DynamicResource ThemeAccentBorderBrush}"
-                                                StrokeThickness="1.2"
-                                                StrokeShape="RoundRectangle 12"
-                                                WidthRequest="88"
-                                                HeightRequest="82"
-                                                Padding="0"
-                                                VerticalOptions="Center">
-                                            <Grid>
-                                                <Image Source="{Binding ImageUrl}"
-                                                       IsVisible="{Binding HasImageUrl}"
-                                                       Aspect="AspectFill"
-                                                       HorizontalOptions="Fill"
-                                                       VerticalOptions="Fill" />
+                                    <VerticalStackLayout Spacing="0">
+                                        <Grid HeightRequest="175" IsVisible="{Binding HasImageUrl}">
+                                            <Image Source="{Binding ImageUrl}"
+                                                   Aspect="AspectFill"
+                                                   HorizontalOptions="Fill"
+                                                   VerticalOptions="Fill" />
 
-                                                <VerticalStackLayout IsVisible="{Binding HasImageUrl, Converter={StaticResource InvertedBoolConverter}}"
-                                                                     HorizontalOptions="Center"
-                                                                     VerticalOptions="Center"
-                                                                     Padding="4"
-                                                                     Spacing="2">
-                                                    <Label Text="{Binding VisualEmoji}"
-                                                           FontSize="24"
-                                                           HorizontalOptions="Center" />
-                                                    <Label Text="{Binding VisualTag}"
-                                                           FontSize="8.5"
-                                                           FontAttributes="Bold"
-                                                           TextColor="{DynamicResource ThemeTextColor}"
-                                                           HorizontalOptions="Center"
-                                                           MaxLines="1"
-                                                           LineBreakMode="TailTruncation" />
-                                                </VerticalStackLayout>
-                                            </Grid>
-                                        </Border>
+                                            <Border BackgroundColor="#CC0F172A"
+                                                    StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 8"
+                                                    Padding="8,4"
+                                                    Margin="12"
+                                                    HorizontalOptions="Start"
+                                                    VerticalOptions="Start">
+                                                <Label Text="{Binding Category}"
+                                                       TextColor="#93C5FD"
+                                                       FontSize="10.5"
+                                                       FontAttributes="Bold" />
+                                            </Border>
+                                        </Grid>
 
-                                        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
+                                        <VerticalStackLayout Padding="14,12,14,14" Spacing="5">
                                             <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="6" VerticalOptions="Center">
                                                 <Border Grid.Column="0"
+                                                        IsVisible="{Binding HasImageUrl, Converter={StaticResource InvertedBoolConverter}}"
                                                         BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
                                                         Stroke="{DynamicResource ThemeBorderBrush}"
                                                         StrokeThickness="1"
@@ -450,11 +466,13 @@
                                                            FontAttributes="Bold"
                                                            TextColor="{DynamicResource ThemeLinkColor}" />
                                                 </Border>
+
                                                 <Label Grid.Column="2"
                                                        Text="{Binding TimeAgo}"
                                                        FontSize="11"
                                                        TextColor="{DynamicResource ThemeMutedTextColor}"
                                                        VerticalOptions="Center" />
+
                                                 <Button Grid.Column="3"
                                                         Text="✏️ Edit"
                                                         IsVisible="{Binding Source={x:Reference RootPage}, Path=IsAdminMode}"
@@ -469,9 +487,11 @@
                                             </Grid>
 
                                             <Label Text="{Binding Headline}"
-                                                   FontSize="14.5"
+                                                   FontSize="15"
                                                    FontAttributes="Bold"
-                                                   TextColor="{DynamicResource ThemeTextColor}" />
+                                                   TextColor="{DynamicResource ThemeTextColor}"
+                                                   MaxLines="2"
+                                                   LineBreakMode="TailTruncation" />
 
                                             <Label Text="{Binding Summary}"
                                                    FontSize="12.5"
@@ -480,11 +500,11 @@
                                                    LineBreakMode="TailTruncation" />
 
                                             <Label Text="Tap to read full update →"
-                                                   FontSize="11"
+                                                   FontSize="11.5"
                                                    FontAttributes="Bold"
                                                    TextColor="{DynamicResource ThemeLinkColor}" />
                                         </VerticalStackLayout>
-                                    </Grid>
+                                    </VerticalStackLayout>
                                 </Border>
                             </DataTemplate>
                         </CollectionView.ItemTemplate>

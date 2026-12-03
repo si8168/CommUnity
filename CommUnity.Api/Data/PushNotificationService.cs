@@ -1,10 +1,14 @@
 ﻿using CommUnity.Api.Data;
 using CommUnity.Shared.Models;
+using FirebaseAdmin;
 using FirebaseAdmin.Messaging;
+using Microsoft.Extensions.Logging;
 
 namespace CommUnity.Api.Services;
 
-public class PushNotificationService(CommUnityDbContext db)
+public class PushNotificationService(
+    CommUnityDbContext db,
+    ILogger<PushNotificationService> logger)
 {
     public async Task SendToUserAsync(
         int recipientUserId,
@@ -37,6 +41,12 @@ public class PushNotificationService(CommUnityDbContext db)
         if (!recipient.PushNotificationsEnabled || string.IsNullOrWhiteSpace(recipient.FcmToken))
             return;
 
+        if (FirebaseApp.DefaultInstance is null || FirebaseMessaging.DefaultInstance is null)
+        {
+            logger.LogWarning("Firebase is not initialized; skipped push notification for user {UserId}.", recipientUserId);
+            return;
+        }
+
         var message = new FirebaseAdmin.Messaging.Message
         {
             Token = recipient.FcmToken,
@@ -66,6 +76,12 @@ public class PushNotificationService(CommUnityDbContext db)
         {
             recipient.FcmToken = null;
             await db.SaveChangesAsync();
+            logger.LogInformation("Cleared invalid FCM token for user {UserId}.", recipientUserId);
+        }
+        catch (FirebaseMessagingException ex)
+        {
+            logger.LogWarning(ex, "Transient FCM delivery error for user {UserId} ({ErrorCode}).",
+                recipientUserId, ex.MessagingErrorCode);
         }
     }
 }
