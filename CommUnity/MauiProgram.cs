@@ -67,10 +67,21 @@ namespace CommUnity
                                     route);
                             };
 
-                            // Listen for token changes/refreshes
-                            CrossFirebaseCloudMessaging.Current.TokenChanged += (sender, e) =>
+                            // Listen for token changes/refreshes and register with the API
+                            CrossFirebaseCloudMessaging.Current.TokenChanged += async (sender, e) =>
                             {
                                 System.Diagnostics.Debug.WriteLine($"FCM Token Refreshed: {e.Token}");
+                                if (string.IsNullOrWhiteSpace(e.Token))
+                                    return;
+
+                                Preferences.Default.Set("CurrentFcmToken", e.Token);
+
+                                var services = IPlatformApplication.Current?.Services;
+                                var regService = services?.GetService<NotificationRegistrationService>();
+                                if (regService is not null)
+                                {
+                                    await regService.RegisterDeviceTokenAsync(explicitToken: e.Token);
+                                }
                             };
                         }
                         catch (Exception ex)

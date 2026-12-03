@@ -113,6 +113,7 @@ public sealed class NotificationsController(
         user.PushNotificationsEnabled = true;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Registered FCM token for user {UserId} ({Platform})", user.Id, request.Platform ?? "Unknown");
         return Ok(new { user.Id, user.PushNotificationsEnabled });
     }
 
@@ -127,6 +128,7 @@ public sealed class NotificationsController(
         user.FcmToken = null;
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        logger.LogInformation("Unregistered FCM token for user {UserId}", user.Id);
         return Ok(new { user.Id, user.PushNotificationsEnabled });
     }
 

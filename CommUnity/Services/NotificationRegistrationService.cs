@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using CommUnity.Shared.Models;
 #if ANDROID
 using Plugin.Firebase.CloudMessaging;
 #endif
@@ -11,11 +12,14 @@ namespace CommUnity.Services
         private readonly HttpClient _httpClient;
         private readonly SessionService _sessionService;
 
-
         public NotificationRegistrationService(HttpClient httpClient, SessionService sessionService)
         {
             _httpClient = httpClient;
             _sessionService = sessionService;
+            if (_httpClient.BaseAddress is null && Uri.TryCreate(ApiConfiguration.BaseUrl, UriKind.Absolute, out var baseUri))
+            {
+                _httpClient.BaseAddress = baseUri;
+            }
         }
 
         private async Task<bool> AttachAuthHeaderAsync()
@@ -38,11 +42,11 @@ namespace CommUnity.Services
 
             if (string.IsNullOrWhiteSpace(token))
             {
-                foreach (var key in new[] { "auth_token", "session_token", "access_token", "jwt_token" })
+                foreach (var key in new[] { "session_token", "auth_token", "access_token", "jwt_token" })
                 {
                     try
                     {
-                        var stored = await SecureStorage.GetAsync(key);
+                        var stored = await SecureStorage.Default.GetAsync(key);
                         if (!string.IsNullOrWhiteSpace(stored))
                         {
                             token = stored;
@@ -66,13 +70,20 @@ namespace CommUnity.Services
             return _httpClient.DefaultRequestHeaders.Authorization is not null;
         }
 
-        public async Task RegisterDeviceTokenAsync(int userId)
+        public async Task RegisterDeviceTokenAsync(int userId = 0, string? explicitToken = null)
         {
             int effectiveUserId = userId > 0 ? userId : (UserSession.CurrentUser?.Id ?? 0);
             if (effectiveUserId <= 0)
                 return;
 
-            bool pushEnabled = Preferences.Get("PushNotificationsEnabled", true);
+            var hasAuth = await AttachAuthHeaderAsync();
+            if (!hasAuth)
+            {
+                System.Diagnostics.Debug.WriteLine($"[FCM] Deferring register for User {effectiveUserId}: not authenticated yet.");
+                return;
+            }
+
+            bool pushEnabled = Preferences.Default.Get("PushNotificationsEnabled", true);
             if (!pushEnabled)
             {
                 await UnregisterDeviceTokenAsync(effectiveUserId);
@@ -82,18 +93,16 @@ namespace CommUnity.Services
 #if ANDROID
             try
             {
-                var hasAuth = await AttachAuthHeaderAsync();
-                if (!hasAuth)
+                string? token = explicitToken;
+                if (string.IsNullOrWhiteSpace(token))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[FCM] Skipping register for User {effectiveUserId}: no auth token found.");
+                    await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
+                    token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
                 }
-
-                await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
-                var token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
 
                 if (!string.IsNullOrWhiteSpace(token))
                 {
-                    Preferences.Set("CurrentFcmToken", token);
+                    Preferences.Default.Set("CurrentFcmToken", token);
 
                     var payload = new
                     {
@@ -102,7 +111,7 @@ namespace CommUnity.Services
                         Platform = "Android"
                     };
 
-                    var response = await _httpClient.PostAsJsonAsync($"{ApiConfiguration.BaseUrl}api/notifications/register-token", payload);
+                    using var response = await _httpClient.PostAsJsonAsync("api/notifications/register-token", payload);
                     System.Diagnostics.Debug.WriteLine($"[FCM] Token registered for User {effectiveUserId}: {response.StatusCode}");
                 }
             }
@@ -113,26 +122,28 @@ namespace CommUnity.Services
 #endif
         }
 
-        public async Task UnregisterDeviceTokenAsync(int userId)
+        public async Task UnregisterDeviceTokenAsync(int userId = 0)
         {
             int effectiveUserId = userId > 0 ? userId : (UserSession.CurrentUser?.Id ?? 0);
             if (effectiveUserId <= 0)
                 return;
 
-            var token = Preferences.Get("CurrentFcmToken", string.Empty);
+            var token = Preferences.Default.Get("CurrentFcmToken", string.Empty);
 
             try
             {
                 var hasAuth = await AttachAuthHeaderAsync();
                 if (!hasAuth)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[FCM] WARNING: Unregister skipped/unauthenticated for User {effectiveUserId}; no auth token found.");
+                    System.Diagnostics.Debug.WriteLine($"[FCM] Skipping unregister for User {effectiveUserId}: no auth token found.");
+                    Preferences.Default.Remove("CurrentFcmToken");
+                    return;
                 }
 
                 var payload = new { UserId = effectiveUserId, FcmToken = token };
-                var response = await _httpClient.PostAsJsonAsync($"{ApiConfiguration.BaseUrl}api/notifications/unregister-token", payload);
+                using var response = await _httpClient.PostAsJsonAsync("api/notifications/unregister-token", payload);
                 System.Diagnostics.Debug.WriteLine($"[FCM] Token unregistered for User {effectiveUserId}: {response.StatusCode}");
-                Preferences.Remove("CurrentFcmToken");
+                Preferences.Default.Remove("CurrentFcmToken");
             }
             catch (Exception ex)
             {
