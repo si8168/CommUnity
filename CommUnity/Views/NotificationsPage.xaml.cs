@@ -1,22 +1,41 @@
+﻿using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
 using CommUnity.Shared.Models;
+using Microsoft.Maui.Storage;
 
 namespace CommUnity.Views;
 
 public partial class NotificationsPage : ContentPage
 {
+    private const string LocalForegroundPushKey = "CommUnity_ForegroundPushes_v1";
+
     private readonly DatabaseService _databaseService;
+    private readonly List<NotificationDisplayItem> _allItems = [];
+    private string _activeFilter = "ALL";
     private bool _isLoading;
+
+    public ObservableCollection<NotificationDisplayItem> FilteredNotifications { get; } = [];
 
     public NotificationsPage(DatabaseService databaseService)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        NotificationsList.ItemsSource = FilteredNotifications;
+        UpdateFilterButtonStyles();
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
         await LoadNotificationsAsync(forceRefresh: true);
+    }
+
+    private async void OnRefreshing(object sender, EventArgs e)
+    {
+        await LoadNotificationsAsync(forceRefresh: true);
+        NotificationsRefreshView.IsRefreshing = false;
     }
 
     private async Task LoadNotificationsAsync(bool forceRefresh)
@@ -26,8 +45,28 @@ public partial class NotificationsPage : ContentPage
 
         try
         {
-            var notifications = await _databaseService.GetNotificationsAsync(forceRefresh);
-            NotificationsList.ItemsSource = notifications;
+            var serverNotifications = await _databaseService.GetNotificationsAsync(forceRefresh);
+
+            _allItems.Clear();
+            foreach (var n in serverNotifications.OrderByDescending(x => x.Timestamp))
+            {
+                _allItems.Add(new NotificationDisplayItem(n));
+            }
+
+            // Include any foreground push notifications captured locally if not already synced from server
+            foreach (var local in LoadLocalForegroundPushes())
+            {
+                bool alreadyOnServer = _allItems.Any(s =>
+                    s.DisplayTitle.Contains(local.Title, StringComparison.OrdinalIgnoreCase) &&
+                    Math.Abs((s.TimestampUtc - local.Timestamp).TotalMinutes) < 5);
+
+                if (!alreadyOnServer)
+                {
+                    _allItems.Insert(0, new NotificationDisplayItem(local));
+                }
+            }
+
+            ApplyFilterAndSummary();
         }
         catch (Exception)
         {
@@ -39,29 +78,212 @@ public partial class NotificationsPage : ContentPage
         }
     }
 
+    private void ApplyFilterAndSummary()
+    {
+        FilteredNotifications.Clear();
+
+        IEnumerable<NotificationDisplayItem> query = _activeFilter switch
+        {
+            "UNREAD" => _allItems.Where(i => i.IsUnread),
+            "PUSH" => _allItems.Where(i => !i.IsEmail),
+            "EMAIL" => _allItems.Where(i => i.IsEmail),
+            _ => _allItems
+        };
+
+        foreach (var item in query)
+        {
+            FilteredNotifications.Add(item);
+        }
+
+        int unreadCount = _allItems.Count(i => i.IsUnread);
+        UnreadSummaryLabel.Text = unreadCount == 0
+            ? $"All caught up ({_allItems.Count} total)"
+            : $"{unreadCount} unread • {_allItems.Count} total";
+
+        MarkAllReadButton.IsEnabled = unreadCount > 0;
+    }
+
+    private void OnFilterClicked(object sender, EventArgs e)
+    {
+        if (sender is Button { CommandParameter: string filter })
+        {
+            _activeFilter = filter;
+            UpdateFilterButtonStyles();
+            ApplyFilterAndSummary();
+        }
+    }
+
+    private void UpdateFilterButtonStyles()
+    {
+        var activeBg = ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"));
+        var inactiveBg = ResolveThemeColor("ThemeSurfaceColor", Color.FromArgb("#F8FAFC"));
+        var inactiveFg = ResolveThemeColor("ThemeTextColor", Color.FromArgb("#172B54"));
+
+        (Button Btn, string Key)[] map =
+        [
+            (FilterAllBtn, "ALL"),
+            (FilterUnreadBtn, "UNREAD"),
+            (FilterPushBtn, "PUSH"),
+            (FilterEmailBtn, "EMAIL")
+        ];
+
+        foreach (var (btn, key) in map)
+        {
+            bool active = _activeFilter == key;
+            btn.BackgroundColor = active ? activeBg : inactiveBg;
+            btn.TextColor = active ? Colors.White : inactiveFg;
+            btn.FontAttributes = active ? FontAttributes.Bold : FontAttributes.None;
+        }
+    }
+
+    private static Color ResolveThemeColor(string key, Color fallback) =>
+        Application.Current?.Resources.TryGetValue(key, out var val) == true && val is Color c
+            ? c
+            : fallback;
+
+    private async void OnMarkAllReadClicked(object sender, EventArgs e)
+    {
+        foreach (var item in _allItems.Where(i => i.IsUnread))
+        {
+            item.IsRead = true;
+        }
+
+        ClearLocalForegroundPushes();
+        ApplyFilterAndSummary();
+        await _databaseService.MarkAllNotificationsReadAsync();
+    }
+
     private async void OnNotificationSelected(object sender, SelectionChangedEventArgs e)
     {
-        if (e.CurrentSelection.FirstOrDefault() is AppNotification notification)
+        if (e.CurrentSelection.FirstOrDefault() is not NotificationDisplayItem item)
+            return;
+
+        NotificationsList.SelectedItem = null;
+
+        if (item.IsUnread)
         {
-            NotificationsList.SelectedItem = null;
+            item.IsRead = true;
+            ApplyFilterAndSummary();
 
-            if (!notification.IsRead)
+            if (item.Id > 0)
             {
-                notification.IsRead = true;
-                await _databaseService.MarkNotificationReadAsync(notification.Id);
+                await _databaseService.MarkNotificationReadAsync(item.Id);
             }
+        }
 
-            if (!string.IsNullOrWhiteSpace(notification.TargetRoute))
+        if (!string.IsNullOrWhiteSpace(item.TargetRoute))
+        {
+            try
             {
-                try
-                {
-                    await Shell.Current.GoToAsync(notification.TargetRoute);
-                }
-                catch (Exception)
-                {
-                    // Fallback route handling if needed
-                }
+                await Shell.Current.GoToAsync(item.TargetRoute);
+            }
+            catch (Exception)
+            {
+                // Fallback route handling if route requires parameters
             }
         }
     }
+
+    public static void RecordForegroundPush(string? title, string? body, string? targetRoute = null)
+    {
+        if (string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(body))
+            return;
+
+        var list = LoadLocalForegroundPushes();
+        list.Insert(0, new AppNotification
+        {
+            Id = 0,
+            Title = title ?? "Push Notification",
+            Description = body ?? string.Empty,
+            Timestamp = DateTime.UtcNow,
+            IsRead = false,
+            TargetRoute = targetRoute
+        });
+
+        if (list.Count > 30)
+            list.RemoveRange(30, list.Count - 30);
+
+        Preferences.Default.Set(LocalForegroundPushKey, JsonSerializer.Serialize(list));
+    }
+
+    private static List<AppNotification> LoadLocalForegroundPushes()
+    {
+        try
+        {
+            var raw = Preferences.Default.Get(LocalForegroundPushKey, string.Empty);
+            return string.IsNullOrWhiteSpace(raw)
+                ? []
+                : JsonSerializer.Deserialize<List<AppNotification>>(raw) ?? [];
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    private static void ClearLocalForegroundPushes() =>
+        Preferences.Default.Remove(LocalForegroundPushKey);
+}
+
+public sealed class NotificationDisplayItem : INotifyPropertyChanged
+{
+    private bool _isRead;
+
+    public NotificationDisplayItem(AppNotification source)
+    {
+        Id = source.Id;
+        RawTitle = source.Title;
+        Description = source.Description;
+        TimestampUtc = source.Timestamp.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(source.Timestamp, DateTimeKind.Utc)
+            : source.Timestamp.ToUniversalTime();
+        _isRead = source.IsRead;
+        TargetRoute = source.TargetRoute;
+    }
+
+    public int Id { get; }
+    public string RawTitle { get; }
+    public string Description { get; }
+    public DateTime TimestampUtc { get; }
+    public string? TargetRoute { get; }
+
+    public bool IsEmail => RawTitle.StartsWith("✉️", StringComparison.Ordinal)
+                        || RawTitle.Contains("Email", StringComparison.OrdinalIgnoreCase);
+
+    public string ChannelBadge => IsEmail ? "✉️" : "🔔";
+
+    public string DisplayTitle =>
+        RawTitle.StartsWith("🔔 ", StringComparison.Ordinal) || RawTitle.StartsWith("✉️ ", StringComparison.Ordinal)
+            ? RawTitle[2..].TrimStart()
+            : RawTitle;
+
+    public bool HasTargetRoute => !string.IsNullOrWhiteSpace(TargetRoute);
+
+    public string FormattedTimestamp =>
+        TimestampUtc.ToLocalTime().ToString("dd MMM yyyy, h:mm tt");
+
+    public bool IsRead
+    {
+        get => _isRead;
+        set
+        {
+            if (_isRead == value) return;
+            _isRead = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsUnread));
+            OnPropertyChanged(nameof(TitleFontAttributes));
+            OnPropertyChanged(nameof(CardStrokeThickness));
+            OnPropertyChanged(nameof(CardStrokeColor));
+        }
+    }
+
+    public bool IsUnread => !IsRead;
+    public FontAttributes TitleFontAttributes => IsUnread ? FontAttributes.Bold : FontAttributes.None;
+    public double CardStrokeThickness => IsUnread ? 1.6 : 1.0;
+    public Color CardStrokeColor => IsUnread ? Color.FromArgb("#9880E5") : Color.FromArgb("#CBD5E1");
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 }

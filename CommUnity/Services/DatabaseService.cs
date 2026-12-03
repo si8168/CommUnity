@@ -1068,6 +1068,23 @@ public class DatabaseService
         return false;
     }
 
+    public async Task<bool> MarkAllNotificationsReadAsync()
+    {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return false;
+        try
+        {
+            using var response = await _httpClient.PutAsync("api/Notifications/read-all", null);
+            if (response.IsSuccessStatusCode)
+            {
+                ClearListCache();
+                return true;
+            }
+        }
+        catch { /* Gracefully handle if endpoint is pending backend deployment */ }
+        return false;
+    }
+
     public async Task<HttpStatusCode?> SendTestEmailNotificationAsync()
     {
         if (_httpClient.DefaultRequestHeaders.Authorization is null)
@@ -1076,6 +1093,8 @@ public class DatabaseService
         try
         {
             using var response = await _httpClient.PostAsync("api/Notifications/send-email", null);
+            if (response.IsSuccessStatusCode)
+                ClearListCache();
             return response.StatusCode;
         }
         catch
