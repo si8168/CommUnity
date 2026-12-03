@@ -1,4 +1,5 @@
 ﻿using CommUnity.Api.Data;
+using CommUnity.Shared.Models;
 using FirebaseAdmin.Messaging;
 
 namespace CommUnity.Api.Services;
@@ -12,12 +13,31 @@ public class PushNotificationService(CommUnityDbContext db)
         Dictionary<string, string>? data = null)
     {
         var recipient = await db.Users.FindAsync(recipientUserId);
-        if (recipient == null ||
-            !recipient.PushNotificationsEnabled ||
-            string.IsNullOrWhiteSpace(recipient.FcmToken))
+        if (recipient == null)
             return;
 
-        var message = new Message
+        string? targetRoute = null;
+        if (data != null && data.TryGetValue("route", out var routeVal) && !string.IsNullOrWhiteSpace(routeVal))
+        {
+            targetRoute = routeVal;
+        }
+
+        // Always persist an in-app notification record so it appears in NotificationsPage
+        db.AppNotifications.Add(new AppNotification
+        {
+            UserId = recipientUserId,
+            Title = $"🔔 {title}",
+            Description = body,
+            Timestamp = DateTime.UtcNow,
+            IsRead = false,
+            TargetRoute = targetRoute
+        });
+        await db.SaveChangesAsync();
+
+        if (!recipient.PushNotificationsEnabled || string.IsNullOrWhiteSpace(recipient.FcmToken))
+            return;
+
+        var message = new FirebaseAdmin.Messaging.Message
         {
             Token = recipient.FcmToken,
             Notification = new Notification

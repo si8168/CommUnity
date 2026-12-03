@@ -1,7 +1,8 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Mail;
 using System.Security.Claims;
 using CommUnity.Api.Data;
+using CommUnity.Shared.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -21,7 +22,7 @@ public sealed class NotificationsController(
 
     public sealed record UnregisterTokenRequest(int UserId, string? FcmToken = null);
 
-    private async Task<CommUnity.Shared.Models.User?> ResolveTargetUserAsync(int requestedUserId, CancellationToken cancellationToken)
+    private async Task<User?> ResolveTargetUserAsync(int requestedUserId, CancellationToken cancellationToken)
     {
         var currentUserIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         var currentEmailClaim = User.FindFirstValue(ClaimTypes.Email);
@@ -36,6 +37,66 @@ public sealed class NotificationsController(
             return await dbContext.Users.FirstOrDefaultAsync(u => u.Id == requestedUserId, cancellationToken);
 
         return null;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<List<AppNotification>>> GetNotifications(CancellationToken cancellationToken)
+    {
+        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        if (user is null)
+            return Unauthorized();
+
+        var items = await dbContext.AppNotifications
+            .Where(n => n.UserId == user.Id)
+            .OrderByDescending(n => n.Timestamp)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+
+        return Ok(items);
+    }
+
+    [HttpPut("{id:int}/read")]
+    public async Task<IActionResult> MarkNotificationRead(int id, CancellationToken cancellationToken)
+    {
+        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        if (user is null)
+            return Unauthorized();
+
+        var notification = await dbContext.AppNotifications
+            .FirstOrDefaultAsync(n => n.Id == id && n.UserId == user.Id, cancellationToken);
+
+        if (notification is null)
+            return NotFound();
+
+        if (!notification.IsRead)
+        {
+            notification.IsRead = true;
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return NoContent();
+    }
+
+    [HttpPut("read-all")]
+    public async Task<IActionResult> MarkAllNotificationsRead(CancellationToken cancellationToken)
+    {
+        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        if (user is null)
+            return Unauthorized();
+
+        var unread = await dbContext.AppNotifications
+            .Where(n => n.UserId == user.Id && !n.IsRead)
+            .ToListAsync(cancellationToken);
+
+        if (unread.Count > 0)
+        {
+            foreach (var item in unread)
+                item.IsRead = true;
+
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return NoContent();
     }
 
     [HttpPost("register-token")]
@@ -73,8 +134,8 @@ public sealed class NotificationsController(
     [EnableRateLimiting("email-test")]
     public async Task<IActionResult> SendTestEmail(CancellationToken cancellationToken)
     {
-        // The destination comes from the authenticated session, never from the request body.
-        var recipient = User.FindFirstValue(ClaimTypes.Email);
+        var user = await ResolveTargetUserAsync(0, cancellationToken);
+        var recipient = user?.Email ?? User.FindFirstValue(ClaimTypes.Email);
         if (string.IsNullOrWhiteSpace(recipient) || !MailAddress.TryCreate(recipient, out var recipientAddress))
             return Unauthorized();
 
@@ -90,10 +151,13 @@ public sealed class NotificationsController(
             return StatusCode(StatusCodes.Status503ServiceUnavailable,
                 "Server SMTP settings are missing or invalid.");
 
+        const string subject = "CommUnity test email";
+        const string body = "Hello! This is a test email from CommUnity. Your email settings are working.";
+
         using var message = new MailMessage(fromAddress, recipientAddress)
         {
-            Subject = "CommUnity test email",
-            Body = "Hello! This is a test email from CommUnity. Your email settings are working."
+            Subject = subject,
+            Body = body
         };
         using var client = new SmtpClient(host, port)
         {
@@ -108,6 +172,21 @@ public sealed class NotificationsController(
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(15));
             await client.SendMailAsync(message, timeout.Token);
+
+            if (user is not null)
+            {
+                dbContext.AppNotifications.Add(new AppNotification
+                {
+                    UserId = user.Id,
+                    Title = $"✉️ Email: {subject}",
+                    Description = $"Sent to {recipientAddress.Address} — {body}",
+                    Timestamp = DateTime.UtcNow,
+                    IsRead = false,
+                    TargetRoute = null
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+            }
+
             return NoContent();
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)

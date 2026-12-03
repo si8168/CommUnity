@@ -91,40 +91,19 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("ModerationHistory");
                 });
 
-            modelBuilder.Entity("CommUnity.Api.Data.RewardAction", b =>
+            modelBuilder.Entity("CommUnity.Api.Data.ReportDeletion", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
+                    b.Property<int>("ReportId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("DeletedAtUtcTicks")
                         .HasColumnType("bigint");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+                    b.HasKey("ReportId");
 
-                    b.Property<string>("ActionKey")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("nvarchar(120)");
+                    b.HasIndex("DeletedAtUtcTicks");
 
-                    b.Property<bool>("HasRolled")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<int>("LastDelta")
-                        .HasColumnType("int");
-
-                    b.Property<Guid>("LastRequestId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId", "ActionKey")
-                        .IsUnique();
-
-                    b.ToTable("RewardActions");
+                    b.ToTable("ReportDeletions");
                 });
 
             modelBuilder.Entity("CommUnity.Api.Data.ReportedContent", b =>
@@ -182,6 +161,42 @@ namespace CommUnity.Api.Migrations
                     b.ToTable("ReportedContent");
                 });
 
+            modelBuilder.Entity("CommUnity.Api.Data.RewardAction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ActionKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<bool>("HasRolled")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("LastDelta")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("LastRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "ActionKey")
+                        .IsUnique();
+
+                    b.ToTable("RewardActions");
+                });
+
             modelBuilder.Entity("CommUnity.Api.Data.UserSessionRecord", b =>
                 {
                     b.Property<string>("TokenHash")
@@ -206,6 +221,44 @@ namespace CommUnity.Api.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Sessions");
+                });
+
+            modelBuilder.Entity("CommUnity.Shared.Models.AppNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("TargetRoute")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("Timestamp")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Timestamp");
+
+                    b.ToTable("AppNotifications");
                 });
 
             modelBuilder.Entity("CommUnity.Shared.Models.CareRequest", b =>
@@ -500,21 +553,6 @@ namespace CommUnity.Api.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Users");
-                });
-
-            modelBuilder.Entity("CommUnity.Api.Data.ReportDeletion", b =>
-                {
-                    b.Property<int>("ReportId")
-                        .HasColumnType("int");
-
-                    b.Property<long>("DeletedAtUtcTicks")
-                        .HasColumnType("bigint");
-
-                    b.HasKey("ReportId");
-
-                    b.HasIndex("DeletedAtUtcTicks");
-
-                    b.ToTable("ReportDeletions");
                 });
 
             modelBuilder.Entity("CommUnity.Shared.Models.VolunteerTask", b =>

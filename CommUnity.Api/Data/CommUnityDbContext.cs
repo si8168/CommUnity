@@ -23,6 +23,7 @@ namespace CommUnity.Api.Data
         public DbSet<ModerationHistoryEntry> ModerationHistory { get; set; }
         public DbSet<VolunteerTask> VolunteerTasks { get; set; }
         public DbSet<RewardAction> RewardActions { get; set; }
+        public DbSet<AppNotification> AppNotifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -102,6 +103,13 @@ namespace CommUnity.Api.Data
             });
             modelBuilder.Entity<VolunteerTask>()
                 .Property(task => task.CreatorEmail).HasMaxLength(256);
+            modelBuilder.Entity<AppNotification>(entity =>
+            {
+                entity.Property(n => n.Title).HasMaxLength(200);
+                entity.Property(n => n.Description).HasMaxLength(1000);
+                entity.Property(n => n.TargetRoute).HasMaxLength(256);
+                entity.HasIndex(n => new { n.UserId, n.Timestamp });
+            });
         }
     }
 }
