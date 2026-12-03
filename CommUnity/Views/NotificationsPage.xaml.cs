@@ -65,11 +65,10 @@ public partial class NotificationsPage : ContentPage
                 _allItems.Add(new NotificationDisplayItem(n));
             }
 
-            // Include any foreground push notifications captured locally if not already synced from server
             foreach (var local in LoadLocalForegroundPushes())
             {
                 bool alreadyOnServer = _allItems.Any(s =>
-                    s.DisplayTitle.Contains(local.Title, StringComparison.OrdinalIgnoreCase) &&
+                    s.DisplayTitle.Contains(StripChannelPrefix(local.Title), StringComparison.OrdinalIgnoreCase) &&
                     Math.Abs((s.TimestampUtc - local.Timestamp).TotalMinutes) < 5);
 
                 if (!alreadyOnServer)
@@ -108,11 +107,14 @@ public partial class NotificationsPage : ContentPage
         }
 
         int unreadCount = _allItems.Count(i => i.IsUnread);
+        int readCount = _allItems.Count(i => i.IsRead);
+
         UnreadSummaryLabel.Text = unreadCount == 0
             ? $"All caught up ({_allItems.Count} total)"
             : $"{unreadCount} unread • {_allItems.Count} total";
 
         MarkAllReadButton.IsEnabled = unreadCount > 0;
+        ClearReadButton.IsEnabled = readCount > 0;
     }
 
     private void OnFilterClicked(object sender, EventArgs e)
