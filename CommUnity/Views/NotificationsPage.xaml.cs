@@ -1,15 +1,27 @@
-﻿using System.Collections.ObjectModel;
+﻿using CommUnity.Shared.Models;
+using Microsoft.Maui.Storage;
+using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using CommUnity.Shared.Models;
-using Microsoft.Maui.Storage;
 
 namespace CommUnity.Views;
 
 public partial class NotificationsPage : ContentPage
 {
-    private const string LocalForegroundPushKey = "CommUnity_ForegroundPushes_v1";
+    private const string LocalForegroundPushKeyPrefix = "CommUnity_ForegroundPushes_v1";
+
+    // Common keys used elsewhere in MAUI apps to store the current user identifier;
+    // falls back to "default" if none is set yet.
+    private static readonly string[] UserScopePreferenceKeys =
+    [
+        "CurrentUserId",
+        "UserId",
+        "ActiveUserId",
+        "CurrentUserEmail",
+        "UserEmail"
+    ];
 
     private readonly DatabaseService _databaseService;
     private readonly List<NotificationDisplayItem> _allItems = [];
@@ -203,14 +215,14 @@ public partial class NotificationsPage : ContentPage
         if (list.Count > 30)
             list.RemoveRange(30, list.Count - 30);
 
-        Preferences.Default.Set(LocalForegroundPushKey, JsonSerializer.Serialize(list));
+        Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
     }
 
     private static List<AppNotification> LoadLocalForegroundPushes()
     {
         try
         {
-            var raw = Preferences.Default.Get(LocalForegroundPushKey, string.Empty);
+            var raw = Preferences.Default.Get(GetScopedForegroundPushKey(), string.Empty);
             return string.IsNullOrWhiteSpace(raw)
                 ? []
                 : JsonSerializer.Deserialize<List<AppNotification>>(raw) ?? [];
@@ -222,7 +234,7 @@ public partial class NotificationsPage : ContentPage
     }
 
     private static void ClearLocalForegroundPushes() =>
-        Preferences.Default.Remove(LocalForegroundPushKey);
+        Preferences.Default.Remove(GetScopedForegroundPushKey());
 }
 
 public sealed class NotificationDisplayItem : INotifyPropertyChanged
