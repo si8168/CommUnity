@@ -1,20 +1,14 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.AspNetCore.Mvc;
 
 namespace CommUnity.Api.Pages
 {
-    public class IndexModel : PageModel
+    public sealed class IndexModel(ApiRequestLog requestLog) : PageModel
     {
-        private readonly ILogger<IndexModel> _logger;
-
-        public IndexModel(ILogger<IndexModel> logger)
+        public JsonResult OnGetLog()
         {
-            _logger = logger;
-        }
-
-        public void OnGet()
-        {
-
+            Response.Headers.CacheControl = "no-store";
+            return new JsonResult(requestLog.Snapshot());
         }
     }
 }

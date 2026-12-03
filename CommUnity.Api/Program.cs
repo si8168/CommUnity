@@ -7,6 +7,9 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using System.Threading.RateLimiting;
 using System.Security.Claims;
 using CommUnity.Api.Services;
+using CommUnity.Api;
+using System.Diagnostics;
+using Microsoft.AspNetCore.Routing;
 
 var migrateOnly = args.Contains("--migrate", StringComparer.OrdinalIgnoreCase);
 var checkMigrationsOnly = args.Contains("--check-migrations", StringComparer.OrdinalIgnoreCase);
@@ -17,6 +20,7 @@ var builder = WebApplication.CreateBuilder(
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.AddRazorPages();
+builder.Services.AddSingleton<ApiRequestLog>();
 builder.Services.AddScoped<SessionStore>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddAuthentication("Session")
@@ -181,11 +185,43 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+var requestLog = app.Services.GetRequiredService<ApiRequestLog>();
+app.Use(async (context, next) =>
+{
+    if (!context.Request.Path.StartsWithSegments("/api"))
+    {
+        await next(context);
+        return;
+    }
+
+    var timer = Stopwatch.StartNew();
+    var statusCode = StatusCodes.Status500InternalServerError;
+    Exception? failure = null;
+    try
+    {
+        await next(context);
+        statusCode = context.Response.StatusCode;
+    }
+    catch (Exception ex)
+    {
+        failure = ex;
+        throw;
+    }
+    finally
+    {
+        var route = (context.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText;
+        if (!string.Equals(route?.Trim('/'), "api/health", StringComparison.OrdinalIgnoreCase))
+            requestLog.Add(context.Request.Method, route is null ? "/api/*" : "/" + route.TrimStart('/'),
+                statusCode, timer.ElapsedMilliseconds, failure);
+    }
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
 
 // Map API controllers and static assets
+app.MapGet("/api/health", () => Results.NoContent());
 app.MapGet("/api/version", async (CommUnityDbContext database, CancellationToken cancellationToken) =>
 {
     var applied = (await database.Database.GetAppliedMigrationsAsync(cancellationToken))

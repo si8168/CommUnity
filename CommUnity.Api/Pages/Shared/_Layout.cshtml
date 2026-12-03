@@ -7,17 +7,9 @@
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
 </head>
 <body>
-    <header class="site-header">
-        <div class="page-width">
-            <a class="brand" asp-page="/Index">CommUnity <span>API</span></a>
-        </div>
-    </header>
     <main class="page-width">
         @RenderBody()
     </main>
-    <footer class="site-footer">
-        <div class="page-width">CommUnity API</div>
-    </footer>
     <script src="~/js/site.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
