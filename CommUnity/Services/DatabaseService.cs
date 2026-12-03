@@ -210,6 +210,10 @@ public class DatabaseService
         _httpClient.DefaultRequestHeaders.Authorization = null;
         ClearListCache();
         SecureStorage.Default.Remove(SessionTokenKey);
+        _reportsCache = new ReportsCacheDocument();
+        _reportsLoadedFromServerThisSession = false;
+        _reportsLastChecked = DateTimeOffset.MinValue;
+        DeleteReportsCacheFile();
     }
 
     private void ClearListCache()
@@ -1105,6 +1109,9 @@ public class DatabaseService
 
     public async Task<bool> UpdateEmailPreferencesAsync(string userEmail, bool receiveEmails)
     {
+        if (_httpClient.DefaultRequestHeaders.Authorization is null)
+            return false;
+
         try
         {
             var preferencePayload = new { Email = userEmail, ReceiveEmailAlerts = receiveEmails };
