@@ -28,6 +28,9 @@ public sealed partial class ApiWorkflowTests
         {
             Assert.Equal(sender.Email, message["senderEmail"]!.GetValue<string>());
             Assert.Equal("Hello", message["content"]!.GetValue<string>());
+            Assert.Contains(J(await ExpectAsync(HttpMethod.Get, "/api/notifications", 200, token: b)).AsArray(),
+                item => item!["title"]!.GetValue<string>().Contains("New message from", StringComparison.Ordinal)
+                    && item["description"]!.GetValue<string>() == "Hello");
             Assert.Contains(J(await ExpectAsync(HttpMethod.Get, "/api/messages", 200, token: b)).AsArray(),
                 item => item!["id"]!.GetValue<int>() == id);
             Assert.DoesNotContain(J(await ExpectAsync(HttpMethod.Get, "/api/messages", 200,
