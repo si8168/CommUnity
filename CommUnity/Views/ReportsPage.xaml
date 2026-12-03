@@ -2,53 +2,105 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.ReportsPage"
-             Title="Community Reports">
-    <Grid Padding="18" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <VerticalStackLayout Spacing="4">
-                <Label Text="Community Reports" FontSize="24" FontAttributes="Bold"/>
-                <Label Text="Support local issues and follow their progress." TextColor="Gray" FontSize="13"/>
+             Title="Browse Reports"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+    <Grid Padding="18,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14">
+        <Grid Grid.Row="0" ColumnDefinitions="4,*" ColumnSpacing="16" Padding="2,4,0,2">
+            <BoxView BackgroundColor="{DynamicResource ThemeAccentColor}" />
+            <VerticalStackLayout Grid.Column="1" Spacing="6">
+                <Label Text="LOCAL ISSUES" FontSize="10" FontAttributes="Bold"
+                       CharacterSpacing="1.5" TextColor="{DynamicResource ThemeLinkColor}" />
+                <Label Text="Browse reports" FontSize="29" FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}" />
+                <Label Text="See what is happening nearby and support issues that matter to you."
+                       FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Button Text="New report" Clicked="OnNewReportClicked" Margin="0,6,0,0"
+                        HorizontalOptions="Start" BackgroundColor="{DynamicResource ThemeAccentColor}"
+                        TextColor="{DynamicResource ThemeButtonTextColor}" />
             </VerticalStackLayout>
-            <Button Grid.Column="1" Text="New Report" Clicked="OnNewReportClicked"
-                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
         </Grid>
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Picker x:Name="StatusFilterPicker" Title="Filter by status"
-                    SelectedIndexChanged="OnFilterChanged" SelectedIndex="0">
-                <Picker.Items>
-                    <x:String>All</x:String>
-                    <x:String>Active</x:String>
-                    <x:String>In Progress</x:String>
-                    <x:String>Resolved</x:String>
-                </Picker.Items>
-            </Picker>
-            <Button x:Name="RefreshReportsButton" Grid.Column="1" Text="Refresh"
-                    Clicked="OnRefreshClicked"/>
-        </Grid>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <Label x:Name="ReportsSyncStatusLabel" FontSize="12" TextColor="Gray"
-                   VerticalTextAlignment="Center" IsVisible="False" />
-            <Button x:Name="SaveNearbyReportsButton" Grid.Column="1" Text="Save nearby"
-                    Clicked="OnSaveNearbyClicked" />
-        </Grid>
+
+        <Border Grid.Row="1" Padding="14" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+            <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+            <VerticalStackLayout Spacing="10">
+                <Label Text="FILTER REPORTS" FontSize="11" FontAttributes="Bold"
+                       CharacterSpacing="1" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <Border Padding="10,0" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                        <Picker x:Name="StatusFilterPicker" Title="Filter by status"
+                                SelectedIndexChanged="OnFilterChanged" SelectedIndex="0"
+                                TextColor="{DynamicResource ThemeTextColor}"
+                                TitleColor="{DynamicResource ThemeMutedTextColor}"
+                                BackgroundColor="Transparent">
+                            <Picker.Items>
+                                <x:String>All</x:String>
+                                <x:String>Active</x:String>
+                                <x:String>In Progress</x:String>
+                                <x:String>Resolved</x:String>
+                            </Picker.Items>
+                        </Picker>
+                    </Border>
+                    <Button x:Name="RefreshReportsButton" Grid.Column="1" Text="Refresh"
+                            Clicked="OnRefreshClicked" Style="{StaticResource SecondaryButtonStyle}" />
+                </Grid>
+                <Button x:Name="SaveNearbyReportsButton" Text="Save nearby reports"
+                        Clicked="OnSaveNearbyClicked" HorizontalOptions="Start"
+                        BackgroundColor="Transparent" BorderWidth="0" Padding="0,6"
+                        TextColor="{DynamicResource ThemeLinkColor}" />
+            </VerticalStackLayout>
+        </Border>
+
+        <Label x:Name="ReportsSyncStatusLabel" Grid.Row="2" FontSize="12"
+               TextColor="{DynamicResource ThemeMutedTextColor}"
+               LineBreakMode="WordWrap" IsVisible="False" />
+
         <CollectionView x:Name="ReportsCollectionView" Grid.Row="3" SelectionMode="None"
-                        IsVisible="False">
+                        BackgroundColor="Transparent" IsVisible="False">
             <CollectionView.EmptyView>
-                <Label Text="No reports match this filter." Padding="16" HorizontalTextAlignment="Center"/>
+                <Border Padding="24,36" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="No reports found" FontSize="19" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                        <Label Text="Try another status filter or check back soon."
+                               HorizontalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    </VerticalStackLayout>
+                </Border>
             </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Stroke="#D7D7D7" StrokeThickness="1" Padding="14" Margin="0,0,0,10">
-                        <VerticalStackLayout Spacing="5">
-                            <Label Text="{Binding Title}" FontSize="17" FontAttributes="Bold"/>
-                            <Label Text="{Binding Category}" FontSize="13" TextColor="Gray"/>
-                            <HorizontalStackLayout Spacing="18">
-                                <Label Text="{Binding Votes, StringFormat='Votes: {0}'}" FontSize="13"/>
-                                <Label Text="{Binding Status, StringFormat='Status: {0}'}" FontSize="13"/>
-                            </HorizontalStackLayout>
-                            <Button Text="Details and voting" Clicked="OnDetailsClicked"
-                                    CommandParameter="{Binding Id}"
-                                    BackgroundColor="{StaticResource Primary}" TextColor="White"/>
+                    <Border Margin="0,0,0,12" Padding="16" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="16" /></Border.StrokeShape>
+                        <VerticalStackLayout Spacing="10">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
+                                       VerticalTextAlignment="Center" MaxLines="1" LineBreakMode="TailTruncation"
+                                       TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                <Border Grid.Column="1" Padding="9,4"
+                                        BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                                        Stroke="{DynamicResource ThemeAccentBorderBrush}" StrokeThickness="1">
+                                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                    <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeAccentColor}" />
+                                </Border>
+                            </Grid>
+                            <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold"
+                                   MaxLines="2" LineBreakMode="TailTruncation"
+                                   TextColor="{DynamicResource ThemeTextColor}" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <Label Text="{Binding Votes, StringFormat='Supporters: {0}'}" FontSize="13"
+                                       VerticalTextAlignment="Center"
+                                       TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                <Button Grid.Column="1" Text="View report" Clicked="OnDetailsClicked"
+                                        CommandParameter="{Binding Id}" Padding="0,6"
+                                        BackgroundColor="Transparent" BorderWidth="0"
+                                        TextColor="{DynamicResource ThemeLinkColor}" />
+                            </Grid>
                         </VerticalStackLayout>
                     </Border>
                 </DataTemplate>

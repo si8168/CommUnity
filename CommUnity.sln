@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CommUnity.Api", "CommUnity.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CommUnity.Shared", "CommUnity.Shared\CommUnity.Shared.csproj", "{A940813B-8579-4586-9EBE-B17DBD300849}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CommUnity.Tests", "CommUnity.Tests\CommUnity.Tests.csproj", "{B72607CA-89E4-4671-B0F7-1B7DAB015DF6}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -29,6 +31,10 @@ Global
 		{A940813B-8579-4586-9EBE-B17DBD300849}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A940813B-8579-4586-9EBE-B17DBD300849}.Release|Any CPU.Build.0 = Release|Any CPU
 		{09A96161-6BB2-463D-B86E-270F5E5EA7B7}.Release|Any CPU.Deploy.0 = Release|Any CPU
+		{B72607CA-89E4-4671-B0F7-1B7DAB015DF6}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B72607CA-89E4-4671-B0F7-1B7DAB015DF6}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B72607CA-89E4-4671-B0F7-1B7DAB015DF6}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B72607CA-89E4-4671-B0F7-1B7DAB015DF6}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

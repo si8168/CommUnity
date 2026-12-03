@@ -29,7 +29,7 @@
             <Border x:Name="PointsSection"
                     BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                     Padding="20"
-                    Stroke="{DynamicResource ThemeAccentColor}"
+                    Stroke="{DynamicResource ThemeAccentBorderBrush}"
                     StrokeThickness="1.2"
                     StrokeShape="RoundRectangle 20">
                 <VerticalStackLayout Spacing="12">
@@ -42,7 +42,7 @@
                            TextColor="{DynamicResource ThemeMutedTextColor}" />
 
                     <Border BackgroundColor="{DynamicResource ThemeBackgroundColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
                             StrokeShape="RoundRectangle 12"
                             Padding="10,4">
                         <Entry x:Name="PointsTargetUserEntry"
@@ -86,7 +86,7 @@
                                 Grid.Column="1"
                                 Text="+ Add"
                                 BackgroundColor="{DynamicResource ThemeAccentColor}"
-                                TextColor="{DynamicResource White}"
+                                TextColor="{DynamicResource ThemeButtonTextColor}"
                                 FontAttributes="Bold"
                                 CornerRadius="10"
                                 Clicked="OnAddUserPointsClicked" />

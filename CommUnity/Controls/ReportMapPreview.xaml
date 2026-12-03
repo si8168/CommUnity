@@ -7,7 +7,7 @@
         <Label Text="Map location" FontSize="17" FontAttributes="Bold"
                TextColor="{DynamicResource ThemeTextColor}" />
         <Border WidthRequest="280" HeightRequest="180" Padding="0"
-                HorizontalOptions="Center" Stroke="{DynamicResource ThemeBorderColor}"
+                HorizontalOptions="Center" Stroke="{DynamicResource ThemeBorderBrush}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 12">
             <AbsoluteLayout x:Name="TileCanvas" WidthRequest="280" HeightRequest="180"
                             IsClippedToBounds="True" BackgroundColor="{DynamicResource ThemeSurfaceColor}">

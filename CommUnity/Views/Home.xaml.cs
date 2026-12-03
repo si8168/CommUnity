@@ -1031,6 +1031,7 @@ public partial class Home : ContentPage
             HeroFocalRing.Stroke = ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"));
             HeroFocalIconLabel.Text = "🏡";
         }
+
     }
 
     private void OnCycleEquippedBadgeTapped(object sender, TappedEventArgs e)

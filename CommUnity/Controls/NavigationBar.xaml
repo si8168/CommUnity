@@ -99,7 +99,7 @@
                     Stroke="{DynamicResource NavigationBorderBrush}" StrokeThickness="2"
                     StrokeShape="RoundRectangle 39">
                 <Grid>
-                    <Border Margin="4" Stroke="{DynamicResource NavigationReportTextColor}"
+                    <Border Margin="4" Stroke="{DynamicResource NavigationReportOutlineBrush}"
                             StrokeThickness="1" StrokeShape="RoundRectangle 34"
                             BackgroundColor="Transparent" InputTransparent="True" />
                     <Label x:Name="ReportLabel" Text="Report" InputTransparent="True"

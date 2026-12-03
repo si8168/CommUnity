@@ -29,7 +29,7 @@
                        PlaceholderColor="{DynamicResource ThemeMutedTextColor}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <Border Padding="10,0" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
-                        Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                     <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                     <Picker x:Name="TaskFilterPicker" Title="Filter tasks" SelectedIndex="0"
                             SelectedIndexChanged="OnFilterChanged" TextColor="{DynamicResource ThemeTextColor}"
@@ -56,7 +56,7 @@
                         BackgroundColor="Transparent">
             <CollectionView.EmptyView>
                 <Border Padding="24,36" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                        Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                     <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
                     <VerticalStackLayout Spacing="8">
                         <Label Text="No tasks found" FontSize="19" FontAttributes="Bold"
@@ -69,12 +69,12 @@
             <CollectionView.ItemTemplate>
                 <DataTemplate>
                     <Border Margin="0,0,0,12" Padding="16" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                            Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                            Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                         <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
                         <Grid ColumnDefinitions="64,*" ColumnSpacing="14">
                             <Border Padding="6,10" VerticalOptions="Start"
                                     BackgroundColor="{DynamicResource ThemeBackgroundColor}"
-                                    Stroke="{DynamicResource ThemeBorderColor}" StrokeThickness="1">
+                                    Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
                                 <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
                                 <VerticalStackLayout Spacing="0" HorizontalOptions="Center">
                                     <Label Text="{Binding DateScheduled, StringFormat='{0:dd}'}"

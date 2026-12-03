@@ -20,6 +20,13 @@
     <!-- Live theme roles; ThemeColorService replaces these when a palette or mode changes. -->
     <Color x:Key="ThemeBackgroundColor">#FFFFFF</Color>
     <SolidColorBrush x:Key="ThemePageBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ThemeHeroCardBrush" Color="#F1EEFC" />
+    <x:Boolean x:Key="ThemeHalloweenVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeNewYearsVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeEasterVisible">False</x:Boolean>
+    <Color x:Key="ThemeEasterEggPink">#C97EAE</Color>
+    <Color x:Key="ThemeEasterEggYellow">#C7A740</Color>
+    <Color x:Key="ThemeEasterEggMint">#5C9C81</Color>
     <x:Boolean x:Key="ThemeSparklesVisible">False</x:Boolean>
     <Color x:Key="ThemeSparkleColor">#8264C8</Color>
     <x:Boolean x:Key="ThemeTidepoolVisible">False</x:Boolean>
@@ -68,6 +75,7 @@
     <Color x:Key="NavigationReportColor">#A32887</Color>
     <SolidColorBrush x:Key="NavigationReportBrush" Color="#A32887" />
     <Color x:Key="NavigationReportTextColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="NavigationReportOutlineBrush" Color="#FFFFFF" />
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>
