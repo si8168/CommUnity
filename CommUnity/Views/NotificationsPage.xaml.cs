@@ -167,6 +167,89 @@ public partial class NotificationsPage : ContentPage
         await _databaseService.MarkAllNotificationsReadAsync();
     }
 
+    private void OnDeleteNotificationInvoked(object sender, EventArgs e)
+    {
+        if (sender is not SwipeItem { CommandParameter: NotificationDisplayItem item })
+            return;
+
+        DeleteNotification(item);
+    }
+
+    private async void OnClearReadClicked(object sender, EventArgs e)
+    {
+        var readItems = _allItems.Where(i => i.IsRead).ToList();
+        if (readItems.Count == 0)
+            return;
+
+        bool confirm = await DisplayAlert(
+            "Clear Read Notifications",
+            $"Remove {readItems.Count} read notification(s)?",
+            "Clear",
+            "Cancel");
+
+        if (!confirm)
+            return;
+
+        foreach (var item in readItems)
+        {
+            _allItems.Remove(item);
+            RemoveLocalForegroundPush(item);
+        }
+
+        ApplyFilterAndSummary();
+    }
+
+    private void DeleteNotification(NotificationDisplayItem item)
+    {
+        _allItems.Remove(item);
+        RemoveLocalForegroundPush(item);
+        ApplyFilterAndSummary();
+    }
+
+    private static string GetCurrentUserScope()
+    {
+        foreach (var key in UserScopePreferenceKeys)
+        {
+            var value = Preferences.Default.Get(key, string.Empty);
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim().ToLowerInvariant();
+            }
+        }
+
+        return "default";
+    }
+
+    private static string GetScopedForegroundPushKey() =>
+        $"{LocalForegroundPushKeyPrefix}_{GetCurrentUserScope()}";
+
+    private static string StripChannelPrefix(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return string.Empty;
+
+        return title.StartsWith("🔔 ", StringComparison.Ordinal) || title.StartsWith("✉️ ", StringComparison.Ordinal)
+            ? title[2..].TrimStart()
+            : title;
+    }
+
+    private static void RemoveLocalForegroundPush(NotificationDisplayItem item)
+    {
+        var list = LoadLocalForegroundPushes();
+        if (list.Count == 0)
+            return;
+
+        int removed = list.RemoveAll(local =>
+            string.Equals(StripChannelPrefix(local.Title), item.DisplayTitle, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(local.Description, item.Description, StringComparison.Ordinal) &&
+            Math.Abs((local.Timestamp - item.TimestampUtc).TotalMinutes) < 5);
+
+        if (removed > 0)
+        {
+            Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
+        }
+    }
+
     private async void OnNotificationSelected(object sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not NotificationDisplayItem item)
