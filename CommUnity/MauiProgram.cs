@@ -53,6 +53,18 @@ namespace CommUnity
                             {
                                 System.Diagnostics.Debug.WriteLine(
                                     $"FCM Notification Received: {e.Notification?.Title} - {e.Notification?.Body}");
+
+                                string? route = null;
+                                if (e.Notification?.Data != null &&
+                                    e.Notification.Data.TryGetValue("route", out var routeVal))
+                                {
+                                    route = routeVal;
+                                }
+
+                                NotificationsPage.RecordForegroundPush(
+                                    e.Notification?.Title,
+                                    e.Notification?.Body,
+                                    route);
                             };
 
                             // Listen for token changes/refreshes
