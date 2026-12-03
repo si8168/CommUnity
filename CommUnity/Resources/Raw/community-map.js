@@ -5,7 +5,6 @@
   const message = document.getElementById("map-message");
   const centre = [174.7633, -36.8485];
   const mapLibreBase = "https://unpkg.com/maplibre-gl@6.17.0/dist/";
-  const leafletBase = "https://unpkg.com/leaflet@1.9.4/dist/";
   const styleUrl = "https://tiles.openfreemap.org/styles/positron";
   const reportKind = "Report";
   const emptyPoints = { type: "FeatureCollection", features: [] };
@@ -228,68 +227,12 @@
     }
   }
 
-  async function createRasterMap() {
-    await withTimeout(Promise.all([
-      window.L ? Promise.resolve() : loadAsset("script", "src", leafletBase + "leaflet.js"),
-      loadAsset("link", "href", leafletBase + "leaflet.css", { rel: "stylesheet" })
-    ]), 10000);
-
-    const L = window.L;
-    const toLatLng = coordinates => [coordinates[1], coordinates[0]];
-    const map = L.map(container).setView(toLatLng(centre), 11);
-    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    });
-    tiles.on("tileerror", () => showMessage("Some map tiles are unavailable."));
-    tiles.on("tileload", () => showMessage(""));
-    tiles.addTo(map);
-    const pinsLayer = L.layerGroup().addTo(map);
-    let locationMarker;
-    return {
-      applyTheme() {
-        pinsLayer.eachLayer(marker => marker.setStyle({ fillColor: marker.options.pinKind === reportKind
-          ? palette.report : palette.care }));
-        locationMarker?.setStyle({ fillColor: palette.location });
-      },
-      drawPins(fit) {
-        pinsLayer.clearLayers();
-        const bounds = [];
-        for (const pin of pins) {
-          const coordinates = [pin.latitude, pin.longitude];
-          bounds.push(coordinates);
-          L.circleMarker(coordinates, {
-            radius: 8, color: "#ffffff", weight: 2, fillOpacity: 1, pinKind: pin.kind,
-            fillColor: pin.kind === reportKind ? palette.report : palette.care
-          }).addTo(pinsLayer).bindPopup(makePopup(pin));
-        }
-        if (fit && bounds.length) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
-      },
-      showLocation() {
-        const coordinates = toLatLng(location);
-        if (locationMarker) {
-          locationMarker.setLatLng(coordinates);
-        } else {
-          locationMarker = L.circleMarker(coordinates, {
-            radius: 9, color: "#ffffff", weight: 2, fillColor: palette.location, fillOpacity: 1
-          }).addTo(map).bindPopup("Your approximate location");
-        }
-        map.setView(coordinates, 14);
-      },
-      resize() { map.invalidateSize({ pan: false }); }
-    };
-  }
-
   async function startMap() {
     if (starting || renderer) return;
     starting = true;
     showMessage("Loading map…");
     try {
-      try {
-        renderer = await createVectorMap();
-      } catch (error) {
-        console.warn("Vector map unavailable. Loading the raster map.", error);
-        renderer = await createRasterMap();
-      }
+      renderer = await createVectorMap();
       applyTheme();
       renderer.drawPins(true);
       if (location) renderer.showLocation();

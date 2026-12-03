@@ -9,7 +9,7 @@
         <Border WidthRequest="280" HeightRequest="180" Padding="0"
                 HorizontalOptions="Center" Stroke="{DynamicResource ThemeBorderBrush}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 12">
-            <AbsoluteLayout x:Name="TileCanvas" WidthRequest="280" HeightRequest="180"
+            <AbsoluteLayout WidthRequest="280" HeightRequest="180"
                             IsClippedToBounds="True" BackgroundColor="{DynamicResource ThemeSurfaceColor}">
                 <Image x:Name="MapSnapshotImage" IsVisible="False" Aspect="Fill"
                        AbsoluteLayout.LayoutBounds="0,0,280,180" />
@@ -26,6 +26,7 @@
                         BackgroundColor="{StaticResource Primary}" Stroke="White"
                         StrokeThickness="3" StrokeShape="RoundRectangle 9" />
                 <Label x:Name="AttributionLabel" Text="© OpenStreetMap contributors" FontSize="9"
+                       IsVisible="False"
                        TextColor="#1F2937" BackgroundColor="#DDFFFFFF"
                        AbsoluteLayout.LayoutBounds="1,1,AutoSize,AutoSize"
                        AbsoluteLayout.LayoutFlags="PositionProportional" />

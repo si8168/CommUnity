@@ -23,9 +23,6 @@ namespace CommUnity
             var builder = MauiApp.CreateBuilder();
             builder
                 .UseMauiApp<App>()
-#if !WINDOWS
-                .UseMauiMaps() // Native map handler enabled for Android / iOS / MacCatalyst
-#endif
                 .ConfigureLifecycleEvents(events =>
                 {
 #if ANDROID

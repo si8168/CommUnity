@@ -6,14 +6,7 @@ namespace CommUnity.Controls;
 
 public partial class ReportMapPreview : ContentView
 {
-    private const int Zoom = 15;
-    private const int TileSize = 256;
-    private const int PreviewWidth = 280;
-    private const int PreviewHeight = 180;
     private static readonly TimeSpan CacheAge = TimeSpan.FromDays(7);
-    private static readonly SemaphoreSlim TileRequests = new(2, 2);
-    private static readonly HttpClient TileClient = CreateTileClient();
-    private readonly List<Image> _tileImages = new();
     private int _renderVersion;
     private double? _latitude;
     private double? _longitude;
@@ -38,10 +31,9 @@ public partial class ReportMapPreview : ContentView
         _latitude = latitude;
         _longitude = longitude;
         var version = ++_renderVersion;
-        foreach (var image in _tileImages) TileCanvas.Children.Remove(image);
-        _tileImages.Clear();
         MapSnapshotImage.Source = null;
         MapSnapshotImage.IsVisible = false;
+        AttributionLabel.IsVisible = false;
         MapMessage.Text = "Loading map preview...";
         MapMessage.IsVisible = true;
         IsVisible = true;
@@ -57,6 +49,7 @@ public partial class ReportMapPreview : ContentView
                     MapSnapshotImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
                     MapSnapshotImage.IsVisible = true;
                     AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
+                    AttributionLabel.IsVisible = true;
                     MapMessage.IsVisible = false;
                     MapRendererWebView.IsVisible = false;
                     return Task.CompletedTask;
@@ -83,7 +76,7 @@ public partial class ReportMapPreview : ContentView
         if (_rendererReady)
             await StartCaptureAsync(_renderVersion);
         else
-            await ShowRasterFallbackAsync(_renderVersion);
+            ShowMapUnavailable(_renderVersion);
     }
 
     private async Task StartCaptureAsync(int version)
@@ -99,7 +92,7 @@ public partial class ReportMapPreview : ContentView
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[Report map snapshot start] {ex}");
-            await ShowRasterFallbackAsync(version);
+            ShowMapUnavailable(version);
         }
     }
 
@@ -116,6 +109,7 @@ public partial class ReportMapPreview : ContentView
             MapRendererWebView.IsVisible = true;
             MapMessage.IsVisible = false;
             AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
+            AttributionLabel.IsVisible = true;
             return;
         }
 
@@ -135,6 +129,7 @@ public partial class ReportMapPreview : ContentView
                 MapSnapshotImage.Source = ImageSource.FromStream(() => new MemoryStream(bytes));
                 MapSnapshotImage.IsVisible = true;
                 AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
+                AttributionLabel.IsVisible = true;
                 MapMessage.IsVisible = false;
                 MapRendererWebView.IsVisible = false;
                 _ = CacheSnapshotAsync(bytes, _latitude!.Value, _longitude!.Value);
@@ -148,14 +143,14 @@ public partial class ReportMapPreview : ContentView
                 return;
             }
         }
-        await ShowRasterFallbackAsync(version);
+        ShowMapUnavailable(version);
     }
 
     private async Task WatchRendererAsync(int version)
     {
         await Task.Delay(TimeSpan.FromSeconds(25));
         if (version == _renderVersion && MapMessage.IsVisible)
-            await ShowRasterFallbackAsync(version);
+            ShowMapUnavailable(version);
     }
 
     private static string SnapshotPath(double latitude, double longitude) =>
@@ -173,98 +168,12 @@ public partial class ReportMapPreview : ContentView
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[Report map cache] {ex}"); }
     }
 
-    private async Task ShowRasterFallbackAsync(int version)
+    private void ShowMapUnavailable(int version)
     {
-        if (version != _renderVersion || !_latitude.HasValue || !_longitude.HasValue) return;
-        MapRendererWebView.IsVisible = false;
-        AttributionLabel.Text = "© OpenStreetMap contributors";
-        const double maxMercatorLatitude = 85.05112878;
-        var lat = Math.Clamp(_latitude.Value, -maxMercatorLatitude, maxMercatorLatitude);
-        var lon = _longitude.Value;
-        var tileCount = 1 << Zoom;
-        var worldX = (lon + 180) / 360 * tileCount * TileSize;
-        var sinLatitude = Math.Sin(lat * Math.PI / 180);
-        var worldY = (0.5 - Math.Log((1 + sinLatitude) / (1 - sinLatitude)) /
-            (4 * Math.PI)) * tileCount * TileSize;
-        var centerTileX = (int)Math.Floor(worldX / TileSize);
-        var centerTileY = (int)Math.Floor(worldY / TileSize);
-        var offsetX = worldX - centerTileX * TileSize;
-        var offsetY = worldY - centerTileY * TileSize;
-
-        var visibleTiles = new List<(int X, int Y, double Left, double Top)>();
-        for (var dy = -1; dy <= 1; dy++)
-        for (var dx = -1; dx <= 1; dx++)
-        {
-            var left = PreviewWidth / 2d - offsetX + dx * TileSize;
-            var top = PreviewHeight / 2d - offsetY + dy * TileSize;
-            var tileY = centerTileY + dy;
-            if (left >= PreviewWidth || left + TileSize <= 0 ||
-                top >= PreviewHeight || top + TileSize <= 0 ||
-                tileY < 0 || tileY >= tileCount) continue;
-            var tileX = ((centerTileX + dx) % tileCount + tileCount) % tileCount;
-            visibleTiles.Add((tileX, tileY, left, top));
-        }
-
-        var tiles = await Task.WhenAll(visibleTiles.Select(async tile =>
-            (Tile: tile, Path: await GetTileAsync(tile.X, tile.Y))));
         if (version != _renderVersion) return;
-        foreach (var (tile, path) in tiles)
-        {
-            if (path is null) continue;
-            var image = new Image { Source = ImageSource.FromFile(path), Aspect = Aspect.Fill };
-            AbsoluteLayout.SetLayoutBounds(image, new Rect(tile.Left, tile.Top, TileSize, TileSize));
-            TileCanvas.Children.Insert(0, image);
-            _tileImages.Add(image);
-        }
-        MapMessage.Text = "Map preview unavailable offline.";
-        MapMessage.IsVisible = _tileImages.Count == 0;
-    }
-
-    private static HttpClient CreateTileClient()
-    {
-        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("CommUnity/1.0 (com.companyname.community)");
-        return client;
-    }
-
-    private static async Task<string?> GetTileAsync(int x, int y)
-    {
-        var directory = Path.Combine(FileSystem.AppDataDirectory, "report-map-tiles");
-        var path = Path.Combine(directory, $"{Zoom}-{x}-{y}.png");
-        if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < CacheAge)
-            return path;
-
-        await TileRequests.WaitAsync();
-        try
-        {
-            if (File.Exists(path) && DateTime.UtcNow - File.GetLastWriteTimeUtc(path) < CacheAge)
-                return path;
-            using var response = await TileClient.GetAsync(
-                $"https://tile.openstreetmap.org/{Zoom}/{x}/{y}.png");
-            response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentType?.MediaType != "image/png")
-                throw new InvalidDataException("The map tile was not a PNG image.");
-            var bytes = await response.Content.ReadAsByteArrayAsync();
-            if (bytes.Length is < 100 or > 1_000_000)
-                throw new InvalidDataException("The map tile had an unexpected size.");
-            Directory.CreateDirectory(directory);
-            var tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            try
-            {
-                await File.WriteAllBytesAsync(tempPath, bytes);
-                File.Move(tempPath, path, true);
-            }
-            finally
-            {
-                if (File.Exists(tempPath)) File.Delete(tempPath);
-            }
-            return path;
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[Report map tile] {ex}");
-            return File.Exists(path) ? path : null;
-        }
-        finally { TileRequests.Release(); }
+        MapRendererWebView.IsVisible = false;
+        AttributionLabel.IsVisible = false;
+        MapMessage.Text = "Map preview unavailable. Check your connection and try again.";
+        MapMessage.IsVisible = true;
     }
 }
