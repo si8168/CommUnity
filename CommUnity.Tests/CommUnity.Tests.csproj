@@ -18,7 +18,6 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="..\CommUnity\Services\ApiConfiguration.cs" Link="ApiConfiguration.cs" />
-    <ProjectReference Include="..\CommUnity.Api\CommUnity.Api.csproj" />
   </ItemGroup>
 
 </Project>
