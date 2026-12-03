@@ -213,7 +213,8 @@
 
             <!-- Chat Bubbles Feed -->
             <CollectionView Grid.Row="1" x:Name="ChatBubblesCollectionView" SelectionMode="None"
-                            ItemsUpdatingScrollMode="KeepScrollOffset">
+                            ItemsUpdatingScrollMode="KeepLastItemInView"
+                            Scrolled="OnChatBubblesScrolled">
                 <CollectionView.EmptyView>
                     <Label Text="Say hello! Send your first message below."
                            Style="{StaticResource HelpTextStyle}" Padding="24"

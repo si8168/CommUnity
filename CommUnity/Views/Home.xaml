@@ -15,7 +15,8 @@
         <ScrollView Grid.Row="0" Padding="18,16,18,36">
             <VerticalStackLayout Spacing="20">
 
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8" VerticalOptions="Center">
+                <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+                      ColumnSpacing="8" RowSpacing="6" VerticalOptions="Center">
                     <Border Grid.Column="0"
                             BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                             Stroke="{DynamicResource ThemeAccentColor}"
@@ -23,9 +24,6 @@
                             StrokeShape="RoundRectangle 18"
                             Padding="10,5"
                             VerticalOptions="Center">
-                        <Border.GestureRecognizers>
-                            <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
-                        </Border.GestureRecognizers>
                         <HorizontalStackLayout Spacing="4" VerticalOptions="Center">
                             <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
                             <Label x:Name="PointsLabel"
@@ -43,6 +41,7 @@
                                    Text="Welcome!"
                                    FontSize="17"
                                    FontAttributes="Bold"
+                                   LineBreakMode="WordWrap"
                                    TextColor="{DynamicResource ThemeTextColor}"
                                    Margin="0,0,6,2" />
 
@@ -64,12 +63,6 @@
                             </Border>
                         </FlexLayout>
 
-                        <Label x:Name="PersonalSubtextLabel"
-                               Text="Your local hub for care, volunteer action, news &amp; perks"
-                               FontSize="11.5"
-                               TextColor="{DynamicResource ThemeMutedTextColor}"
-                               MaxLines="1"
-                               LineBreakMode="TailTruncation" />
                     </VerticalStackLayout>
 
                     <VerticalStackLayout Grid.Column="2" Spacing="5" HorizontalOptions="End">
@@ -79,7 +72,7 @@
                                 StrokeShape="RoundRectangle 18"
                                 Padding="10,4">
                             <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
+                                <TapGestureRecognizer Tapped="OnOpenPerksTapped" />
                             </Border.GestureRecognizers>
                             <HorizontalStackLayout Spacing="5">
                                 <Label Text="✦" TextColor="#D97706" FontSize="13" VerticalOptions="Center" />
@@ -96,9 +89,6 @@
                                 StrokeThickness="1.2"
                                 StrokeShape="RoundRectangle 18"
                                 Padding="10,4">
-                            <Border.GestureRecognizers>
-                                <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
-                            </Border.GestureRecognizers>
                             <HorizontalStackLayout Spacing="5">
                                 <Label Text="🔥" FontSize="12" VerticalOptions="Center" />
                                 <Label x:Name="StreakLabel"
@@ -110,6 +100,12 @@
                             </HorizontalStackLayout>
                         </Border>
                     </VerticalStackLayout>
+
+                    <Label Grid.Row="1" Grid.ColumnSpan="3" x:Name="PersonalSubtextLabel"
+                           Text="Your local hub for care, volunteer action, news &amp; perks"
+                           FontSize="11.5"
+                           TextColor="{DynamicResource ThemeMutedTextColor}"
+                           LineBreakMode="WordWrap" />
                 </Grid>
 
                 <Border x:Name="HeroFocalCard"
@@ -118,10 +114,6 @@
                         StrokeThickness="1.6"
                         StrokeShape="RoundRectangle 24"
                         Padding="18,16">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="OnPointsStreakTapped" />
-                    </Border.GestureRecognizers>
-
                     <VerticalStackLayout HorizontalOptions="Center"
                                          VerticalOptions="Center"
                                          Spacing="10">
@@ -183,6 +175,9 @@
                                         StrokeShape="RoundRectangle 12"
                                         Padding="8,3"
                                         Margin="0,2,0,0">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Tapped="OnOpenPerksTapped" />
+                                    </Border.GestureRecognizers>
                                     <Label x:Name="HeroFocalBadgeHintLabel"
                                            Text="Tap for badges &amp; perks"
                                            FontSize="10"

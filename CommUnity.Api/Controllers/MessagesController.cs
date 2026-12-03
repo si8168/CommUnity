@@ -14,20 +14,14 @@ namespace CommUnity.Api.Controllers;
 public class MessagesController : ControllerBase
 {
     private readonly CommUnityDbContext _context;
-    private readonly PushNotificationService _pushService;
-    private readonly EmailService _emailService;
-    private readonly ILogger<MessagesController> _logger;
+    private readonly MessageNotificationQueue _notificationQueue;
 
     public MessagesController(
         CommUnityDbContext context,
-        PushNotificationService pushService,
-        EmailService emailService,
-        ILogger<MessagesController> logger)
+        MessageNotificationQueue notificationQueue)
     {
         _context = context;
-        _pushService = pushService;
-        _emailService = emailService;
-        _logger = logger;
+        _notificationQueue = notificationQueue;
     }
 
     [HttpGet]
@@ -91,26 +85,37 @@ public class MessagesController : ControllerBase
             UserId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!),
             Kind = BadgeActivityKind.MessageSent
         });
-        await _context.SaveChangesAsync();
-
         var senderName = !string.IsNullOrWhiteSpace(sender?.Username) ? sender.Username : senderEmail;
         var preview = message.Content.Length > 80
             ? message.Content[..80] + "..."
             : message.Content;
-
-        if (!receiver.IsDisabled && receiver.PushNotificationsEnabled && receiver.MessagesPushEnabled)
+        var sendPush = !receiver.IsDisabled && receiver.PushNotificationsEnabled && receiver.MessagesPushEnabled;
+        if (sendPush)
         {
-            await _pushService.SendToUserAsync(
-                recipientUserId: receiver.Id,
-                title: $"New message from {senderName}",
-                body: preview,
-                data: new Dictionary<string, string>
+            _context.AppNotifications.Add(new AppNotification
+            {
+                UserId = receiver.Id,
+                Title = $"🔔 New message from {senderName}",
+                Description = preview,
+                Timestamp = DateTime.UtcNow,
+                IsRead = false
+            });
+        }
+        await _context.SaveChangesAsync();
+
+        if (sendPush)
+        {
+            await _notificationQueue.EnqueuePushAsync(new MessageNotificationQueue.PushJob(
+                receiver.Id,
+                $"New message from {senderName}",
+                preview,
+                new Dictionary<string, string>
                 {
                     ["type"] = "message",
                     ["messageId"] = message.Id.ToString(),
                     ["senderId"] = sender?.Id.ToString() ?? string.Empty,
                     ["senderEmail"] = senderEmail
-                });
+                }));
         }
 
         if (!receiver.IsDisabled &&
@@ -118,18 +123,11 @@ public class MessagesController : ControllerBase
             !string.IsNullOrWhiteSpace(receiver.Email) &&
             !string.Equals(receiver.Email, senderEmail, StringComparison.OrdinalIgnoreCase))
         {
-            try
-            {
-                await _emailService.SendEmailAsync(
-                    toEmail: receiver.Email,
-                    subject: $"New message from {senderName}",
-                    body: $"You have a new message from {senderName} ({senderEmail}) on CommUnity:\n\n{message.Content}");
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to send message email to {ReceiverEmail} for message {MessageId}",
-                    receiver.Email, message.Id);
-            }
+            await _notificationQueue.EnqueueEmailAsync(new MessageNotificationQueue.EmailJob(
+                message.Id,
+                receiver.Email,
+                $"New message from {senderName}",
+                $"You have a new message from {senderName} ({senderEmail}) on CommUnity:\n\n{message.Content}"));
         }
 
         return CreatedAtAction(nameof(GetMessages), new { id = message.Id }, message);

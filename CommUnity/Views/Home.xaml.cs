@@ -1076,7 +1076,7 @@ public partial class Home : ContentPage
         }
     }
 
-    private void OnPointsStreakTapped(object sender, TappedEventArgs e)
+    private void OnOpenPerksTapped(object sender, TappedEventArgs e)
     {
         UpdatePointsAndBadgeDisplays();
         PointsRewardsOverlay.IsVisible = true;

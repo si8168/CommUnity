@@ -18,6 +18,7 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
     private string? _pendingRecipient;
     private string? _pendingPrefill;
     private bool _isLoading;
+    private bool _followLatestMessages = true;
 
     public MessagesPage(DatabaseService databaseService)
     {
@@ -315,7 +316,11 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             StringComparison.OrdinalIgnoreCase);
         _activePartnerEmail = partnerEmail.Trim();
         if (isNewConversation)
+        {
             _chatBubbles.Clear();
+            _followLatestMessages = true;
+            ChatBubblesCollectionView.ItemsUpdatingScrollMode = ItemsUpdatingScrollMode.KeepLastItemInView;
+        }
         ActiveChatTitleLabel.Text = GetDisplayName(_activePartnerEmail);
 
         InboxView.IsVisible = false;
@@ -384,6 +389,10 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
             })
             .ToList();
 
+        var previousLatestId = _chatBubbles.LastOrDefault()?.Id;
+        var followNewMessage = _followLatestMessages && latestBubbles.Count > 0 &&
+            latestBubbles[^1].Id != previousLatestId;
+
         for (var index = 0; index < latestBubbles.Count; index++)
         {
             var bubble = latestBubbles[index];
@@ -410,6 +419,20 @@ public partial class MessagesPage : ContentPage, IQueryAttributable
 
         while (_chatBubbles.Count > latestBubbles.Count)
             _chatBubbles.RemoveAt(_chatBubbles.Count - 1);
+
+        if (followNewMessage)
+            ScrollToLatestMessage();
+    }
+
+    private void OnChatBubblesScrolled(object sender, ItemsViewScrolledEventArgs e)
+    {
+        if (!ChatThreadView.IsVisible || _chatBubbles.Count == 0 || e.LastVisibleItemIndex < 0)
+            return;
+
+        _followLatestMessages = e.LastVisibleItemIndex >= _chatBubbles.Count - 1;
+        ChatBubblesCollectionView.ItemsUpdatingScrollMode = _followLatestMessages
+            ? ItemsUpdatingScrollMode.KeepLastItemInView
+            : ItemsUpdatingScrollMode.KeepScrollOffset;
     }
 
     private void ScrollToLatestMessage()

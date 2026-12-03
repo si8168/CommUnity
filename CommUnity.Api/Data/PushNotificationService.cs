@@ -38,12 +38,28 @@ public class PushNotificationService(
         });
         await db.SaveChangesAsync();
 
+        await SendPushAsync(recipient, title, body, data);
+    }
+
+    public async Task SendPushOnlyAsync(
+        int recipientUserId,
+        string title,
+        string body,
+        Dictionary<string, string>? data = null)
+    {
+        var recipient = await db.Users.FindAsync(recipientUserId);
+        if (recipient is not null)
+            await SendPushAsync(recipient, title, body, data);
+    }
+
+    private async Task SendPushAsync(User recipient, string title, string body, Dictionary<string, string>? data)
+    {
         if (!recipient.PushNotificationsEnabled || string.IsNullOrWhiteSpace(recipient.FcmToken))
             return;
 
         if (FirebaseApp.DefaultInstance is null || FirebaseMessaging.DefaultInstance is null)
         {
-            logger.LogWarning("Firebase is not initialized; skipped push notification for user {UserId}.", recipientUserId);
+            logger.LogWarning("Firebase is not initialized; skipped push notification for user {UserId}.", recipient.Id);
             return;
         }
 
@@ -76,12 +92,12 @@ public class PushNotificationService(
         {
             recipient.FcmToken = null;
             await db.SaveChangesAsync();
-            logger.LogInformation("Cleared invalid FCM token for user {UserId}.", recipientUserId);
+            logger.LogInformation("Cleared invalid FCM token for user {UserId}.", recipient.Id);
         }
         catch (FirebaseMessagingException ex)
         {
             logger.LogWarning(ex, "Transient FCM delivery error for user {UserId} ({ErrorCode}).",
-                recipientUserId, ex.MessagingErrorCode);
+                recipient.Id, ex.MessagingErrorCode);
         }
     }
 }

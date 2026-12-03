@@ -79,6 +79,8 @@ builder.Services.AddDbContext<CommUnityDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<PushNotificationService>();
+builder.Services.AddSingleton<MessageNotificationQueue>();
+builder.Services.AddHostedService(services => services.GetRequiredService<MessageNotificationQueue>());
 
 if (!checkMigrationsOnly && !migrateOnly && FirebaseAdmin.FirebaseApp.DefaultInstance == null)
 {
