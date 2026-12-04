@@ -1,6 +1,6 @@
+using CommUnity.Helpers;
 using System.Globalization;
 using System.Text.Json;
-using CommUnity.Helpers;
 
 namespace CommUnity.Controls;
 
@@ -34,6 +34,7 @@ public partial class ReportMapPreview : ContentView
         MapSnapshotImage.Source = null;
         MapSnapshotImage.IsVisible = false;
         AttributionLabel.IsVisible = false;
+        CenterPin.IsVisible = true;
         MapMessage.Text = "Loading map preview...";
         MapMessage.IsVisible = true;
         IsVisible = true;
@@ -50,6 +51,7 @@ public partial class ReportMapPreview : ContentView
                     MapSnapshotImage.IsVisible = true;
                     AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
                     AttributionLabel.IsVisible = true;
+                    CenterPin.IsVisible = true;
                     MapMessage.IsVisible = false;
                     MapRendererWebView.IsVisible = false;
                     return Task.CompletedTask;
@@ -64,7 +66,7 @@ public partial class ReportMapPreview : ContentView
         _ = WatchRendererAsync(version);
         if (_rendererReady)
             _ = StartCaptureAsync(version);
-        else if (MapRendererWebView.Source is null)
+        else
             MapRendererWebView.Source = new UrlWebViewSource { Url = "report-map-snapshot.html" };
         return Task.CompletedTask;
     }
@@ -107,6 +109,7 @@ public partial class ReportMapPreview : ContentView
         if (uri.Host == "live")
         {
             MapRendererWebView.IsVisible = true;
+            CenterPin.IsVisible = true;
             MapMessage.IsVisible = false;
             AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
             AttributionLabel.IsVisible = true;
@@ -130,6 +133,7 @@ public partial class ReportMapPreview : ContentView
                 MapSnapshotImage.IsVisible = true;
                 AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
                 AttributionLabel.IsVisible = true;
+                CenterPin.IsVisible = true;
                 MapMessage.IsVisible = false;
                 MapRendererWebView.IsVisible = false;
                 _ = CacheSnapshotAsync(bytes, _latitude!.Value, _longitude!.Value);
@@ -139,16 +143,43 @@ public partial class ReportMapPreview : ContentView
             {
                 System.Diagnostics.Debug.WriteLine($"[Report map snapshot] {ex}");
                 MapRendererWebView.IsVisible = true;
+                CenterPin.IsVisible = true;
                 MapMessage.IsVisible = false;
                 return;
             }
         }
+
+        if (await HasRenderedMapCanvasAsync())
+        {
+            MapRendererWebView.IsVisible = true;
+            CenterPin.IsVisible = true;
+            MapMessage.IsVisible = false;
+            AttributionLabel.Text = "OpenFreeMap © OpenMapTiles · OpenStreetMap";
+            AttributionLabel.IsVisible = true;
+            return;
+        }
+
         ShowMapUnavailable(version);
+    }
+
+    private async Task<bool> HasRenderedMapCanvasAsync()
+    {
+        if (!_rendererReady) return false;
+        try
+        {
+            var result = await MapRendererWebView.EvaluateJavaScriptAsync(
+                "(() => { const c = document.querySelector('#map canvas'); return !!(c && c.width > 0 && c.height > 0); })()");
+            return string.Equals(result?.Trim(), "true", StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private async Task WatchRendererAsync(int version)
     {
-        await Task.Delay(TimeSpan.FromSeconds(25));
+        await Task.Delay(TimeSpan.FromSeconds(35));
         if (version == _renderVersion && MapMessage.IsVisible)
             ShowMapUnavailable(version);
     }
@@ -172,6 +203,7 @@ public partial class ReportMapPreview : ContentView
     {
         if (version != _renderVersion) return;
         MapRendererWebView.IsVisible = false;
+        CenterPin.IsVisible = false;
         AttributionLabel.IsVisible = false;
         MapMessage.Text = "Map preview unavailable. Check your connection and try again.";
         MapMessage.IsVisible = true;
