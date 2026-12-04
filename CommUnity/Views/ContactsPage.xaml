@@ -7,9 +7,6 @@
     <Grid RowDefinitions="Auto,*" Padding="16,8" RowSpacing="8"
           MaximumWidthRequest="760">
         <VerticalStackLayout Spacing="4">
-            <Label Text="Quick resources" FontSize="26" FontAttributes="Bold"
-                   HorizontalTextAlignment="Center"
-                   SemanticProperties.HeadingLevel="Level1" />
             <SearchBar Placeholder="Search resources" FontSize="13"
                        HorizontalTextAlignment="Center"
                        TextChanged="OnSearchTextChanged" />

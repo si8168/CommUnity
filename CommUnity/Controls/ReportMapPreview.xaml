@@ -11,24 +11,32 @@
                 StrokeThickness="1" StrokeShape="RoundRectangle 12">
             <AbsoluteLayout WidthRequest="280" HeightRequest="180"
                             IsClippedToBounds="True" BackgroundColor="{DynamicResource ThemeSurfaceColor}">
-                <Image x:Name="MapSnapshotImage" IsVisible="False" Aspect="Fill"
-                       AbsoluteLayout.LayoutBounds="0,0,280,180" />
                 <WebView x:Name="MapRendererWebView" IsVisible="False"
                          InputTransparent="True" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                          Navigated="OnRendererNavigated" Navigating="OnRendererNavigating"
                          AbsoluteLayout.LayoutBounds="0,0,280,180" />
                 <Label x:Name="MapMessage" Text="Loading map preview..." FontSize="12"
+                       WidthRequest="240" HorizontalTextAlignment="Center"
+                       LineBreakMode="WordWrap"
                        TextColor="{DynamicResource ThemeTextColor}"
                        BackgroundColor="{DynamicResource ThemeSurfaceColor}"
                        AbsoluteLayout.LayoutBounds="0.5,0.5,AutoSize,AutoSize"
-                       AbsoluteLayout.LayoutFlags="PositionProportional" />
-                <Border AbsoluteLayout.LayoutBounds="131,81,18,18"
+                       AbsoluteLayout.LayoutFlags="PositionProportional">
+                    <Label.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnRetryMapTapped" />
+                    </Label.GestureRecognizers>
+                </Label>
+                <Border x:Name="MapPinMarker" IsVisible="False"
+                        AbsoluteLayout.LayoutBounds="131,81,18,18"
                         BackgroundColor="{StaticResource Primary}" Stroke="White"
                         StrokeThickness="3" StrokeShape="RoundRectangle 9" />
-                <Label x:Name="AttributionLabel" Text="© OpenStreetMap contributors" FontSize="9"
+                <Label x:Name="AttributionLabel"
+                       Text="© OpenFreeMap · © OpenMapTiles&#10;© OpenStreetMap contributors" FontSize="8"
                        IsVisible="False"
                        TextColor="#1F2937" BackgroundColor="#DDFFFFFF"
-                       AbsoluteLayout.LayoutBounds="1,1,AutoSize,AutoSize"
+                       LineBreakMode="WordWrap"
+                       HorizontalTextAlignment="End"
+                       AbsoluteLayout.LayoutBounds="0,0.95,270,AutoSize"
                        AbsoluteLayout.LayoutFlags="PositionProportional" />
             </AbsoluteLayout>
         </Border>

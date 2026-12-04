@@ -13,6 +13,8 @@ public partial class SettingsPage : ContentPage
     private readonly NotificationRegistrationService? _notificationRegistration;
     private bool _isLoadingPreferences;
     private bool _areCategoriesExpanded;
+    private int _preferencesLoadVersion;
+    private int _preferencesEditVersion;
 
     public SettingsPage(
         DatabaseService databaseService,
@@ -100,6 +102,8 @@ public partial class SettingsPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        var loadVersion = ++_preferencesLoadVersion;
+        var sessionGeneration = UserSession.Generation;
         var isGuest = UserSession.IsGuest;
         GuestAccountActions.IsVisible = isGuest;
         SignedInAccountActions.IsVisible = !isGuest;
@@ -130,44 +134,46 @@ public partial class SettingsPage : ContentPage
                 ReportsPushEnabled: Preferences.Get("Pref_ReportsPushEnabled", true),
                 ReportsEmailEnabled: Preferences.Get("Pref_ReportsEmailEnabled", true));
 
-            if (!isGuest)
-            {
-                var remotePrefs = await _databaseService.GetNotificationPreferencesAsync();
-                if (remotePrefs != null)
-                {
-                    prefs = remotePrefs;
-                    SavePreferencesLocally(prefs);
-                }
-            }
-
             ApplyPreferencesToSwitches(prefs);
             UpdateNotificationVisibility();
-
-            if (!isGuest && UserSession.CurrentUser != null && _notificationRegistration != null)
-            {
-                if (pushEnabled)
-                {
-                    if (string.IsNullOrWhiteSpace(Preferences.Get("CurrentFcmToken", string.Empty)))
-                    {
-                        await _notificationRegistration.RegisterDeviceTokenAsync(UserSession.CurrentUser.Id);
-                    }
-                }
-                else
-                {
-                    await _notificationRegistration.UnregisterDeviceTokenAsync(UserSession.CurrentUser.Id);
-                }
-            }
+            var destinations = NavigationPinService.VisibleDestinations.ToList();
+            FirstPinPicker.ItemsSource = destinations;
+            SecondPinPicker.ItemsSource = destinations;
+            FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
+            SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
         }
         finally
         {
             _isLoadingPreferences = false;
         }
 
-        var destinations = NavigationPinService.VisibleDestinations.ToList();
-        FirstPinPicker.ItemsSource = destinations;
-        SecondPinPicker.ItemsSource = destinations;
-        FirstPinPicker.SelectedItem = NavigationPinService.FirstPin;
-        SecondPinPicker.SelectedItem = NavigationPinService.SecondPin;
+        if (isGuest)
+            return;
+
+        var editVersion = _preferencesEditVersion;
+        var remotePrefs = await _databaseService.GetNotificationPreferencesAsync();
+        if (remotePrefs != null && loadVersion == _preferencesLoadVersion &&
+            sessionGeneration == UserSession.Generation && editVersion == _preferencesEditVersion &&
+            Shell.Current.CurrentPage == this)
+        {
+            _isLoadingPreferences = true;
+            try
+            {
+                ApplyPreferencesToSwitches(remotePrefs);
+                SavePreferencesLocally(remotePrefs);
+            }
+            finally
+            {
+                _isLoadingPreferences = false;
+            }
+        }
+
+        var currentUser = UserSession.CurrentUser;
+        if (loadVersion == _preferencesLoadVersion && sessionGeneration == UserSession.Generation &&
+            Preferences.Get("PushNotificationsEnabled", true) && currentUser != null &&
+            _notificationRegistration != null &&
+            string.IsNullOrWhiteSpace(Preferences.Get("CurrentFcmToken", string.Empty)))
+            await _notificationRegistration.RegisterDeviceTokenAsync(currentUser.Id);
     }
 
     private void OnToggleCategoriesClicked(object? sender, EventArgs e)
@@ -282,6 +288,7 @@ public partial class SettingsPage : ContentPage
         if (_isLoadingPreferences || UserSession.IsGuest)
             return;
 
+        _preferencesEditVersion++;
         await SyncPreferencesToServerAsync();
     }
 
@@ -349,6 +356,7 @@ public partial class SettingsPage : ContentPage
         if (_isLoadingPreferences)
             return;
 
+        _preferencesEditVersion++;
         Preferences.Set("PushNotificationsEnabled", e.Value);
         UpdateNotificationVisibility();
 
@@ -449,6 +457,7 @@ public partial class SettingsPage : ContentPage
         if (_isLoadingPreferences)
             return;
 
+        _preferencesEditVersion++;
         Preferences.Set("EmailNotificationsEnabled", e.Value);
         UpdateNotificationVisibility();
 

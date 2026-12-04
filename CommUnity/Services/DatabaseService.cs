@@ -114,24 +114,34 @@ public class DatabaseService
         if (string.IsNullOrWhiteSpace(token))
             return null;
 
-        _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        ClearListCache();
         try
         {
-            using var response = await _httpClient.GetAsync("api/Users/me");
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var request = new HttpRequestMessage(HttpMethod.Get, "api/Users/me");
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            using var response = await _httpClient.SendAsync(request, timeout.Token);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
                 SignOut();
                 return null;
             }
             response.EnsureSuccessStatusCode();
-            return await response.Content.ReadFromJsonAsync<User>(_jsonOptions);
+            var user = await response.Content.ReadFromJsonAsync<User>(_jsonOptions, timeout.Token);
+            if (user is null)
+                return null;
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            ClearListCache();
+            return user;
         }
         catch (HttpRequestException)
         {
             return null;
         }
         catch (TaskCanceledException)
+        {
+            return null;
+        }
+        catch (JsonException)
         {
             return null;
         }

@@ -175,6 +175,8 @@ public static class ThemePreviewHelper
 
     public static void SetDarkMode(bool isDarkMode)
     {
+        if (IsDarkMode == isDarkMode)
+            return;
         IsDarkMode = isDarkMode;
         Preferences.Default.Set(DarkModePreference, isDarkMode);
         Application.Current!.UserAppTheme = isDarkMode ? AppTheme.Dark : AppTheme.Light;
@@ -185,7 +187,7 @@ public static class ThemePreviewHelper
 
     public static void SelectTheme(Theme theme)
     {
-        if (!Previews.Contains(theme))
+        if (!Previews.Contains(theme) || ReferenceEquals(SelectedTheme, theme))
             return;
         SelectedTheme = theme;
         Application.Current!.UserAppTheme = IsDarkMode ? AppTheme.Dark : AppTheme.Light;

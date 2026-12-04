@@ -59,7 +59,7 @@ public sealed class AssetTests
     [Theory]
     [InlineData("location-picker", "setLocationPickerOrigin")]
     [InlineData("community-map", "renderCommunityPins")]
-    [InlineData("report-map-snapshot", "renderReportMapSnapshot")]
+    [InlineData("report-map-snapshot", "renderReportMapPreview")]
     public void WebViewAssetLoadsScriptWithNativeBridge(string name, string bridge)
     {
         var html = File.ReadAllText(Path.Combine(RawRoot, $"{name}.html"));
