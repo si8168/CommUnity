@@ -9,6 +9,11 @@
     Shell.TabBarIsVisible="False">
 
     <ShellContent
+        Title="Starting"
+        ContentTemplate="{DataTemplate local:StartupPage}"
+        Route="StartupPage" />
+
+    <ShellContent
         x:Name="LoginContent"
         Title="Login"
         ContentTemplate="{DataTemplate local:LoginPage}"

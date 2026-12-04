@@ -3,7 +3,6 @@
 (() => {
   const container = document.getElementById("map");
   const message = document.getElementById("message");
-  const mapLibreBase = "https://unpkg.com/maplibre-gl@6.17.0/dist/";
   const styleUrl = "https://tiles.openfreemap.org/styles/positron";
   const emptyFeatures = { type: "FeatureCollection", features: [] };
   const earthRadiusMetres = 6371008.8;
@@ -84,19 +83,6 @@
     return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
   }
 
-  function loadAsset(tag, property, url, attributes = {}) {
-    return new Promise((resolve, reject) => {
-      const element = Object.assign(document.createElement(tag), attributes);
-      element.onload = resolve;
-      element.onerror = () => {
-        element.remove();
-        reject(new Error("Could not load " + url));
-      };
-      element[property] = url;
-      document.head.appendChild(element);
-    });
-  }
-
   function point(coordinates) {
     return { type: "Feature", geometry: { type: "Point", coordinates }, properties: {} };
   }
@@ -153,10 +139,8 @@
   }
 
   async function createVectorMap() {
-    const [gl] = await withTimeout(Promise.all([
-      import(mapLibreBase + "maplibre-gl.mjs"),
-      loadAsset("link", "href", mapLibreBase + "maplibre-gl.css", { rel: "stylesheet" })
-    ]), 10000);
+    const gl = window.maplibregl;
+    if (!gl) throw new Error("MapLibre library unavailable.");
 
     const map = new gl.Map({
       container, style: styleUrl, center: origin || [174.7633, -36.8485], zoom: 14,

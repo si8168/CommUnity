@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="CommUnity.Views.StartupPage"
+             Title="Starting" Shell.NavBarIsVisible="False"
+             Background="#1C5A91">
+    <VerticalStackLayout VerticalOptions="Center" HorizontalOptions="Center"
+                         Spacing="20" Padding="24">
+        <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+            <Image Source="community_mark_dark.png" Aspect="AspectFit"
+                   WidthRequest="56" HeightRequest="47" />
+            <Label Text="CommUnity" FontSize="26" FontAttributes="Bold"
+                   TextColor="#F3F6FA" VerticalOptions="Center" />
+        </HorizontalStackLayout>
+        <ActivityIndicator IsRunning="True" Color="#C4E5FA"
+                           WidthRequest="32" HeightRequest="32" HorizontalOptions="Center" />
+        <Label Text="Connecting to servers, please hold..." FontSize="14"
+               TextColor="#F3F6FA" HorizontalTextAlignment="Center" />
+    </VerticalStackLayout>
+</ContentPage>

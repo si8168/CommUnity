@@ -65,20 +65,24 @@ namespace CommUnity
         private async void RestoreSessionOnLaunch(object? sender, EventArgs e)
         {
             Loaded -= RestoreSessionOnLaunch;
+            CommUnity.Shared.Models.User? user = null;
             try
             {
-                var user = await _databaseService.RestoreSessionAsync();
-                if (user is null)
-                    return;
-
-                UserSession.SignIn(user);
-                _backgroundSync.RequestSync();
-                await GoToAsync("//MainPage");
+                user = await _databaseService.RestoreSessionAsync();
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[Session restore] {ex.Message}");
             }
+
+            if (user is not null)
+            {
+                UserSession.SignIn(user);
+                _backgroundSync.RequestSync();
+                await GoToAsync("//MainPage");
+            }
+            else
+                await GoToAsync("//LoginPage");
         }
 
         private void OnNavigating(object? sender, ShellNavigatingEventArgs e)
@@ -91,7 +95,7 @@ namespace CommUnity
 
         private void AddNavigationBar()
         {
-            if (CurrentPage is not ContentPage page || page is Views.LoginPage or Views.Signup)
+            if (CurrentPage is not ContentPage page || page is Views.StartupPage or Views.LoginPage or Views.Signup)
             {
                 DetachNavigationBar();
                 return;

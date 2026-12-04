@@ -39,6 +39,7 @@ class Map {
   setMaxBounds(bounds) { this.bounds = bounds; }
   fitBounds() {}
   getZoom() { return 13; }
+  areTilesLoaded() { return true; }
   resize() {}
   jumpTo() {}
   getCanvas() { return { style: {} }; }
@@ -65,7 +66,7 @@ const moduleUrl = "data:text/javascript," + encodeURIComponent(
 
 function load(scriptName) {
   const elements = new MapObject();
-  const window = { location: { href: "" } };
+  const window = { location: { href: "" }, maplibregl: globalThis.testMapLibre };
   const document = {
     head: new Element("head"), documentElement: new Element("html"),
     getElementById(id) {
@@ -147,6 +148,17 @@ async function community() {
   assert.equal(map.getSource("community-location").data.features.length, 1);
 }
 
-(async () => { await picker(); await community(); })().then(() => {
-  console.log("MapLibre picker and community map behavior passed");
+async function preview() {
+  maps.length = 0;
+  const { window } = load("report-map-snapshot.js");
+  window.renderReportMapPreview(-36.850381, 174.767211, 7);
+  assert.equal(maps.length, 1);
+  maps[0].getCanvas = () => { throw new Error("Preview must not export the WebGL canvas"); };
+  await tick();
+  assert.equal(maps[0].options.interactive, false);
+  assert.equal(window.location.href, "communitymap://ready/7");
+}
+
+(async () => { await picker(); await community(); await preview(); })().then(() => {
+  console.log("MapLibre picker, community map, and report preview behavior passed");
 }).catch(error => { console.error(error); process.exitCode = 1; });
