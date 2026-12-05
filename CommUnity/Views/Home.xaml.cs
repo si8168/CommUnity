@@ -357,7 +357,8 @@ public partial class Home : ContentPage
             string xmlText = await _newsHttpClient.GetStringAsync(rssUrl);
             var doc = XDocument.Parse(xmlText);
 
-            var items = doc.Descendants("item")
+            var allItems = doc.Descendants("item").ToList();
+            var matchedItems = allItems
                 .Where(item =>
                 {
                     string title = item.Element("title")?.Value ?? string.Empty;
@@ -366,9 +367,16 @@ public partial class Home : ContentPage
                     return combined.Contains("Auckland", StringComparison.OrdinalIgnoreCase)
                         || combined.Contains("council", StringComparison.OrdinalIgnoreCase)
                         || combined.Contains("transport", StringComparison.OrdinalIgnoreCase)
-                        || combined.Contains("rail", StringComparison.OrdinalIgnoreCase);
+                        || combined.Contains("rail", StringComparison.OrdinalIgnoreCase)
+                        || combined.Contains("water", StringComparison.OrdinalIgnoreCase)
+                        || combined.Contains("community", StringComparison.OrdinalIgnoreCase);
                 })
-                .Take(4)
+                .ToList();
+
+            // Top up with latest national items if fewer than 5 local matches exist
+            var selectedItems = matchedItems
+                .Concat(allItems.Except(matchedItems))
+                .Take(5)
                 .Select((item, idx) =>
                 {
                     string title = item.Element("title")?.Value?.Trim() ?? "Auckland Update";
@@ -377,7 +385,7 @@ public partial class Home : ContentPage
                     string rawDesc = System.Net.WebUtility.HtmlDecode(item.Element("description")?.Value ?? string.Empty);
                     string cleanSummary = Regex.Replace(rawDesc, "<.*?>", string.Empty).Trim();
                     if (string.IsNullOrWhiteSpace(cleanSummary))
-                        cleanSummary = "Latest Auckland local update via RNZ. Tap to read the full story.";
+                        cleanSummary = "Latest local update via RNZ. Tap to read the full story.";
 
                     string timeAgo = "Recent";
                     if (DateTimeOffset.TryParse(pubDateRaw, out var parsedDate))
@@ -395,7 +403,8 @@ public partial class Home : ContentPage
                         0 => ("📰", "AUCKLAND"),
                         1 => ("🚌", "TRANSIT"),
                         2 => ("🌿", "COUNCIL"),
-                        _ => ("📣", "LOCAL")
+                        3 => ("📣", "LOCAL"),
+                        _ => ("✨", "COMMUNITY")
                     };
 
                     return new NewsStoryItem(
@@ -412,18 +421,18 @@ public partial class Home : ContentPage
                 })
                 .ToList();
 
-            if (items.Count >= 2)
+            if (selectedItems.Count >= 4)
             {
                 MainThread.BeginInvokeOnMainThread(() =>
                 {
                     NewsStories.Clear();
-                    foreach (var story in items)
+                    foreach (var story in selectedItems)
                     {
                         NewsStories.Add(story);
                     }
                 });
 
-                _ = PopulateStoryImagesAsync(items);
+                _ = PopulateStoryImagesAsync(selectedItems);
             }
             else
             {
@@ -622,6 +631,13 @@ public partial class Home : ContentPage
             OnPropertyChanged(nameof(IsAdminMode));
             ConfigureHeroFocalHeight();
             ConfigureDashboard();
+
+            if (!_hasShownStartupAd && UserSession.CurrentUser is not null)
+            {
+                _hasShownStartupAd = true;
+                SponsorAdOverlay.IsVisible = true;
+            }
+
             UpdateFrequencyButtonsUI(_reminderPerDay);
             StartTickerAutoCycle();
             StartWellnessTimerIfConfigured();
