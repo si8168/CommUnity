@@ -7,8 +7,12 @@ using Microsoft.Maui.Controls.Hosting;
 using Microsoft.Maui.LifecycleEvents;
 
 #if ANDROID
+using Android;
 using Android.App;
+using Android.Content.PM;
 using Android.OS;
+using AndroidX.Core.App;
+using AndroidX.Core.Content;
 using Plugin.Firebase;
 using Plugin.Firebase.Core.Platforms.Android;
 using Plugin.Firebase.CloudMessaging;
@@ -18,6 +22,8 @@ namespace CommUnity
 {
     public static class MauiProgram
     {
+        private const int PostNotificationsRequestCode = 1091;
+
         public static MauiApp CreateMauiApp()
         {
             var builder = MauiApp.CreateBuilder();
@@ -26,7 +32,7 @@ namespace CommUnity
                 .ConfigureLifecycleEvents(events =>
                 {
 #if ANDROID
-                    events.AddAndroid(android => android.OnCreate((activity, bundle) =>
+                    events.AddAndroid(android => android.OnCreate(async (activity, bundle) =>
                     {
                         try
                         {
@@ -43,7 +49,21 @@ namespace CommUnity
                                 FirebaseCloudMessagingImplementation.ChannelId = channelId;
                             }
 
+                            if (Build.VERSION.SdkInt >= BuildVersionCodes.Tiramisu)
+                            {
+                                var granted = ContextCompat.CheckSelfPermission(activity, Manifest.Permission.PostNotifications) == Permission.Granted;
+                                System.Diagnostics.Debug.WriteLine($"[Push] POST_NOTIFICATIONS granted={granted}");
+                                if (!granted)
+                                {
+                                    ActivityCompat.RequestPermissions(
+                                        activity,
+                                        [Manifest.Permission.PostNotifications],
+                                        PostNotificationsRequestCode);
+                                }
+                            }
+
                             CrossFirebase.Initialize(activity, () => Platform.CurrentActivity);
+                            await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
 
                             // Listen for incoming notifications when app is running
                             CrossFirebaseCloudMessaging.Current.NotificationReceived += (sender, e) =>
