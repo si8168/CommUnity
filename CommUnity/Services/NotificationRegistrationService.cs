@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
 using CommUnity.Shared.Models;
 #if ANDROID
 using Android;
@@ -14,6 +15,10 @@ namespace CommUnity.Services
 {
     public class NotificationRegistrationService
     {
+        private static readonly SemaphoreSlim LogLock = new(1, 1);
+        private static string LogFilePath =>
+            Path.Combine(FileSystem.AppDataDirectory, "push-debug.log");
+
         private readonly HttpClient _httpClient;
         private readonly SessionService _sessionService;
 
@@ -24,6 +29,69 @@ namespace CommUnity.Services
             if (_httpClient.BaseAddress is null && Uri.TryCreate(ApiConfiguration.BaseUrl, UriKind.Absolute, out var baseUri))
             {
                 _httpClient.BaseAddress = baseUri;
+            }
+        }
+
+        public static async Task AppendDiagnosticLogAsync(string message)
+        {
+            var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {message}";
+            System.Diagnostics.Debug.WriteLine(line);
+
+            await LogLock.WaitAsync();
+            try
+            {
+                await File.AppendAllTextAsync(LogFilePath, line + System.Environment.NewLine, Encoding.UTF8);
+            }
+            catch
+            {
+                // Ignore file write errors
+            }
+            finally
+            {
+                LogLock.Release();
+            }
+        }
+
+        public static async Task<string> ReadDiagnosticLogsAsync(int maxLines = 40)
+        {
+            await LogLock.WaitAsync();
+            try
+            {
+                if (!File.Exists(LogFilePath))
+                    return "No push diagnostic logs recorded yet.";
+
+                var lines = await File.ReadAllLinesAsync(LogFilePath, Encoding.UTF8);
+                if (lines.Length == 0)
+                    return "Push diagnostic log is empty.";
+
+                var recent = lines.Skip(Math.Max(0, lines.Length - maxLines));
+                return string.Join(System.Environment.NewLine, recent);
+            }
+            catch (Exception ex)
+            {
+                return $"Could not read push log: {ex.Message}";
+            }
+            finally
+            {
+                LogLock.Release();
+            }
+        }
+
+        public static async Task ClearDiagnosticLogsAsync()
+        {
+            await LogLock.WaitAsync();
+            try
+            {
+                if (File.Exists(LogFilePath))
+                    File.Delete(LogFilePath);
+            }
+            catch
+            {
+                // Ignore file delete errors
+            }
+            finally
+            {
+                LogLock.Release();
             }
         }
 
@@ -79,14 +147,20 @@ namespace CommUnity.Services
         {
 #if ANDROID
             if (Build.VERSION.SdkInt < BuildVersionCodes.Tiramisu)
+            {
+                _ = AppendDiagnosticLogAsync("[FCM] Android API < 33; POST_NOTIFICATIONS runtime check not needed.");
                 return;
+            }
 
             var activity = Platform.CurrentActivity;
             if (activity is null)
+            {
+                _ = AppendDiagnosticLogAsync("[FCM] POST_NOTIFICATIONS skipped: CurrentActivity is null.");
                 return;
+            }
 
             var granted = ContextCompat.CheckSelfPermission(activity, Manifest.Permission.PostNotifications) == Permission.Granted;
-            System.Diagnostics.Debug.WriteLine($"[FCM] POST_NOTIFICATIONS granted={granted}");
+            _ = AppendDiagnosticLogAsync($"[FCM] POST_NOTIFICATIONS granted={granted}");
             if (!granted)
             {
                 ActivityCompat.RequestPermissions(
@@ -102,20 +176,21 @@ namespace CommUnity.Services
             int effectiveUserId = userId > 0 ? userId : (UserSession.CurrentUser?.Id ?? 0);
             if (effectiveUserId <= 0)
             {
-                System.Diagnostics.Debug.WriteLine("[FCM] Skipping register: no signed-in user ID.");
+                await AppendDiagnosticLogAsync("[FCM] Skipping register: no signed-in user ID.");
                 return;
             }
 
             var hasAuth = await AttachAuthHeaderAsync();
             if (!hasAuth)
             {
-                System.Diagnostics.Debug.WriteLine($"[FCM] Deferring register for User {effectiveUserId}: not authenticated yet.");
+                await AppendDiagnosticLogAsync($"[FCM] Deferring register for User {effectiveUserId}: not authenticated yet.");
                 return;
             }
 
             bool pushEnabled = Preferences.Default.Get("PushNotificationsEnabled", true);
             if (!pushEnabled)
             {
+                await AppendDiagnosticLogAsync($"[FCM] PushNotificationsEnabled is false for User {effectiveUserId}; unregistering.");
                 await UnregisterDeviceTokenAsync(effectiveUserId);
                 return;
             }
@@ -134,7 +209,7 @@ namespace CommUnity.Services
 
                 if (string.IsNullOrWhiteSpace(token))
                 {
-                    System.Diagnostics.Debug.WriteLine($"[FCM] GetTokenAsync returned empty token for User {effectiveUserId}.");
+                    await AppendDiagnosticLogAsync($"[FCM] GetTokenAsync returned empty token for User {effectiveUserId}.");
                     return;
                 }
 
@@ -150,12 +225,12 @@ namespace CommUnity.Services
                 using var response = await _httpClient.PostAsJsonAsync("api/notifications/register-token", payload);
                 var body = string.Empty;
                 try { body = await response.Content.ReadAsStringAsync(); } catch { }
-                System.Diagnostics.Debug.WriteLine(
+                await AppendDiagnosticLogAsync(
                     $"[FCM] Token register for User {effectiveUserId}: {(int)response.StatusCode} ({response.ReasonPhrase}) | Body={body}");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FCM] Token registration failed for User {effectiveUserId}: {ex}");
+                await AppendDiagnosticLogAsync($"[FCM] Token registration failed for User {effectiveUserId}: {ex.Message}");
             }
 #endif
         }
@@ -173,19 +248,19 @@ namespace CommUnity.Services
                 var hasAuth = await AttachAuthHeaderAsync();
                 if (!hasAuth)
                 {
-                    System.Diagnostics.Debug.WriteLine($"[FCM] Skipping unregister for User {effectiveUserId}: no auth token found.");
+                    await AppendDiagnosticLogAsync($"[FCM] Skipping unregister for User {effectiveUserId}: no auth token found.");
                     Preferences.Default.Remove("CurrentFcmToken");
                     return;
                 }
 
                 var payload = new { UserId = effectiveUserId, FcmToken = token };
                 using var response = await _httpClient.PostAsJsonAsync("api/notifications/unregister-token", payload);
-                System.Diagnostics.Debug.WriteLine($"[FCM] Token unregistered for User {effectiveUserId}: {response.StatusCode}");
+                await AppendDiagnosticLogAsync($"[FCM] Token unregistered for User {effectiveUserId}: {response.StatusCode}");
                 Preferences.Default.Remove("CurrentFcmToken");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FCM] Token unregister failed for User {effectiveUserId}: {ex.Message}");
+                await AppendDiagnosticLogAsync($"[FCM] Token unregister failed for User {effectiveUserId}: {ex.Message}");
             }
         }
     }

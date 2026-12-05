@@ -1,4 +1,13 @@
-﻿using System.Collections.ObjectModel;
+﻿using CommUnity.Helpers;
+using CommUnity.Services;
+using CommUnity.Shared.Models;
+using Microsoft.Maui.ApplicationModel;
+using Microsoft.Maui.ApplicationModel.DataTransfer;
+using Microsoft.Maui.Controls;
+using Microsoft.Maui.Controls.Shapes;
+using Microsoft.Maui.Storage;
+using Plugin.Firebase.CloudMessaging;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Net.Http;
@@ -6,14 +15,6 @@ using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using CommUnity.Helpers;
-using CommUnity.Services;
-using CommUnity.Shared.Models;
-using Microsoft.Maui.ApplicationModel;
-using Microsoft.Maui.ApplicationModel.DataTransfer;
-using Microsoft.Maui.Controls;
-using Microsoft.Maui.Storage;
-using Plugin.Firebase.CloudMessaging;
 
 namespace CommUnity.Views;
 
@@ -90,6 +91,7 @@ public partial class Home : ContentPage
 
     private IDispatcherTimer? _tickerTimer;
     private IDispatcherTimer? _wellnessTimer;
+    private CancellationTokenSource? _pointsToastCts;
 
     private readonly string[] _stickyColors =
     [
@@ -624,12 +626,6 @@ public partial class Home : ContentPage
             StartTickerAutoCycle();
             StartWellnessTimerIfConfigured();
             await FetchAndPrintFcmTokenAsync();
-
-            if (!_hasShownStartupAd)
-            {
-                _hasShownStartupAd = true;
-                SponsorAdOverlay.IsVisible = true;
-            }
         }
         catch (Exception ex)
         {
@@ -653,18 +649,42 @@ public partial class Home : ContentPage
             return;
         }
 
+        int previousBalance = _unityPoints;
         try
         {
             int serverPoints = await _databaseService.GetMyPointsAsync();
             _unityPoints = Math.Max(0, serverPoints);
             UserSession.CurrentUser.PointsBalance = _unityPoints;
+            SavePersistedState();
             UpdatePointsAndBadgeDisplays();
+
+            int diff = _unityPoints - previousBalance;
+            string? pendingReason = UnityPointsNotificationService.ConsumePendingPointsReason(UserSession.CurrentUser);
+
+            if (!string.IsNullOrWhiteSpace(pendingReason))
+            {
+                int bannerDelta = diff != 0 ? diff : 5;
+                ShowPointsBanner(bannerDelta, $"from {pendingReason}");
+            }
+            else if (diff != 0 && previousBalance > 0)
+            {
+                string sourceText = diff > 0
+                    ? "from a community or admin update"
+                    : "from an admin adjustment";
+                ShowPointsBanner(diff, sourceText);
+            }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             System.Diagnostics.Debug.WriteLine($"[Points refresh failed]: {ex.Message}");
             _unityPoints = Math.Max(0, UserSession.CurrentUser.PointsBalance);
             UpdatePointsAndBadgeDisplays();
+
+            string? pendingReason = UnityPointsNotificationService.ConsumePendingPointsReason(UserSession.CurrentUser);
+            if (!string.IsNullOrWhiteSpace(pendingReason))
+            {
+                ShowPointsBanner(5, $"from {pendingReason}");
+            }
         }
     }
 
@@ -672,7 +692,7 @@ public partial class Home : ContentPage
     {
         if (UserSession.CurrentUser is null)
         {
-            await DisplayAlert("Sign In Required", "UserSession.CurrentUser is null — sign in first to earn points.", "OK");
+            await DisplayAlert("Sign In Required", "Sign in first to earn Unity Points.", "OK");
             return;
         }
 
@@ -693,27 +713,86 @@ public partial class Home : ContentPage
             SavePersistedState();
             UpdatePointsAndBadgeDisplays();
 
-            if (result.FirstAction && result.Delta > 0)
+            int awardedDelta = result.Delta != 0 ? result.Delta : (result.FirstAction ? 5 : 0);
+            if (awardedDelta != 0)
             {
-                await DisplayAlert(
-                    "✦ Unity Points Earned!",
-                    $"You earned +{result.Delta} Unity Points for {actionLabel}.",
-                    "Awesome");
-            }
-            else
-            {
-                await DisplayAlert(
-                    "Reward Response (0 pts)",
-                    $"Server returned 200 OK (Balance: {result.PointsBalance}, Delta: {result.Delta}, FirstAction: {result.FirstAction}).",
-                    "OK");
+                ShowPointsBanner(awardedDelta, $"from {actionLabel}");
+                if (awardedDelta > 0)
+                {
+                    UnityPointsNotificationService.NotifyPointsAwarded(
+                        UserSession.CurrentUser,
+                        awardedDelta,
+                        actionLabel,
+                        "//Home");
+                }
             }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[Reward apply failed for '{actionKey}']: {ex}");
-            await DisplayAlert("Points API Error", $"{ex.GetType().Name}: {ex.Message}", "OK");
             await RefreshPointsAsync();
         }
+    }
+
+    private async void ShowPointsBanner(int delta, string sourceText)
+    {
+        if (delta == 0)
+            return;
+
+        _pointsToastCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _pointsToastCts = cts;
+
+        bool isGain = delta > 0;
+        PointsToastIconLabel.Text = isGain ? "✦" : "⚠️";
+        PointsToastIconLabel.TextColor = isGain
+            ? Color.FromArgb("#D97706")
+            : ResolveThemeColor("SettingsDangerColor", Color.FromArgb("#DC2626"));
+
+        PointsToastBanner.Stroke = isGain
+            ? ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"))
+            : ResolveThemeColor("SettingsDangerColor", Color.FromArgb("#DC2626"));
+
+        string cleanSource = sourceText.Trim();
+        PointsToastMessageLabel.Text = isGain
+            ? $"+{delta} Unity Points added {cleanSource}."
+            : $"{Math.Abs(delta)} Unity Points deducted {cleanSource}.";
+
+        PointsToastBanner.IsVisible = true;
+        PointsToastBanner.TranslationY = -16;
+        PointsToastBanner.Opacity = 0;
+
+        await Task.WhenAll(
+            PointsToastBanner.FadeTo(1, 200, Easing.CubicOut),
+            PointsToastBanner.TranslateTo(0, 0, 200, Easing.CubicOut));
+
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), cts.Token);
+            await HidePointsBannerAsync();
+        }
+        catch (TaskCanceledException)
+        {
+            // Dismissed manually or superseded by a newer banner
+        }
+    }
+
+    private async Task HidePointsBannerAsync()
+    {
+        if (!PointsToastBanner.IsVisible)
+            return;
+
+        await Task.WhenAll(
+            PointsToastBanner.FadeTo(0, 180, Easing.CubicIn),
+            PointsToastBanner.TranslateTo(0, -12, 180, Easing.CubicIn));
+
+        PointsToastBanner.IsVisible = false;
+    }
+
+    private async void OnDismissPointsToastClicked(object sender, EventArgs e)
+    {
+        _pointsToastCts?.Cancel();
+        await HidePointsBannerAsync();
     }
 
     private void StartTickerAutoCycle()
@@ -874,6 +953,15 @@ public partial class Home : ContentPage
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
             var token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
             System.Diagnostics.Debug.WriteLine($"FCM_TOKEN_DEBUG: {token}");
+            if (!string.IsNullOrWhiteSpace(token))
+            {
+                Preferences.Default.Set("CurrentFcmToken", token);
+                var regService = Application.Current?.Handler?.MauiContext?.Services?.GetService<NotificationRegistrationService>();
+                if (regService is not null)
+                {
+                    await regService.RegisterDeviceTokenAsync(explicitToken: token);
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -1240,10 +1328,7 @@ public partial class Home : ContentPage
     private async void OnBulletinInterestClicked(object sender, EventArgs e)
     {
         if (_rewardActionBusy)
-        {
-            await DisplayAlert("Busy", "Previous reward request is still running.", "OK");
             return;
-        }
 
         if (sender is not Button { CommandParameter: BulletinNoteItem note })
             return;
@@ -1263,10 +1348,6 @@ public partial class Home : ContentPage
                     note.StateKey,
                     $"showing interest in \"{note.Title}\"",
                     () => note.PointsAwarded = true);
-            }
-            else if (isActive)
-            {
-                await DisplayAlert("Already Claimed", $"Points were already awarded for {note.StateKey}.", "OK");
             }
         }
         finally { _rewardActionBusy = false; }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommUnity.Helpers;
 using CommUnity.Services;
 using CommUnity.ViewModels;
 
@@ -45,8 +46,13 @@ public partial class ReportIssuePage : ContentPage
                 await _viewModel.LoadReportsAsync();
         });
 
-    private async void OnReportSubmitted(object? sender, EventArgs e) =>
+    private async void OnReportSubmitted(object? sender, EventArgs e)
+    {
+        UnityPointsNotificationService.SetPendingPointsReason(
+            UserSession.CurrentUser,
+            "posting a report");
         await LocationPicker.StartAsync(true);
+    }
 
     private async void OnRecentReportTapped(object sender, TappedEventArgs e)
     {

@@ -368,3 +368,4 @@ public partial class AboutPage : ContentPage
         }
     }
 }
+
