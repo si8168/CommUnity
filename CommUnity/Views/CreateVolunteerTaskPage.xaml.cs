@@ -1,4 +1,6 @@
+using CommUnity.Helpers;
 using CommUnity.Services;
+using CommUnity.Shared.Models;
 
 namespace CommUnity.Views;
 
@@ -59,6 +61,38 @@ public partial class CreateVolunteerTaskPage : ContentPage
                 DateScheduled = localDateTime.ToUniversalTime(),
                 Status = "Pending"
             });
+
+            UnityPointsNotificationService.SetPendingPointsReason(
+                UserSession.CurrentUser,
+                "posting a volunteer task");
+
+            if (UserSession.CurrentUser is not null)
+            {
+                try
+                {
+                    string actionKey = $"volunteer:{Guid.NewGuid():N}";
+                    var reward = await _database.ApplyRewardAsync(actionKey, true, Guid.NewGuid());
+                    UserSession.CurrentUser.PointsBalance = Math.Max(0, reward.PointsBalance);
+                    UnityPointsNotificationService.SetBalanceForUser(
+                        UserSession.CurrentUser,
+                        UserSession.CurrentUser.PointsBalance);
+
+                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
+                    if (awardedDelta > 0)
+                    {
+                        UnityPointsNotificationService.NotifyPointsAwarded(
+                            UserSession.CurrentUser,
+                            awardedDelta,
+                            "posting a volunteer task",
+                            "//VolunteerTasks");
+                    }
+                }
+                catch (Exception rewardEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Volunteer task reward error]: {rewardEx.Message}");
+                }
+            }
+
             await DisplayAlert("Task published", "Volunteers can now find this task on the board.", "OK");
             await Shell.Current.GoToAsync("..");
         }
