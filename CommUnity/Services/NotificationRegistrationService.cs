@@ -2,6 +2,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CommUnity.Shared.Models;
 #if ANDROID
+using Android;
+using Android.Content.PM;
+using Android.OS;
+using AndroidX.Core.App;
+using AndroidX.Core.Content;
 using Plugin.Firebase.CloudMessaging;
 #endif
 
@@ -70,11 +75,36 @@ namespace CommUnity.Services
             return _httpClient.DefaultRequestHeaders.Authorization is not null;
         }
 
+        public static void EnsurePostNotificationsPermission()
+        {
+#if ANDROID
+            if (Build.VERSION.SdkInt < BuildVersionCodes.Tiramisu)
+                return;
+
+            var activity = Platform.CurrentActivity;
+            if (activity is null)
+                return;
+
+            var granted = ContextCompat.CheckSelfPermission(activity, Manifest.Permission.PostNotifications) == Permission.Granted;
+            System.Diagnostics.Debug.WriteLine($"[FCM] POST_NOTIFICATIONS granted={granted}");
+            if (!granted)
+            {
+                ActivityCompat.RequestPermissions(
+                    activity,
+                    [Manifest.Permission.PostNotifications],
+                    1091);
+            }
+#endif
+        }
+
         public async Task RegisterDeviceTokenAsync(int userId = 0, string? explicitToken = null)
         {
             int effectiveUserId = userId > 0 ? userId : (UserSession.CurrentUser?.Id ?? 0);
             if (effectiveUserId <= 0)
+            {
+                System.Diagnostics.Debug.WriteLine("[FCM] Skipping register: no signed-in user ID.");
                 return;
+            }
 
             var hasAuth = await AttachAuthHeaderAsync();
             if (!hasAuth)
@@ -93,6 +123,8 @@ namespace CommUnity.Services
 #if ANDROID
             try
             {
+                EnsurePostNotificationsPermission();
+
                 string? token = explicitToken;
                 if (string.IsNullOrWhiteSpace(token))
                 {
@@ -100,24 +132,30 @@ namespace CommUnity.Services
                     token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
                 }
 
-                if (!string.IsNullOrWhiteSpace(token))
+                if (string.IsNullOrWhiteSpace(token))
                 {
-                    Preferences.Default.Set("CurrentFcmToken", token);
-
-                    var payload = new
-                    {
-                        UserId = effectiveUserId,
-                        FcmToken = token,
-                        Platform = "Android"
-                    };
-
-                    using var response = await _httpClient.PostAsJsonAsync("api/notifications/register-token", payload);
-                    System.Diagnostics.Debug.WriteLine($"[FCM] Token registered for User {effectiveUserId}: {response.StatusCode}");
+                    System.Diagnostics.Debug.WriteLine($"[FCM] GetTokenAsync returned empty token for User {effectiveUserId}.");
+                    return;
                 }
+
+                Preferences.Default.Set("CurrentFcmToken", token);
+
+                var payload = new
+                {
+                    UserId = effectiveUserId,
+                    FcmToken = token,
+                    Platform = "Android"
+                };
+
+                using var response = await _httpClient.PostAsJsonAsync("api/notifications/register-token", payload);
+                var body = string.Empty;
+                try { body = await response.Content.ReadAsStringAsync(); } catch { }
+                System.Diagnostics.Debug.WriteLine(
+                    $"[FCM] Token register for User {effectiveUserId}: {(int)response.StatusCode} ({response.ReasonPhrase}) | Body={body}");
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FCM] Token registration failed for User {effectiveUserId}: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"[FCM] Token registration failed for User {effectiveUserId}: {ex}");
             }
 #endif
         }
