@@ -1,5 +1,8 @@
+using CommUnity.Helpers;
 using CommUnity.Services;
 using CommUnity.Shared.Models;
+using System.Runtime.InteropServices;
+using System.Security.Claims;
 
 namespace CommUnity.Views;
 
@@ -64,6 +67,36 @@ public partial class CreateCareRequestPage : ContentPage
             };
 
             await _databaseService.SaveCareRequestAsync(careRequest);
+            UnityPointsNotificationService.SetPendingPointsReason(
+                UserSession.CurrentUser,
+                "posting a care request");
+
+            if (UserSession.CurrentUser is not null)
+            {
+                try
+                {
+                    string actionKey = $"care:{Guid.NewGuid():N}";
+                    var reward = await _databaseService.ApplyRewardAsync(actionKey, true, Guid.NewGuid());
+                    UserSession.CurrentUser.PointsBalance = Math.Max(0, reward.PointsBalance);
+                    UnityPointsNotificationService.SetBalanceForUser(
+                        UserSession.CurrentUser,
+                        UserSession.CurrentUser.PointsBalance);
+
+                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
+                    if (awardedDelta > 0)
+                    {
+                        UnityPointsNotificationService.NotifyPointsAwarded(
+                            UserSession.CurrentUser,
+                            awardedDelta,
+                            "posting a care request",
+                            "//CareRequests");
+                    }
+                }
+                catch (Exception rewardEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Care request reward error]: {rewardEx.Message}");
+                }
+            }
 
             await DisplayAlert("Request saved",
                 latitude.HasValue ? "Your request can now appear on the community map."
