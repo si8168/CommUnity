@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
 using CommUnity.Helpers;
+using CommUnity.Services;
 using CommUnity.Shared.Models;
 using Microsoft.Maui.Graphics.Platform;
 
@@ -176,7 +177,6 @@ public class ReportIssueViewModel : BindableObject
         {
             try
             {
-                // 1. Request Runtime Camera Permission
                 PermissionStatus status = await Permissions.CheckStatusAsync<Permissions.Camera>();
                 if (status != PermissionStatus.Granted)
                 {
@@ -192,7 +192,6 @@ public class ReportIssueViewModel : BindableObject
                     return;
                 }
 
-                // 2. Open Native Camera
                 if (MediaPicker.Default.IsCaptureSupported)
                 {
                     FileResult? photo = await MediaPicker.Default.CapturePhotoAsync();
@@ -241,7 +240,6 @@ public class ReportIssueViewModel : BindableObject
             System.Diagnostics.Debug.WriteLine($"[Photo compression error]: {ex.Message}");
             if (File.Exists(compressedPath)) File.Delete(compressedPath);
 
-            // Keep photo capture usable if this device cannot decode the camera format.
             var originalPath = Path.Combine(FileSystem.CacheDirectory,
                 $"report-{Guid.NewGuid():N}{Path.GetExtension(photo.FileName)}");
             await using var source = await photo.OpenReadAsync();
@@ -255,7 +253,6 @@ public class ReportIssueViewModel : BindableObject
     {
         if (_isSubmitting) return;
 
-        // 1. Validate required fields with user feedback
         if (string.IsNullOrWhiteSpace(Title) || string.IsNullOrWhiteSpace(Description))
         {
             if (Shell.Current != null)
@@ -280,7 +277,6 @@ public class ReportIssueViewModel : BindableObject
 
         try
         {
-            // 2. Convert local photo to Base64 data string for storage
             string imageBase64Data = string.Empty;
             if (!string.IsNullOrWhiteSpace(SelectedPhotoPath) && File.Exists(SelectedPhotoPath))
             {
@@ -296,7 +292,6 @@ public class ReportIssueViewModel : BindableObject
                 imageBase64Data = $"data:{contentType};base64,{Convert.ToBase64String(imageBytes)}";
             }
 
-            // 3. Build payload
             var newReport = new Report
             {
                 Title = Title.Trim(),
@@ -309,9 +304,32 @@ public class ReportIssueViewModel : BindableObject
                 DateCreated = DateTime.UtcNow
             };
 
-            // 4. Save through the same service used by reports and the map.
-            await _databaseService.SaveReportAsync(newReport);
+            int savedReportId = await _databaseService.SaveReportAsync(newReport);
             reportSaved = true;
+
+            UnityPointsNotificationService.SetPendingPointsReason(
+                UserSession.CurrentUser,
+                "posting a report");
+
+            if (UserSession.CurrentUser is not null)
+            {
+                try
+                {
+                    string actionKey = savedReportId > 1
+                        ? $"report:{savedReportId}"
+                        : $"report:{Guid.NewGuid():N}";
+                    var reward = await _databaseService.ApplyRewardAsync(actionKey, true, Guid.NewGuid());
+                    UserSession.CurrentUser.PointsBalance = Math.Max(0, reward.PointsBalance);
+                    UnityPointsNotificationService.SetBalanceForUser(
+                        UserSession.CurrentUser,
+                        UserSession.CurrentUser.PointsBalance);
+                }
+                catch (Exception rewardEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[Report reward error]: {rewardEx.Message}");
+                }
+            }
+
             Title = string.Empty;
             Description = string.Empty;
             Category = string.Empty;
