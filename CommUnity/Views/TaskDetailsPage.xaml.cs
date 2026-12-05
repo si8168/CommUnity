@@ -1,4 +1,5 @@
 using System.Globalization;
+using CommUnity.Helpers;
 using CommUnity.Services;
 
 namespace CommUnity.Views;
@@ -127,6 +128,32 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         try
         {
             var completed = await _databaseService.TryCompleteVolunteerTaskAsync(_task.Id, _session.CurrentUserEmail);
+            if (completed)
+            {
+                UnityPointsNotificationService.SetPendingPointsReason(
+                    UserSession.CurrentUser,
+                    "completing a volunteer task");
+
+                if (UserSession.CurrentUser is not null)
+                {
+                    try
+                    {
+                        var reward = await _databaseService.ApplyRewardAsync(
+                            $"task-complete:{_task.Id}",
+                            true,
+                            Guid.NewGuid());
+                        UserSession.CurrentUser.PointsBalance = Math.Max(0, reward.PointsBalance);
+                        UnityPointsNotificationService.SetBalanceForUser(
+                            UserSession.CurrentUser,
+                            UserSession.CurrentUser.PointsBalance);
+                    }
+                    catch (Exception rewardEx)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[Volunteer task reward error]: {rewardEx.Message}");
+                    }
+                }
+            }
+
             await LoadTaskAsync();
             await DisplayAlert(completed ? "Task completed" : "Task unchanged",
                 completed ? "Thank you! Your task is now marked completed." :

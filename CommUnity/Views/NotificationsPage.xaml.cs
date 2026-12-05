@@ -1,4 +1,5 @@
 ﻿using CommUnity.Helpers;
+using CommUnity.Services;
 using CommUnity.Shared.Models;
 using Microsoft.Maui.Storage;
 using System;
@@ -120,13 +121,33 @@ public partial class NotificationsPage : ContentPage
         ClearReadButton.IsEnabled = readCount > 0;
     }
 
-    private void OnFilterClicked(object sender, EventArgs e)
+    private async void OnFilterClicked(object sender, EventArgs e)
     {
         if (sender is Button { CommandParameter: string filter })
         {
             _activeFilter = filter;
             UpdateFilterButtonStyles();
             ApplyFilterAndSummary();
+
+            if (filter == "PUSH")
+            {
+                await ShowPushLogDialogAsync();
+            }
+        }
+    }
+
+    private async void OnViewPushLogClicked(object sender, EventArgs e)
+    {
+        await ShowPushLogDialogAsync();
+    }
+
+    private async Task ShowPushLogDialogAsync()
+    {
+        var logs = await NotificationRegistrationService.ReadDiagnosticLogsAsync(30);
+        bool copy = await DisplayAlert("Push Diagnostic Log", logs, "Copy Log", "Close");
+        if (copy)
+        {
+            await Clipboard.Default.SetTextAsync(logs);
         }
     }
 
