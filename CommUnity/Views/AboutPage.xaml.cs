@@ -7,8 +7,10 @@ namespace CommUnity.Views;
 public partial class AboutPage : ContentPage
 {
     private const string EntranceAnimation = "AboutEntrance";
+    private const string NameShineAnimation = "AboutNameShine";
     private readonly DatabaseService _databaseService;
     private readonly EntranceDrawable _entranceDrawable = new();
+    private readonly NameShine[] _nameShines;
     private bool _isOnScreen;
     private int _entranceRequest;
 
@@ -17,6 +19,12 @@ public partial class AboutPage : ContentPage
         InitializeComponent();
         _databaseService = databaseService;
         EntranceEffect.Drawable = _entranceDrawable;
+        _nameShines =
+        [
+            new(SeanoaCredit, Color.FromArgb("#EC3E52")),
+            new(AlexCredit, Color.FromArgb("#2B8FFA")),
+            new(JoshuaCredit, Color.FromArgb("#1CB16B"))
+        ];
 
         var migrations = ClientDatabaseMigration.Ids.Split('|', StringSplitOptions.RemoveEmptyEntries);
         ClientVersionLabel.Text = $"Client Version: {migrations.Length}";
@@ -27,6 +35,7 @@ public partial class AboutPage : ContentPage
         base.OnAppearing();
         _isOnScreen = true;
         _entranceRequest++;
+        ResetNameShine();
         if (AnimationsDisabled())
             ShowFinalState();
         else
@@ -61,6 +70,7 @@ public partial class AboutPage : ContentPage
         LogoHost.SizeChanged -= OnEntranceLayoutChanged;
         EntranceEffect.SizeChanged -= OnEntranceLayoutChanged;
         this.AbortAnimation(EntranceAnimation);
+        StopNameShine();
         ShowFinalState();
         base.OnDisappearing();
     }
@@ -91,6 +101,7 @@ public partial class AboutPage : ContentPage
     private void StartEntrance()
     {
         this.AbortAnimation(EntranceAnimation);
+        StopNameShine();
         LogoHost.SizeChanged -= OnEntranceLayoutChanged;
         EntranceEffect.SizeChanged -= OnEntranceLayoutChanged;
 
@@ -154,9 +165,40 @@ public partial class AboutPage : ContentPage
         animation.Commit(this, EntranceAnimation, rate: 16, length: 1800,
             finished: (_, cancelled) =>
             {
-                if (!cancelled)
-                    ShowFinalState();
+                if (cancelled)
+                    return;
+
+                ShowFinalState();
+                StartNameShine();
             });
+    }
+
+    private void StartNameShine()
+    {
+        if (!_isOnScreen || AnimationsDisabled())
+            return;
+
+        new Animation(UpdateNameShine, 0, 1).Commit(this, NameShineAnimation,
+            rate: 33, length: 1800, easing: Easing.Linear,
+            finished: (_, _) => ResetNameShine());
+    }
+
+    private void StopNameShine()
+    {
+        this.AbortAnimation(NameShineAnimation);
+        ResetNameShine();
+    }
+
+    private void ResetNameShine()
+    {
+        foreach (var shine in _nameShines)
+            shine.Reset();
+    }
+
+    private void UpdateNameShine(double cycle)
+    {
+        for (var index = 0; index < _nameShines.Length; index++)
+            _nameShines[index].Apply((cycle - index * 0.29) / 0.255);
     }
 
     private void ShowOpeningFrame()
@@ -213,6 +255,90 @@ public partial class AboutPage : ContentPage
 #else
         return false;
 #endif
+    }
+
+    private sealed class NameShine
+    {
+        private readonly Label _label;
+        private readonly Span[] _letters;
+        private readonly Color _accent;
+        private Color _lastBase;
+        private bool _active;
+
+        public NameShine(Label label, Color accent)
+        {
+            _label = label;
+            _accent = accent;
+            var text = label.Text;
+            var separator = text.IndexOf(" - ", StringComparison.Ordinal);
+            if (separator < 0)
+                separator = text.Length;
+            var name = text[..separator];
+            var formatted = new FormattedString();
+            _letters = new Span[name.Length];
+
+            for (var index = 0; index < name.Length; index++)
+            {
+                var letter = CreateSpan(label, name[index].ToString());
+                _letters[index] = letter;
+                formatted.Spans.Add(letter);
+            }
+
+            var role = CreateSpan(label, text[separator..]);
+            role.SetDynamicResource(Span.TextColorProperty, "ThemeTextColor");
+            formatted.Spans.Add(role);
+            label.FormattedText = formatted;
+            Reset();
+        }
+
+        public void Apply(double progress)
+        {
+            if (progress is < 0 or > 1)
+            {
+                if (_active || !_lastBase.Equals(_label.TextColor))
+                    Reset();
+                return;
+            }
+
+            _active = true;
+            var baseColor = _label.TextColor;
+            var center = -0.3 + progress * 1.6;
+            var pale = Mix(_accent, Colors.White, 0.9);
+            var burst = 0.65 * Math.Exp(-0.5 * Math.Pow((progress - 0.78) / 0.1, 2));
+            for (var index = 0; index < _letters.Length; index++)
+            {
+                var position = (index + 0.5) / _letters.Length;
+                var distance = position - center;
+                var colorWash = Math.Max(burst,
+                    0.98 * Math.Exp(-0.5 * Math.Pow(distance / 0.36, 2)));
+                var glint = Math.Min(0.9,
+                    0.88 * Math.Exp(-0.5 * Math.Pow(distance / 0.12, 2)) +
+                    0.26 * Math.Exp(-0.5 * Math.Pow((distance + 0.17) / 0.07, 2)));
+                _letters[index].TextColor = Mix(Mix(baseColor, _accent, colorWash), pale, glint);
+            }
+        }
+
+        public void Reset()
+        {
+            _active = false;
+            _lastBase = _label.TextColor;
+            foreach (var letter in _letters)
+                letter.TextColor = _lastBase;
+        }
+
+        private static Span CreateSpan(Label label, string text) => new()
+        {
+            Text = text,
+            FontSize = label.FontSize,
+            FontAttributes = label.FontAttributes,
+            FontFamily = label.FontFamily
+        };
+
+        private static Color Mix(Color from, Color to, double amount) => new(
+            (float)(from.Red + (to.Red - from.Red) * amount),
+            (float)(from.Green + (to.Green - from.Green) * amount),
+            (float)(from.Blue + (to.Blue - from.Blue) * amount),
+            (float)(from.Alpha + (to.Alpha - from.Alpha) * amount));
     }
 
     private sealed class EntranceDrawable : IDrawable

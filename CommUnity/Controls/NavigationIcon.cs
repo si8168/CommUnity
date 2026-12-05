@@ -43,6 +43,10 @@ public sealed class NavigationIcon : GraphicsView
 
             switch (owner.Icon)
             {
+                case "Search": // I mean you really think i'd be able to do this fancy drawing stuff myself? Hell nah man xd
+                    canvas.DrawCircle(10, 10, 6);
+                    canvas.DrawLine(14.5f, 14.5f, 21, 21);
+                    break;
                 case "Home":
                     canvas.DrawLine(2, 11, 12, 3);
                     canvas.DrawLine(12, 3, 22, 11);
@@ -140,7 +144,6 @@ public sealed class NavigationIcon : GraphicsView
                     }
                     break;
                 case "AdminPanel":
-                    // A small terminal window with a >_ prompt for the admin shortcut.
                     canvas.DrawRoundedRectangle(2, 3, 20, 18, 3);
                     canvas.DrawLine(2, 8, 22, 8);
                     canvas.FillCircle(6, 5.5f, 0.8f);

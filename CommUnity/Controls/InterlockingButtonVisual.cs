@@ -101,8 +101,14 @@ public static partial class InterlockingButtonVisual
                 ? Mix(accent, ThemeColor("ThemeAccentColor", accent))
                 : Colors.White);
 
-        ApplyPlatform(button, background, upperPlane, lowerPlane, isSecondary);
+        ApplyPlatform(button, background, upperPlane, lowerPlane, isSecondary,
+            IsLightMode(), IsDarkText(button.TextColor));
     }
+
+    private static bool IsLightMode() => Application.Current?.UserAppTheme != AppTheme.Dark;
+
+    internal static bool IsDarkText(Color color) =>
+        color.Red * 0.2126f + color.Green * 0.7152f + color.Blue * 0.0722f < 0.5f;
 
     private static Color ThemeColor(string key, Color fallback) =>
         Application.Current?.Resources.TryGetValue(key, out var value) == true && value is Color color
@@ -119,7 +125,8 @@ public static partial class InterlockingButtonVisual
     // plane reaches the button edges; there are no narrow bands through the label.
     internal sealed record Plane(Point[] Vertices, Color Start, Color End, Point From, Point To, Color? Middle = null);
 
-    internal static Plane[] CreatePlanes(Color fill, Color accent, bool secondary)
+    internal static Plane[] CreatePlanes(Color fill, Color accent, bool secondary,
+        bool lightMode, bool darkText)
     {
         Color Ink(string hex)
         {
@@ -133,6 +140,31 @@ public static partial class InterlockingButtonVisual
         Plane Layer(Point[] points, string start, string end, Point from, Point to) =>
             new(points, Ink(start), Ink(end), from, to);
         Point tl = new(0, 0), tr = new(1, 0), bl = new(0, 1), br = new(1, 1);
+        if (lightMode)
+        {
+            Color Tone(Color color, Color tint, float amount) => new(
+                color.Red + (tint.Red - color.Red) * amount,
+                color.Green + (tint.Green - color.Green) * amount,
+                color.Blue + (tint.Blue - color.Blue) * amount,
+                color.Alpha);
+
+            var direction = darkText ? Colors.White : Colors.Black;
+            var baseColor = secondary ? fill : Tone(fill, direction, darkText ? 0.16f : 0.1f);
+            var facet = secondary && darkText ? accent : direction;
+            Point lightCrossing = new(0.48, 0.52);
+            return [
+                new Plane([tl, tr, br, bl], baseColor, baseColor, tl, br),
+                new Plane([tl, tr, lightCrossing], Tone(baseColor, facet, 0.04f),
+                    Tone(baseColor, facet, 0.12f), tl, tr),
+                new Plane([tl, lightCrossing, bl], Tone(baseColor, facet, 0.1f),
+                    Tone(baseColor, facet, 0.03f), tl, bl),
+                new Plane([bl, lightCrossing, br], Tone(baseColor, facet, 0.14f),
+                    Tone(baseColor, facet, 0.06f), bl, br),
+                new Plane([tr, br, lightCrossing], Tone(baseColor, facet, 0.08f),
+                    Tone(baseColor, facet, 0.02f), tr, br)
+            ];
+        }
+
         if (secondary)
             return [
                 Layer([tl, tr, br, bl], "#0B224C", "#2A2257", tl, tr),
@@ -166,10 +198,12 @@ public static partial class InterlockingButtonVisual
         ];
     }
 
-    private static partial void ApplyPlatform(Button button, Color background, Color upperPlane, Color lowerPlane, bool isSecondary);
+    private static partial void ApplyPlatform(Button button, Color background, Color upperPlane,
+        Color lowerPlane, bool isSecondary, bool lightMode, bool darkText);
 
 #if ANDROID
-    private static partial void ApplyPlatform(Button button, MauiColor background, MauiColor upperPlane, MauiColor lowerPlane, bool isSecondary)
+    private static partial void ApplyPlatform(Button button, MauiColor background, MauiColor upperPlane,
+        MauiColor lowerPlane, bool isSecondary, bool lightMode, bool darkText)
     {
         if (button.Handler?.PlatformView is not View nativeButton)
             return;
@@ -178,7 +212,7 @@ public static partial class InterlockingButtonVisual
         var radius = Math.Max(0, button.CornerRadius) * density;
         var borderWidth = (float)Math.Max(0, button.BorderWidth) * density;
         var art = new PlaneDrawable(background, upperPlane, lowerPlane,
-            button.BorderColor, borderWidth, radius, isSecondary);
+            button.BorderColor, borderWidth, radius, isSecondary, lightMode, darkText);
         var mask = new GradientDrawable();
         mask.SetColor(NativeColor.White);
         mask.SetCornerRadius(radius);
@@ -197,11 +231,14 @@ public static partial class InterlockingButtonVisual
         private readonly float _borderWidth;
         private readonly float _radius;
         private readonly bool _isSecondary;
+        private readonly bool _lightMode;
+        private readonly bool _darkText;
         private readonly Paint _paint = new(PaintFlags.AntiAlias);
         private int _alpha = 255;
 
         public PlaneDrawable(MauiColor background, MauiColor upper, MauiColor lower,
-            MauiColor border, float borderWidth, float radius, bool isSecondary)
+            MauiColor border, float borderWidth, float radius, bool isSecondary,
+            bool lightMode, bool darkText)
         {
             _background = background;
             _upper = upper;
@@ -210,6 +247,8 @@ public static partial class InterlockingButtonVisual
             _borderWidth = borderWidth;
             _radius = radius;
             _isSecondary = isSecondary;
+            _lightMode = lightMode;
+            _darkText = darkText;
         }
 
         public override void Draw(Canvas canvas)
@@ -228,7 +267,8 @@ public static partial class InterlockingButtonVisual
 
             _paint.SetStyle(Paint.Style.Fill);
             _paint.Color = NativeColor.White;
-            foreach (var plane in CreatePlanes(_background, _upper, _isSecondary))
+            foreach (var plane in CreatePlanes(_background, _upper, _isSecondary,
+                _lightMode, _darkText))
             {
                 using var path = new Path();
                 path.MoveTo(bounds.Left + (float)plane.Vertices[0].X * width,
@@ -278,7 +318,8 @@ public static partial class InterlockingButtonVisual
         (int)Math.Round(color.Green * 255),
         (int)Math.Round(color.Blue * 255));
 #else
-    private static partial void ApplyPlatform(Button button, Color background, Color upperPlane, Color lowerPlane, bool isSecondary)
+    private static partial void ApplyPlatform(Button button, Color background, Color upperPlane,
+        Color lowerPlane, bool isSecondary, bool lightMode, bool darkText)
     {
         // Use the platform's normal button appearance outside Android.
     }
@@ -351,7 +392,12 @@ public sealed class InterlockingButtonSurface : GraphicsView, IDrawable
 
         canvas.SaveState();
         canvas.ClipPath(clip);
-        foreach (var plane in InterlockingButtonVisual.CreatePlanes(FillColor, FirstPlaneColor, IsSecondary))
+        var textColor = Application.Current?.Resources.TryGetValue(
+            IsSecondary ? "ThemeTextColor" : "ThemeButtonTextColor", out var value) == true &&
+            value is Color color ? color : Colors.Black;
+        foreach (var plane in InterlockingButtonVisual.CreatePlanes(FillColor, FirstPlaneColor,
+            IsSecondary, Application.Current?.UserAppTheme != AppTheme.Dark,
+            InterlockingButtonVisual.IsDarkText(textColor)))
         {
             var path = new PathF();
             path.MoveTo(x + (float)plane.Vertices[0].X * width,

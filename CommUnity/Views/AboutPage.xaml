@@ -90,19 +90,19 @@
                        TextColor="{DynamicResource ThemeMutedTextColor}"
                        HorizontalOptions="Center" />
 
-                    <Label Text="Seanoa - Team Lead, Backend &amp; Documentation"
+                    <Label x:Name="SeanoaCredit" Text="Seanoa - Team Leader &amp; Backend integration"
                        FontSize="15"
                        FontAttributes="Bold"
                        TextColor="{DynamicResource ThemeTextColor}"
                        HorizontalOptions="Center" />
 
-                    <Label Text="Alex - Mobile App &amp; UI Development Lead"
+                    <Label x:Name="AlexCredit" Text="Alex - UI design lead &amp; Feature testing"
                        FontSize="15"
                        FontAttributes="Bold"
                        TextColor="{DynamicResource ThemeTextColor}"
                        HorizontalOptions="Center" />
 
-                    <Label Text="Joshua - Mapping, Testing &amp; Integration Lead"
+                    <Label x:Name="JoshuaCredit" Text="Joshua - Page Framework Development"
                        FontSize="15"
                        FontAttributes="Bold"
                        TextColor="{DynamicResource ThemeTextColor}"

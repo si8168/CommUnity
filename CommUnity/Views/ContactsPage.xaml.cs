@@ -10,6 +10,9 @@ public partial class ContactsPage : ContentPage
         ResourceList.ItemsSource = QuickResourceCatalog.Search(null);
     }
 
+    private void OnSearchIconTapped(object? sender, TappedEventArgs e) =>
+        ResourceSearchEntry.Focus();
+
     private void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
     {
         if (ResourceList is null)
