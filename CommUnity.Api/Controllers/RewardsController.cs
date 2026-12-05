@@ -86,6 +86,8 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
             "bulletin:note-fruit-swap" or "bulletin:note-tool-lend" or "bulletin:note-walk-meetup" => true,
             "learning:learn-books" or "learning:learn-tutoring" or "learning:learn-holidays" => true,
             "event:event-parkrun" or "event:event-compost" or "event:event-picnic" => true,
+            _ when isActive && key.StartsWith("report:", StringComparison.Ordinal)
+                => key.Length > "report:".Length,
             _ when isActive && key.StartsWith("pin:note-", StringComparison.Ordinal)
                 => Guid.TryParseExact(key[9..], "N", out _),
             _ when key.StartsWith("bulletin:note-", StringComparison.Ordinal)
