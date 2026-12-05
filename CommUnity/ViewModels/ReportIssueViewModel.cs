@@ -323,6 +323,16 @@ public class ReportIssueViewModel : BindableObject
                     UnityPointsNotificationService.SetBalanceForUser(
                         UserSession.CurrentUser,
                         UserSession.CurrentUser.PointsBalance);
+
+                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
+                    if (awardedDelta > 0)
+                    {
+                        UnityPointsNotificationService.NotifyPointsAwarded(
+                            UserSession.CurrentUser,
+                            awardedDelta,
+                            "posting a report",
+                            "//Map");
+                    }
                 }
                 catch (Exception rewardEx)
                 {
