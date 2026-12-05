@@ -10,8 +10,8 @@
             <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="24" Stroke="{DynamicResource ThemeBorderBrush}" StrokeShape="RoundRectangle 24">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="Admin Dashboard" FontSize="11" FontAttributes="Bold" CharacterSpacing="2" TextColor="{DynamicResource ThemeMutedTextColor}" />
-                    <Label Text="*Insert cool one liner here*" FontSize="30" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
-                    <Label Text="Obliterate the bad people! (Somebody replace this xd)" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label Text="Supporting a safe, welcoming neighbourhood" FontSize="30" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Manage member access, review community reports, and keep Unity Points running smoothly." FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
                     <HorizontalStackLayout Margin="0,8,0,0">
                         <Border BackgroundColor="{DynamicResource ThemeBackgroundColor}" StrokeShape="RoundRectangle 14" Padding="14,10">
                             <VerticalStackLayout>
