@@ -1,4 +1,5 @@
-﻿using CommUnity.Shared.Models;
+﻿using CommUnity.Helpers;
+using CommUnity.Shared.Models;
 using Microsoft.Maui.Storage;
 using System;
 using System.Collections.ObjectModel;
@@ -12,8 +13,6 @@ public partial class NotificationsPage : ContentPage
 {
     private const string LocalForegroundPushKeyPrefix = "CommUnity_ForegroundPushes_v1";
 
-    // Common keys used elsewhere in MAUI apps to store the current user identifier;
-    // falls back to "default" if none is set yet.
     private static readonly string[] UserScopePreferenceKeys =
     [
         "CurrentUserId",
@@ -77,10 +76,14 @@ public partial class NotificationsPage : ContentPage
                 }
             }
 
+            System.Diagnostics.Debug.WriteLine(
+                $"[NotificationsPage] Server={serverNotifications.Count}, TotalDisplayed={_allItems.Count}, Scope={GetCurrentUserScope()}");
+
             ApplyFilterAndSummary();
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[NotificationsPage ERROR]: {ex}");
             await DisplayAlert("Error", "Could not load notifications at this time.", "OK");
         }
         finally
@@ -208,6 +211,17 @@ public partial class NotificationsPage : ContentPage
 
     private static string GetCurrentUserScope()
     {
+        var currentUser = UserSession.CurrentUser;
+        if (currentUser is not null)
+        {
+            if (currentUser.Id > 0)
+                return $"id_{currentUser.Id}";
+            if (!string.IsNullOrWhiteSpace(currentUser.Username))
+                return $"user_{currentUser.Username.Trim().ToLowerInvariant()}";
+            if (!string.IsNullOrWhiteSpace(currentUser.Email))
+                return currentUser.Email.Trim().ToLowerInvariant();
+        }
+
         foreach (var key in UserScopePreferenceKeys)
         {
             var value = Preferences.Default.Get(key, string.Empty);
@@ -287,11 +301,22 @@ public partial class NotificationsPage : ContentPage
             return;
 
         var list = LoadLocalForegroundPushes();
+        var cleanTitle = title ?? "Push Notification";
+        var cleanBody = body ?? string.Empty;
+
+        bool duplicate = list.FirstOrDefault() is { } latest &&
+            string.Equals(latest.Title, cleanTitle, StringComparison.Ordinal) &&
+            string.Equals(latest.Description, cleanBody, StringComparison.Ordinal) &&
+            Math.Abs((DateTime.UtcNow - latest.Timestamp).TotalSeconds) < 10;
+
+        if (duplicate)
+            return;
+
         list.Insert(0, new AppNotification
         {
             Id = 0,
-            Title = title ?? "Push Notification",
-            Description = body ?? string.Empty,
+            Title = cleanTitle,
+            Description = cleanBody,
             Timestamp = DateTime.UtcNow,
             IsRead = false,
             TargetRoute = targetRoute

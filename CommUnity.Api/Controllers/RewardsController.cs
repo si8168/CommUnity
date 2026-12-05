@@ -88,6 +88,10 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
             "event:event-parkrun" or "event:event-compost" or "event:event-picnic" => true,
             _ when isActive && key.StartsWith("report:", StringComparison.Ordinal)
                 => key.Length > "report:".Length,
+            _ when isActive && key.StartsWith("care:", StringComparison.Ordinal)
+                => key.Length > "care:".Length,
+            _ when isActive && key.StartsWith("volunteer:", StringComparison.Ordinal)
+                => key.Length > "volunteer:".Length,
             _ when isActive && key.StartsWith("pin:note-", StringComparison.Ordinal)
                 => Guid.TryParseExact(key[9..], "N", out _),
             _ when key.StartsWith("bulletin:note-", StringComparison.Ordinal)
