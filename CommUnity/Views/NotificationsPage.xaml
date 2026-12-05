@@ -7,7 +7,7 @@
 
     <Grid RowDefinitions="Auto,Auto,*" Padding="18,16,18,16" RowSpacing="12">
 
-        <!-- Header & Mark All Read -->
+        <!-- Header, Clear Read & Mark All Read -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
             <VerticalStackLayout Grid.Column="0" Spacing="2">
                 <Label Text="🔔 Activity, Push &amp; Email Alerts"
@@ -20,19 +20,32 @@
                        TextColor="{DynamicResource ThemeMutedTextColor}" />
             </VerticalStackLayout>
 
-            <Button x:Name="MarkAllReadButton"
-                    Grid.Column="1"
-                    Text="✓ Mark All Read"
-                    FontSize="11.5"
-                    FontAttributes="Bold"
-                    Padding="12,6"
-                    MinimumHeightRequest="34"
-                    BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                    TextColor="{DynamicResource ThemeTextColor}"
-                    BorderColor="{DynamicResource ThemeAccentColor}"
-                    BorderWidth="1"
-                    CornerRadius="10"
-                    Clicked="OnMarkAllReadClicked" />
+            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                <Button x:Name="ClearReadButton"
+                        Text="Clear Read"
+                        FontSize="11.5"
+                        Padding="10,6"
+                        MinimumHeightRequest="34"
+                        BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                        TextColor="{DynamicResource ThemeTextColor}"
+                        BorderColor="{DynamicResource ThemeBorderColor}"
+                        BorderWidth="1"
+                        CornerRadius="10"
+                        Clicked="OnClearReadClicked" />
+
+                <Button x:Name="MarkAllReadButton"
+                        Text="✓ Mark All Read"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        Padding="12,6"
+                        MinimumHeightRequest="34"
+                        BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                        TextColor="{DynamicResource ThemeTextColor}"
+                        BorderColor="{DynamicResource ThemeAccentColor}"
+                        BorderWidth="1"
+                        CornerRadius="10"
+                        Clicked="OnMarkAllReadClicked" />
+            </HorizontalStackLayout>
         </Grid>
 
         <!-- Filter Pills -->
@@ -71,59 +84,70 @@
                 </CollectionView.EmptyView>
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
-                                Stroke="{Binding CardStrokeColor}"
-                                StrokeThickness="{Binding CardStrokeThickness}"
-                                StrokeShape="RoundRectangle 14"
-                                Padding="14">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
-                                <!-- Channel Icon -->
-                                <Border Grid.Column="0"
-                                        BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
-                                        Stroke="{DynamicResource ThemeBorderColor}"
-                                        StrokeThickness="1"
-                                        StrokeShape="RoundRectangle 12"
-                                        WidthRequest="42"
-                                        HeightRequest="42"
-                                        VerticalOptions="Start">
-                                    <Label Text="{Binding ChannelBadge}"
-                                           FontSize="18"
-                                           HorizontalOptions="Center"
-                                           VerticalOptions="Center" />
-                                </Border>
+                        <SwipeView>
+                            <SwipeView.RightItems>
+                                <SwipeItems Mode="Execute">
+                                    <SwipeItem Text="Delete"
+                                               BackgroundColor="#DC2626"
+                                               Invoked="OnDeleteNotificationInvoked"
+                                               CommandParameter="{Binding .}" />
+                                </SwipeItems>
+                            </SwipeView.RightItems>
 
-                                <!-- Title, Body & Timestamp -->
-                                <VerticalStackLayout Grid.Column="1" Spacing="4">
-                                    <Label Text="{Binding DisplayTitle}"
-                                           FontAttributes="{Binding TitleFontAttributes}"
-                                           FontSize="14.5"
-                                           TextColor="{DynamicResource ThemeTextColor}" />
-                                    <Label Text="{Binding Description}"
-                                           FontSize="12.5"
-                                           LineHeight="1.2"
-                                           TextColor="{DynamicResource ThemeMutedTextColor}" />
-                                    <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
-                                        <Label Text="{Binding FormattedTimestamp}"
-                                               FontSize="11"
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                    Stroke="{Binding CardStrokeColor}"
+                                    StrokeThickness="{Binding CardStrokeThickness}"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="14">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <!-- Channel Icon -->
+                                    <Border Grid.Column="0"
+                                            BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                                            Stroke="{DynamicResource ThemeBorderColor}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 12"
+                                            WidthRequest="42"
+                                            HeightRequest="42"
+                                            VerticalOptions="Start">
+                                        <Label Text="{Binding ChannelBadge}"
+                                               FontSize="18"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center" />
+                                    </Border>
+
+                                    <!-- Title, Body & Timestamp -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <Label Text="{Binding DisplayTitle}"
+                                               FontAttributes="{Binding TitleFontAttributes}"
+                                               FontSize="14.5"
+                                               TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Text="{Binding Description}"
+                                               FontSize="12.5"
+                                               LineHeight="1.2"
                                                TextColor="{DynamicResource ThemeMutedTextColor}" />
-                                        <Label Text="Tap to open →"
-                                               IsVisible="{Binding HasTargetRoute}"
-                                               FontSize="11"
-                                               FontAttributes="Bold"
-                                               TextColor="{DynamicResource ThemeLinkColor}" />
-                                    </HorizontalStackLayout>
-                                </VerticalStackLayout>
+                                        <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                                            <Label Text="{Binding FormattedTimestamp}"
+                                                   FontSize="11"
+                                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            <Label Text="Tap to open →"
+                                                   IsVisible="{Binding HasTargetRoute}"
+                                                   FontSize="11"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource ThemeLinkColor}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
 
-                                <!-- Unread Indicator Dot -->
-                                <Ellipse Grid.Column="2"
-                                         IsVisible="{Binding IsUnread}"
-                                         Fill="{DynamicResource ThemeAccentColor}"
-                                         WidthRequest="10"
-                                         HeightRequest="10"
-                                         VerticalOptions="Start"
-                                         Margin="0,4,0,0" />
-                            </Grid>
-                        </Border>
+                                    <!-- Unread Indicator Dot -->
+                                    <Ellipse Grid.Column="2"
+                                             IsVisible="{Binding IsUnread}"
+                                             Fill="{DynamicResource ThemeAccentColor}"
+                                             WidthRequest="10"
+                                             HeightRequest="10"
+                                             VerticalOptions="Start"
+                                             Margin="0,4,0,0" />
+                                </Grid>
+                            </Border>
+                        </SwipeView>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

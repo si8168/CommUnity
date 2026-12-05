@@ -12,6 +12,8 @@ namespace CommUnity.Api.Controllers;
 [Route("api/rewards")]
 public sealed class RewardsController(CommUnityDbContext database) : ControllerBase
 {
+    private const int ActionRewardPoints = 5;
+
     public sealed record RewardRequest(string ActionKey, bool IsActive, Guid RequestId);
     public sealed record RewardResult(int PointsBalance, int Delta, bool IsActive, bool FirstAction);
 
@@ -31,35 +33,31 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
         var action = await database.RewardActions.SingleOrDefaultAsync(
             a => a.UserId == userId && a.ActionKey == request.ActionKey, cancellationToken);
 
-        // A repeated request may mean the server committed but its response was lost.
+        // Repeated request with the same RequestId is idempotent.
         if (action?.LastRequestId == request.RequestId)
             return Ok(new RewardResult(user.PointsBalance, action.LastDelta, action.IsActive, false));
 
         action ??= new RewardAction { UserId = userId, ActionKey = request.ActionKey };
         bool firstAction = false;
-        int rolledDelta = 0;
+        int delta = 0;
 
         if (request.IsActive && !action.IsActive)
         {
             if (!action.HasRolled)
             {
                 firstAction = true;
-                int roll = Random.Shared.Next(1, 101);
-                rolledDelta = roll <= 65 ? Random.Shared.Next(2, 6)
-                    : roll <= 82 ? -Random.Shared.Next(1, 3) : 0;
+                delta = ActionRewardPoints;
                 action.HasRolled = true;
             }
             action.IsActive = true;
         }
         else if (!request.IsActive && action.IsActive)
         {
-            rolledDelta = Random.Shared.Next(1, 101) <= 45
-                ? -Random.Shared.Next(1, 4) : 0;
             action.IsActive = false;
         }
 
         int previousBalance = user.PointsBalance;
-        user.PointsBalance = (int)Math.Clamp((long)previousBalance + rolledDelta, 0, int.MaxValue);
+        user.PointsBalance = (int)Math.Clamp((long)previousBalance + delta, 0, int.MaxValue);
         action.LastDelta = user.PointsBalance - previousBalance;
         action.LastRequestId = request.RequestId;
         if (action.Id == 0)
@@ -72,7 +70,6 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
         }
         catch (DbUpdateException)
         {
-            // A simultaneous action can race the unique key. The client retries the same request.
             return Conflict("The reward action changed. Please try again.");
         }
 
@@ -93,6 +90,12 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
                 => Guid.TryParseExact(key[9..], "N", out _),
             _ when key.StartsWith("bulletin:note-", StringComparison.Ordinal)
                 => Guid.TryParseExact(key[14..], "N", out _),
+            _ when isActive && key.StartsWith("bulletin:seed-", StringComparison.Ordinal)
+                => key.Length > "bulletin:seed-".Length,
+            _ when isActive && key.StartsWith("learning:learn-", StringComparison.Ordinal)
+                => key.Length > "learning:learn-".Length,
+            _ when isActive && key.StartsWith("event:event-", StringComparison.Ordinal)
+                => key.Length > "event:event-".Length,
             _ => false
         };
     }

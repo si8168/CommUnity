@@ -31,7 +31,6 @@ public partial class Home : ContentPage
     private const string PrefsPrefix = "CommUnity_State_";
     private const string PrefsBulletinNotesKey = "CommUnity_BulletinNotes_v2";
     private const string PrefsLastBulletinPostDateKey = "CommUnity_LastBulletinPostDate_v1";
-    private const string PrefsLastActivityCountKey = "CommUnity_LastActivityCount_v1";
     private const string PrefsStreakDaysKey = "CommUnity_StreakDays_v1";
     private const string PrefsLastActiveDateKey = "CommUnity_LastActiveDate_v1";
     private const string PrefsEquippedBadgeKey = "CommUnity_EquippedBadge_v1";
@@ -39,12 +38,10 @@ public partial class Home : ContentPage
 
     private const int HomeBulletinMaxItems = 5;
     private const int AllNoticesPageSize = 6;
-    private const int SpamClickPenaltyPoints = 5;
 
     private const int NeighbourRingUnlockPoints = 100;
     private const int RainbowUnlockPoints = 180;
     private const int GalaxyUnlockPoints = 250;
-    private const int TierUnlockBonusPoints = 35;
 
     private static readonly HttpClient _aiHttpClient = new()
     {
@@ -66,9 +63,7 @@ public partial class Home : ContentPage
     private readonly List<BulletinNoteItem> _allBulletinNotes = [];
     private readonly List<LearningHubItem> _allLearningItems = [];
     private readonly HashSet<string> _persistedActiveKeys = [];
-    private readonly HashSet<string> _dailyInterestRolledIds = [];
     private readonly HashSet<string> _claimedPerkCodes = [];
-    private readonly Dictionary<string, int> _interestTapCounts = [];
     private readonly Dictionary<string, Guid> _pendingRewardRequests = new();
 
     private string? _pendingNoteId;
@@ -217,26 +212,15 @@ public partial class Home : ContentPage
     private void LoadPersistedState()
     {
         _persistedActiveKeys.Clear();
-        _dailyInterestRolledIds.Clear();
         _claimedPerkCodes.Clear();
 
-        if (UserSession.CurrentUser is not null)
-        {
-            _unityPoints = Math.Max(_unityPoints, UserSession.CurrentUser.PointsBalance);
-        }
+        _unityPoints = UnityPointsNotificationService.GetBalanceForUser(UserSession.CurrentUser);
 
         string activeRaw = Preferences.Default.Get(GetUserScopedKey("ActiveItems"), string.Empty);
         if (!string.IsNullOrWhiteSpace(activeRaw))
         {
             foreach (var k in activeRaw.Split('|', StringSplitOptions.RemoveEmptyEntries))
                 _persistedActiveKeys.Add(k);
-        }
-
-        string rolledRaw = Preferences.Default.Get(GetUserScopedKey("DailyInterestRolled"), string.Empty);
-        if (!string.IsNullOrWhiteSpace(rolledRaw))
-        {
-            foreach (var id in rolledRaw.Split('|', StringSplitOptions.RemoveEmptyEntries))
-                _dailyInterestRolledIds.Add(id);
         }
 
         string claimedRaw = Preferences.Default.Get(GetUserScopedKey(PrefsClaimedPerksKey), string.Empty);
@@ -247,6 +231,24 @@ public partial class Home : ContentPage
         }
 
         _equippedBadge = Preferences.Default.Get(GetUserScopedKey(PrefsEquippedBadgeKey), "NEIGHBOUR");
+
+        foreach (var note in _allBulletinNotes)
+        {
+            note.IsInterested = _persistedActiveKeys.Contains(note.StateKey);
+            note.PointsAwarded = note.IsInterested;
+        }
+
+        foreach (var item in _allLearningItems)
+        {
+            item.IsJoined = _persistedActiveKeys.Contains(item.StateKey);
+            item.PointsAwarded = item.IsJoined;
+        }
+
+        foreach (var ev in LocalEvents)
+        {
+            ev.IsGoing = _persistedActiveKeys.Contains(ev.StateKey);
+            ev.PointsAwarded = ev.IsGoing;
+        }
 
         string notesJson = Preferences.Default.Get(PrefsBulletinNotesKey, string.Empty);
         if (!string.IsNullOrWhiteSpace(notesJson))
@@ -259,6 +261,7 @@ public partial class Home : ContentPage
                     _allBulletinNotes.RemoveAll(n => !n.IsSeeded);
                     foreach (var dto in customNotes.OrderByDescending(d => d.CreatedAt))
                     {
+                        bool isInterested = _persistedActiveKeys.Contains($"bulletin:{dto.Id}");
                         var item = new BulletinNoteItem(
                             dto.Id,
                             dto.CategoryKey,
@@ -271,7 +274,8 @@ public partial class Home : ContentPage
                             dto.CreatedAt,
                             isSeeded: false)
                         {
-                            IsInterested = _persistedActiveKeys.Contains($"bulletin:{dto.Id}")
+                            IsInterested = isInterested,
+                            PointsAwarded = isInterested
                         };
                         _allBulletinNotes.Add(item);
                     }
@@ -292,7 +296,6 @@ public partial class Home : ContentPage
     private void SavePersistedState()
     {
         Preferences.Default.Set(GetUserScopedKey("ActiveItems"), string.Join('|', _persistedActiveKeys));
-        Preferences.Default.Set(GetUserScopedKey("DailyInterestRolled"), string.Join('|', _dailyInterestRolledIds));
         Preferences.Default.Set(GetUserScopedKey(PrefsClaimedPerksKey), string.Join('|', _claimedPerkCodes));
         Preferences.Default.Set(GetUserScopedKey(PrefsEquippedBadgeKey), _equippedBadge);
         Preferences.Default.Set("CommUnity_PollVotesA", _votesA);
@@ -301,10 +304,7 @@ public partial class Home : ContentPage
         if (_userPollVote is not null)
             Preferences.Default.Set(GetUserScopedKey("PollVote"), _userPollVote);
 
-        if (UserSession.CurrentUser is not null)
-        {
-            UserSession.CurrentUser.PointsBalance = _unityPoints;
-        }
+        UnityPointsNotificationService.SetBalanceForUser(UserSession.CurrentUser, _unityPoints);
     }
 
     private void SaveCustomBulletinNotes()
@@ -616,7 +616,6 @@ public partial class Home : ContentPage
 
             _ = LoadLiveAucklandNewsAsync();
             await RefreshPointsAsync();
-            await CheckAndRewardNewCommunityActionsAsync();
 
             OnPropertyChanged(nameof(IsAdminMode));
             ConfigureHeroFocalHeight();
@@ -649,6 +648,7 @@ public partial class Home : ContentPage
     {
         if (UserSession.CurrentUser is null)
         {
+            _unityPoints = UnityPointsNotificationService.GetBalanceForUser(null);
             UpdatePointsAndBadgeDisplays();
             return;
         }
@@ -656,144 +656,63 @@ public partial class Home : ContentPage
         try
         {
             int serverPoints = await _databaseService.GetMyPointsAsync();
-            _unityPoints = Math.Max(serverPoints, UserSession.CurrentUser.PointsBalance);
+            _unityPoints = Math.Max(0, serverPoints);
             UserSession.CurrentUser.PointsBalance = _unityPoints;
             UpdatePointsAndBadgeDisplays();
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
             System.Diagnostics.Debug.WriteLine($"[Points refresh failed]: {ex.Message}");
-            _unityPoints = Math.Max(_unityPoints, UserSession.CurrentUser.PointsBalance);
+            _unityPoints = Math.Max(0, UserSession.CurrentUser.PointsBalance);
             UpdatePointsAndBadgeDisplays();
         }
     }
 
-    private async Task CheckAndRewardNewCommunityActionsAsync()
+    private async Task TryAwardActionPointsAsync(string actionKey, string actionLabel, Action? onAwarded = null)
     {
         if (UserSession.CurrentUser is null)
-            return;
-
-        try
         {
-            int reportsCount = 0;
-            int careCount = 0;
-            int tasksCount = 0;
-
-            try { reportsCount = (await _databaseService.GetReportsAsync()).Count; } catch { }
-            try { careCount = (await _databaseService.GetCareRequestsAsync()).Count; } catch { }
-            try { tasksCount = (await _databaseService.GetVolunteerTasksAsync()).Count; } catch { }
-
-            int totalObserved = reportsCount + careCount + tasksCount;
-            string countKey = GetUserScopedKey(PrefsLastActivityCountKey);
-            int previousCount = Preferences.Default.Get(countKey, -1);
-            Preferences.Default.Set(countKey, totalObserved);
-
-            if (previousCount >= 0 && totalObserved > previousCount)
-            {
-                await TryAwardChanceActivityPointsAsync(
-                    $"community-action-{totalObserved}",
-                    "contributing a report, care request, or volunteer task");
-            }
-        }
-        catch (Exception ex)
-        {
-            System.Diagnostics.Debug.WriteLine($"[Community action points check]: {ex.Message}");
-        }
-    }
-
-    private int GetUnlockedTierCount(int points)
-    {
-        int tiers = 0;
-        if (points >= NeighbourRingUnlockPoints) tiers++;
-        if (points >= RainbowUnlockPoints) tiers++;
-        if (points >= GalaxyUnlockPoints) tiers++;
-        return tiers;
-    }
-
-    private async Task TryAwardChanceActivityPointsAsync(string actionKey, string actionLabel)
-    {
-        int pointsBefore = _unityPoints;
-        int tiersBefore = GetUnlockedTierCount(pointsBefore);
-
-        if (UserSession.CurrentUser is null)
-        {
-            int won = Random.Shared.Next(1, 101) <= 75 ? Random.Shared.Next(3, 9) : 0;
-            if (won <= 0)
-                return;
-
-            _unityPoints += won;
-            int tiersAfter = GetUnlockedTierCount(_unityPoints);
-            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
-            _unityPoints += tierBonus;
-
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-
-            string msg = tierBonus > 0
-                ? $"Awesome! You won +{won} Unity Points for {actionLabel} PLUS a +{tierBonus} pts New Badge Tier Unlock Bonus!"
-                : $"Nice! You won +{won} Unity Points for {actionLabel}!";
-            await DisplayAlert("✦ Unity Points Won!", msg, "Awesome");
+            await DisplayAlert("Sign In Required", "UserSession.CurrentUser is null — sign in first to earn points.", "OK");
             return;
         }
 
-        string requestKey = $"chance:{actionKey}";
-        if (!_pendingRewardRequests.TryGetValue(requestKey, out Guid requestId))
+        if (!_pendingRewardRequests.TryGetValue(actionKey, out Guid requestId))
         {
             requestId = Guid.NewGuid();
-            _pendingRewardRequests[requestKey] = requestId;
+            _pendingRewardRequests[actionKey] = requestId;
         }
 
         try
         {
             var result = await _databaseService.ApplyRewardAsync(actionKey, true, requestId);
-            _pendingRewardRequests.Remove(requestKey);
+            _pendingRewardRequests.Remove(actionKey);
+            onAwarded?.Invoke();
 
-            int updatedBalance = result.PointsBalance;
-            if (updatedBalance <= pointsBefore)
-            {
-                int fallbackGain = Random.Shared.Next(3, 8);
-                updatedBalance = pointsBefore + fallbackGain;
-            }
-
-            _unityPoints = updatedBalance;
-
-            int tiersAfter = GetUnlockedTierCount(_unityPoints);
-            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
-            if (tierBonus > 0)
-            {
-                try
-                {
-                    var bonusRes = await _databaseService.ApplyRewardAsync($"tier-bonus:{tiersAfter}", true, Guid.NewGuid());
-                    _unityPoints = Math.Max(_unityPoints + tierBonus, bonusRes.PointsBalance);
-                }
-                catch
-                {
-                    _unityPoints += tierBonus;
-                }
-            }
-
+            _unityPoints = Math.Max(0, result.PointsBalance);
             UserSession.CurrentUser.PointsBalance = _unityPoints;
             SavePersistedState();
             UpdatePointsAndBadgeDisplays();
 
-            int totalGained = _unityPoints - pointsBefore;
-            if (totalGained > 0)
+            if (result.FirstAction && result.Delta > 0)
             {
-                string msg = tierBonus > 0
-                    ? $"Awesome! You won +{totalGained} Unity Points (including a +{tierBonus} pts New Badge Tier Bonus!) for {actionLabel}."
-                    : $"Nice! You won +{totalGained} Unity Points for {actionLabel}!";
-                await DisplayAlert("✦ Unity Points Won!", msg, "Awesome");
+                await DisplayAlert(
+                    "✦ Unity Points Earned!",
+                    $"You earned +{result.Delta} Unity Points for {actionLabel}.",
+                    "Awesome");
+            }
+            else
+            {
+                await DisplayAlert(
+                    "Reward Response (0 pts)",
+                    $"Server returned 200 OK (Balance: {result.PointsBalance}, Delta: {result.Delta}, FirstAction: {result.FirstAction}).",
+                    "OK");
             }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Debug.WriteLine($"[Chance activity points failed]: {ex.Message}");
-            int fallbackGain = Random.Shared.Next(3, 8);
-            _unityPoints += fallbackGain;
-            UserSession.CurrentUser.PointsBalance = _unityPoints;
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-            await DisplayAlert("✦ Unity Points Won!", $"Nice! You won +{fallbackGain} Unity Points for {actionLabel}!", "Awesome");
+            System.Diagnostics.Debug.WriteLine($"[Reward apply failed for '{actionKey}']: {ex}");
+            await DisplayAlert("Points API Error", $"{ex.GetType().Name}: {ex.Message}", "OK");
+            await RefreshPointsAsync();
         }
     }
 
@@ -836,119 +755,6 @@ public partial class Home : ContentPage
         ResidentPanel.IsVisible = !isAdmin && role.Equals("Resident", StringComparison.OrdinalIgnoreCase);
         VolunteerPanel.IsVisible = !isAdmin && role.Equals("Volunteer", StringComparison.OrdinalIgnoreCase);
         AdminPanel.IsVisible = isAdmin || role.Equals("Admin", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private async Task<int?> ApplyDailyInterestRollAsync(BulletinNoteItem note)
-    {
-        int pointsBefore = _unityPoints;
-        int tiersBefore = GetUnlockedTierCount(pointsBefore);
-
-        if (UserSession.CurrentUser is null)
-        {
-            int roll = Random.Shared.Next(1, 101);
-            int delta = roll <= 75 ? Random.Shared.Next(3, 8)
-                : roll <= 90 ? -Random.Shared.Next(1, 3) : 2;
-
-            _unityPoints = Math.Max(0, _unityPoints + delta);
-
-            int tiersAfter = GetUnlockedTierCount(_unityPoints);
-            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
-            _unityPoints += tierBonus;
-
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-            return _unityPoints - pointsBefore;
-        }
-
-        string dailyKey = $"{note.StateKey}:{DateTime.Today:yyyyMMdd}";
-        if (!_pendingRewardRequests.TryGetValue(dailyKey, out Guid requestId))
-        {
-            requestId = Guid.NewGuid();
-            _pendingRewardRequests[dailyKey] = requestId;
-        }
-
-        try
-        {
-            var result = await _databaseService.ApplyRewardAsync(dailyKey, true, requestId);
-            _pendingRewardRequests.Remove(dailyKey);
-
-            int nextPoints = result.PointsBalance;
-            if (nextPoints == pointsBefore)
-            {
-                int roll = Random.Shared.Next(1, 101);
-                int delta = roll <= 75 ? Random.Shared.Next(3, 8) : -Random.Shared.Next(1, 3);
-                nextPoints = Math.Max(0, pointsBefore + delta);
-            }
-
-            _unityPoints = nextPoints;
-
-            int tiersAfter = GetUnlockedTierCount(_unityPoints);
-            int tierBonus = tiersAfter > tiersBefore ? (tiersAfter - tiersBefore) * TierUnlockBonusPoints : 0;
-            if (tierBonus > 0)
-            {
-                try
-                {
-                    var bonusRes = await _databaseService.ApplyRewardAsync($"tier-bonus:{tiersAfter}", true, Guid.NewGuid());
-                    _unityPoints = Math.Max(_unityPoints + tierBonus, bonusRes.PointsBalance);
-                }
-                catch
-                {
-                    _unityPoints += tierBonus;
-                }
-            }
-
-            UserSession.CurrentUser.PointsBalance = _unityPoints;
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-            return _unityPoints - pointsBefore;
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException)
-        {
-            System.Diagnostics.Debug.WriteLine($"[Daily interest roll failed]: {ex.Message}");
-            int roll = Random.Shared.Next(1, 101);
-            int delta = roll <= 75 ? Random.Shared.Next(3, 8) : -Random.Shared.Next(1, 3);
-            _unityPoints = Math.Max(0, _unityPoints + delta);
-            UserSession.CurrentUser.PointsBalance = _unityPoints;
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-            return _unityPoints - pointsBefore;
-        }
-    }
-
-    private async Task ApplySpamClickPenaltyAsync(string noteTitle)
-    {
-        if (UserSession.CurrentUser is null)
-        {
-            _unityPoints = Math.Max(0, _unityPoints - SpamClickPenaltyPoints);
-            SavePersistedState();
-            UpdatePointsAndBadgeDisplays();
-        }
-        else
-        {
-            try
-            {
-                var result = await _databaseService.ApplyRewardAsync(
-                    $"spam-penalty:{Guid.NewGuid():N}",
-                    false,
-                    Guid.NewGuid());
-                _unityPoints = Math.Max(0, Math.Min(result.PointsBalance, _unityPoints - SpamClickPenaltyPoints));
-                UserSession.CurrentUser.PointsBalance = _unityPoints;
-                SavePersistedState();
-                UpdatePointsAndBadgeDisplays();
-            }
-            catch
-            {
-                _unityPoints = Math.Max(0, _unityPoints - SpamClickPenaltyPoints);
-                UserSession.CurrentUser.PointsBalance = _unityPoints;
-                SavePersistedState();
-                UpdatePointsAndBadgeDisplays();
-            }
-        }
-
-        await DisplayAlert(
-            "⚠️ Spam-Click Penalty (-5 pts)",
-            $"Repeatedly clicking \"I'm Interested\" on \"{noteTitle}\" deducted {SpamClickPenaltyPoints} Unity Points. You get 1 points chance per day on each notice.",
-            "Understood");
     }
 
     private bool HasRainbowUnlocked() => _unityPoints >= RainbowUnlockPoints;
@@ -1031,7 +837,6 @@ public partial class Home : ContentPage
             HeroFocalRing.Stroke = ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"));
             HeroFocalIconLabel.Text = "🏡";
         }
-
     }
 
     private void OnCycleEquippedBadgeTapped(object sender, TappedEventArgs e)
@@ -1407,7 +1212,6 @@ public partial class Home : ContentPage
             DateTime.Now,
             isSeeded: false)
         {
-            PointsAwarded = true,
             CanEditOrDelete = true
         };
 
@@ -1425,29 +1229,24 @@ public partial class Home : ContentPage
             NewNoteBodyEntry.Text = string.Empty;
             PinNoteComposer.IsVisible = false;
 
-            await TryAwardChanceActivityPointsAsync($"pin:{id}", "pinning a community notice");
+            await TryAwardActionPointsAsync(
+                $"pin:{id}",
+                "pinning a community notice",
+                () => created.PointsAwarded = true);
         }
         finally { _rewardActionBusy = false; }
     }
 
     private async void OnBulletinInterestClicked(object sender, EventArgs e)
     {
-        if (_rewardActionBusy || sender is not Button { CommandParameter: BulletinNoteItem note })
-            return;
-
-        int tapCount = _interestTapCounts.GetValueOrDefault(note.Id, 0) + 1;
-        _interestTapCounts[note.Id] = tapCount;
-
-        if (tapCount >= 3 && tapCount <= 6)
+        if (_rewardActionBusy)
         {
-            _rewardActionBusy = true;
-            try
-            {
-                await ApplySpamClickPenaltyAsync(note.Title);
-            }
-            finally { _rewardActionBusy = false; }
+            await DisplayAlert("Busy", "Previous reward request is still running.", "OK");
             return;
         }
+
+        if (sender is not Button { CommandParameter: BulletinNoteItem note })
+            return;
 
         _rewardActionBusy = true;
         try
@@ -1458,33 +1257,16 @@ public partial class Home : ContentPage
             SetItemPersistedState(note.StateKey, isActive);
             SaveCustomBulletinNotes();
 
-            if (!_dailyInterestRolledIds.Contains(note.Id))
+            if (isActive && !note.PointsAwarded)
             {
-                _dailyInterestRolledIds.Add(note.Id);
-                SavePersistedState();
-
-                int? delta = await ApplyDailyInterestRollAsync(note);
-                if (delta is > 0)
-                {
-                    await DisplayAlert(
-                        "✦ Unity Points Won!",
-                        $"Nice! Your daily bulletin check-in on \"{note.Title}\" won +{delta} Unity Points!",
-                        "Awesome");
-                }
-                else if (delta is < 0)
-                {
-                    await DisplayAlert(
-                        "Luck Slip!",
-                        $"Your daily roll on \"{note.Title}\" cost {-delta} Unity Points. Try again tomorrow!",
-                        "OK");
-                }
+                await TryAwardActionPointsAsync(
+                    note.StateKey,
+                    $"showing interest in \"{note.Title}\"",
+                    () => note.PointsAwarded = true);
             }
             else if (isActive)
             {
-                await DisplayAlert(
-                    "Daily Roll Already Used",
-                    $"You've already used today's Unity Points chance on \"{note.Title}\". Come back tomorrow for another roll!",
-                    "OK");
+                await DisplayAlert("Already Claimed", $"Points were already awarded for {note.StateKey}.", "OK");
             }
         }
         finally { _rewardActionBusy = false; }
@@ -1591,8 +1373,10 @@ public partial class Home : ContentPage
 
             if (isActive && !item.PointsAwarded)
             {
-                item.PointsAwarded = true;
-                await TryAwardChanceActivityPointsAsync(item.StateKey, $"joining \"{item.Title}\"");
+                await TryAwardActionPointsAsync(
+                    item.StateKey,
+                    $"joining \"{item.Title}\"",
+                    () => item.PointsAwarded = true);
             }
         }
         finally { _rewardActionBusy = false; }
@@ -1612,8 +1396,10 @@ public partial class Home : ContentPage
 
             if (isActive && !item.PointsAwarded)
             {
-                item.PointsAwarded = true;
-                await TryAwardChanceActivityPointsAsync(item.StateKey, $"RSVP for {item.EventName}");
+                await TryAwardActionPointsAsync(
+                    item.StateKey,
+                    $"RSVP for {item.EventName}",
+                    () => item.PointsAwarded = true);
             }
         }
         finally { _rewardActionBusy = false; }

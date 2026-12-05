@@ -1,15 +1,27 @@
-﻿using System.Collections.ObjectModel;
+﻿using CommUnity.Shared.Models;
+using Microsoft.Maui.Storage;
+using System;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
-using CommUnity.Shared.Models;
-using Microsoft.Maui.Storage;
 
 namespace CommUnity.Views;
 
 public partial class NotificationsPage : ContentPage
 {
-    private const string LocalForegroundPushKey = "CommUnity_ForegroundPushes_v1";
+    private const string LocalForegroundPushKeyPrefix = "CommUnity_ForegroundPushes_v1";
+
+    // Common keys used elsewhere in MAUI apps to store the current user identifier;
+    // falls back to "default" if none is set yet.
+    private static readonly string[] UserScopePreferenceKeys =
+    [
+        "CurrentUserId",
+        "UserId",
+        "ActiveUserId",
+        "CurrentUserEmail",
+        "UserEmail"
+    ];
 
     private readonly DatabaseService _databaseService;
     private readonly List<NotificationDisplayItem> _allItems = [];
@@ -53,11 +65,10 @@ public partial class NotificationsPage : ContentPage
                 _allItems.Add(new NotificationDisplayItem(n));
             }
 
-            // Include any foreground push notifications captured locally if not already synced from server
             foreach (var local in LoadLocalForegroundPushes())
             {
                 bool alreadyOnServer = _allItems.Any(s =>
-                    s.DisplayTitle.Contains(local.Title, StringComparison.OrdinalIgnoreCase) &&
+                    s.DisplayTitle.Contains(StripChannelPrefix(local.Title), StringComparison.OrdinalIgnoreCase) &&
                     Math.Abs((s.TimestampUtc - local.Timestamp).TotalMinutes) < 5);
 
                 if (!alreadyOnServer)
@@ -96,11 +107,14 @@ public partial class NotificationsPage : ContentPage
         }
 
         int unreadCount = _allItems.Count(i => i.IsUnread);
+        int readCount = _allItems.Count(i => i.IsRead);
+
         UnreadSummaryLabel.Text = unreadCount == 0
             ? $"All caught up ({_allItems.Count} total)"
             : $"{unreadCount} unread • {_allItems.Count} total";
 
         MarkAllReadButton.IsEnabled = unreadCount > 0;
+        ClearReadButton.IsEnabled = readCount > 0;
     }
 
     private void OnFilterClicked(object sender, EventArgs e)
@@ -153,6 +167,89 @@ public partial class NotificationsPage : ContentPage
         await _databaseService.MarkAllNotificationsReadAsync();
     }
 
+    private void OnDeleteNotificationInvoked(object sender, EventArgs e)
+    {
+        if (sender is not SwipeItem { CommandParameter: NotificationDisplayItem item })
+            return;
+
+        DeleteNotification(item);
+    }
+
+    private async void OnClearReadClicked(object sender, EventArgs e)
+    {
+        var readItems = _allItems.Where(i => i.IsRead).ToList();
+        if (readItems.Count == 0)
+            return;
+
+        bool confirm = await DisplayAlert(
+            "Clear Read Notifications",
+            $"Remove {readItems.Count} read notification(s)?",
+            "Clear",
+            "Cancel");
+
+        if (!confirm)
+            return;
+
+        foreach (var item in readItems)
+        {
+            _allItems.Remove(item);
+            RemoveLocalForegroundPush(item);
+        }
+
+        ApplyFilterAndSummary();
+    }
+
+    private void DeleteNotification(NotificationDisplayItem item)
+    {
+        _allItems.Remove(item);
+        RemoveLocalForegroundPush(item);
+        ApplyFilterAndSummary();
+    }
+
+    private static string GetCurrentUserScope()
+    {
+        foreach (var key in UserScopePreferenceKeys)
+        {
+            var value = Preferences.Default.Get(key, string.Empty);
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim().ToLowerInvariant();
+            }
+        }
+
+        return "default";
+    }
+
+    private static string GetScopedForegroundPushKey() =>
+        $"{LocalForegroundPushKeyPrefix}_{GetCurrentUserScope()}";
+
+    private static string StripChannelPrefix(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+            return string.Empty;
+
+        return title.StartsWith("🔔 ", StringComparison.Ordinal) || title.StartsWith("✉️ ", StringComparison.Ordinal)
+            ? title[2..].TrimStart()
+            : title;
+    }
+
+    private static void RemoveLocalForegroundPush(NotificationDisplayItem item)
+    {
+        var list = LoadLocalForegroundPushes();
+        if (list.Count == 0)
+            return;
+
+        int removed = list.RemoveAll(local =>
+            string.Equals(StripChannelPrefix(local.Title), item.DisplayTitle, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(local.Description, item.Description, StringComparison.Ordinal) &&
+            Math.Abs((local.Timestamp - item.TimestampUtc).TotalMinutes) < 5);
+
+        if (removed > 0)
+        {
+            Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
+        }
+    }
+
     private async void OnNotificationSelected(object sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not NotificationDisplayItem item)
@@ -203,14 +300,14 @@ public partial class NotificationsPage : ContentPage
         if (list.Count > 30)
             list.RemoveRange(30, list.Count - 30);
 
-        Preferences.Default.Set(LocalForegroundPushKey, JsonSerializer.Serialize(list));
+        Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
     }
 
     private static List<AppNotification> LoadLocalForegroundPushes()
     {
         try
         {
-            var raw = Preferences.Default.Get(LocalForegroundPushKey, string.Empty);
+            var raw = Preferences.Default.Get(GetScopedForegroundPushKey(), string.Empty);
             return string.IsNullOrWhiteSpace(raw)
                 ? []
                 : JsonSerializer.Deserialize<List<AppNotification>>(raw) ?? [];
@@ -222,7 +319,7 @@ public partial class NotificationsPage : ContentPage
     }
 
     private static void ClearLocalForegroundPushes() =>
-        Preferences.Default.Remove(LocalForegroundPushKey);
+        Preferences.Default.Remove(GetScopedForegroundPushKey());
 }
 
 public sealed class NotificationDisplayItem : INotifyPropertyChanged
