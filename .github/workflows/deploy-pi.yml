@@ -1,0 +1,64 @@
+name: Deploy API to Pi
+
+on:
+  push:
+    branches: [alex]
+    paths:
+      - CommUnity.Api/**
+      - CommUnity.Shared/**
+      - .github/workflows/deploy-pi.yml
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: pi-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/alex'
+    runs-on: ubuntu-latest
+    environment: pi-production
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Check migrations
+        run: dotnet run --project CommUnity.Api/CommUnity.Api.csproj -c Release --no-launch-profile -- --check-migrations
+
+      - name: Build Pi package
+        run: |
+          dotnet publish CommUnity.Api/CommUnity.Api.csproj -c Release -r linux-arm64 --self-contained true -o "$RUNNER_TEMP/pi-publish"
+          tar -czf "$RUNNER_TEMP/community-api-linux-arm64.tar.gz" -C "$RUNNER_TEMP/pi-publish" .
+
+      - name: Connect to Pi tailnet
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ vars.TS_CLIENT_ID }}
+          audience: ${{ vars.TS_AUDIENCE }}
+          tags: tag:community-ci
+          ping: ${{ vars.PI_TAILSCALE_HOST }}
+
+      - name: Apply update
+        env:
+          PI_HOST: ${{ vars.PI_TAILSCALE_HOST }}
+          PI_HOST_KEY: ${{ vars.PI_SSH_HOST_KEY }}
+          PI_SSH_KEY: ${{ secrets.PI_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$PI_SSH_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$PI_HOST_KEY" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          ssh -T -i "$HOME/.ssh/id_ed25519" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15 \
+            "community-deploy@$PI_HOST" < "$RUNNER_TEMP/community-api-linux-arm64.tar.gz"
