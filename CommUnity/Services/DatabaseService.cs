@@ -295,7 +295,16 @@ public class DatabaseService
             IsActive = isActive,
             RequestId = requestId
         });
-        response.EnsureSuccessStatusCode();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            var body = string.Empty;
+            try { body = await response.Content.ReadAsStringAsync(); } catch { }
+            System.Diagnostics.Debug.WriteLine(
+                $"[ApplyRewardAsync {(int)response.StatusCode}] ActionKey={actionKey} | Body={body}");
+            response.EnsureSuccessStatusCode();
+        }
+
         return await response.Content.ReadFromJsonAsync<RewardResult>(_jsonOptions)
             ?? throw new JsonException("The API returned no reward result.");
     }
@@ -1052,15 +1061,20 @@ public class DatabaseService
     public async Task<List<AppNotification>> GetNotificationsAsync(bool forceRefresh = false)
     {
         if (_httpClient.DefaultRequestHeaders.Authorization is null)
+        {
+            System.Diagnostics.Debug.WriteLine("[GetNotificationsAsync] No auth token set.");
             return new List<AppNotification>();
+        }
 
         try
         {
-            return await GetCachedListAsync<AppNotification>("api/Notifications", forceRefresh, TimeSpan.FromMinutes(2));
+            var items = await GetCachedListAsync<AppNotification>("api/Notifications", forceRefresh, TimeSpan.FromMinutes(2));
+            System.Diagnostics.Debug.WriteLine($"[GetNotificationsAsync] Loaded {items.Count} notifications from server.");
+            return items;
         }
-        catch
+        catch (Exception ex)
         {
-            // Gracefully return empty list if backend notifications endpoint is not yet deployed
+            System.Diagnostics.Debug.WriteLine($"[GetNotificationsAsync ERROR]: {ex}");
             return new List<AppNotification>();
         }
     }
