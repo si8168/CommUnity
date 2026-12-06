@@ -91,7 +91,6 @@ public partial class Home : ContentPage
 
     private IDispatcherTimer? _tickerTimer;
     private IDispatcherTimer? _wellnessTimer;
-    private CancellationTokenSource? _pointsToastCts;
 
     private readonly string[] _stickyColors =
     [
@@ -666,6 +665,7 @@ public partial class Home : ContentPage
         }
 
         int previousBalance = _unityPoints;
+        int knownBalance = UserSession.CurrentUser.PointsBalance;
         try
         {
             int serverPoints = await _databaseService.GetMyPointsAsync();
@@ -675,19 +675,12 @@ public partial class Home : ContentPage
             UpdatePointsAndBadgeDisplays();
 
             int diff = _unityPoints - previousBalance;
-            string? pendingReason = UnityPointsNotificationService.ConsumePendingPointsReason(UserSession.CurrentUser);
-
-            if (!string.IsNullOrWhiteSpace(pendingReason))
-            {
-                int bannerDelta = diff != 0 ? diff : 5;
-                ShowPointsBanner(bannerDelta, $"from {pendingReason}");
-            }
-            else if (diff != 0 && previousBalance > 0)
+            if (diff != 0 && previousBalance > 0 && _unityPoints != knownBalance)
             {
                 string sourceText = diff > 0
                     ? "from a community or admin update"
                     : "from an admin adjustment";
-                ShowPointsBanner(diff, sourceText);
+                (Shell.Current as AppShell)?.ShowPointsBanner(diff, sourceText);
             }
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
@@ -695,12 +688,6 @@ public partial class Home : ContentPage
             System.Diagnostics.Debug.WriteLine($"[Points refresh failed]: {ex.Message}");
             _unityPoints = Math.Max(0, UserSession.CurrentUser.PointsBalance);
             UpdatePointsAndBadgeDisplays();
-
-            string? pendingReason = UnityPointsNotificationService.ConsumePendingPointsReason(UserSession.CurrentUser);
-            if (!string.IsNullOrWhiteSpace(pendingReason))
-            {
-                ShowPointsBanner(5, $"from {pendingReason}");
-            }
         }
     }
 
@@ -729,18 +716,14 @@ public partial class Home : ContentPage
             SavePersistedState();
             UpdatePointsAndBadgeDisplays();
 
-            int awardedDelta = result.Delta != 0 ? result.Delta : (result.FirstAction ? 5 : 0);
-            if (awardedDelta != 0)
+            if (result.Delta > 0)
             {
-                ShowPointsBanner(awardedDelta, $"from {actionLabel}");
-                if (awardedDelta > 0)
-                {
-                    UnityPointsNotificationService.NotifyPointsAwarded(
-                        UserSession.CurrentUser,
-                        awardedDelta,
-                        actionLabel,
-                        "//Home");
-                }
+                (Shell.Current as AppShell)?.ShowPointsBanner(result.Delta, $"from {actionLabel}");
+                UnityPointsNotificationService.NotifyPointsAwarded(
+                    UserSession.CurrentUser,
+                    result.Delta,
+                    actionLabel,
+                    "//Home");
             }
         }
         catch (Exception ex)
@@ -748,67 +731,6 @@ public partial class Home : ContentPage
             System.Diagnostics.Debug.WriteLine($"[Reward apply failed for '{actionKey}']: {ex}");
             await RefreshPointsAsync();
         }
-    }
-
-    private async void ShowPointsBanner(int delta, string sourceText)
-    {
-        if (delta == 0)
-            return;
-
-        _pointsToastCts?.Cancel();
-        var cts = new CancellationTokenSource();
-        _pointsToastCts = cts;
-
-        bool isGain = delta > 0;
-        PointsToastIconLabel.Text = isGain ? "✦" : "⚠️";
-        PointsToastIconLabel.TextColor = isGain
-            ? Color.FromArgb("#D97706")
-            : ResolveThemeColor("SettingsDangerColor", Color.FromArgb("#DC2626"));
-
-        PointsToastBanner.Stroke = isGain
-            ? ResolveThemeColor("ThemeAccentColor", Color.FromArgb("#9880E5"))
-            : ResolveThemeColor("SettingsDangerColor", Color.FromArgb("#DC2626"));
-
-        string cleanSource = sourceText.Trim();
-        PointsToastMessageLabel.Text = isGain
-            ? $"+{delta} Unity Points added {cleanSource}."
-            : $"{Math.Abs(delta)} Unity Points deducted {cleanSource}.";
-
-        PointsToastBanner.IsVisible = true;
-        PointsToastBanner.TranslationY = -16;
-        PointsToastBanner.Opacity = 0;
-
-        await Task.WhenAll(
-            PointsToastBanner.FadeTo(1, 200, Easing.CubicOut),
-            PointsToastBanner.TranslateTo(0, 0, 200, Easing.CubicOut));
-
-        try
-        {
-            await Task.Delay(TimeSpan.FromSeconds(4), cts.Token);
-            await HidePointsBannerAsync();
-        }
-        catch (TaskCanceledException)
-        {
-            // Dismissed manually or superseded by a newer banner
-        }
-    }
-
-    private async Task HidePointsBannerAsync()
-    {
-        if (!PointsToastBanner.IsVisible)
-            return;
-
-        await Task.WhenAll(
-            PointsToastBanner.FadeTo(0, 180, Easing.CubicIn),
-            PointsToastBanner.TranslateTo(0, -12, 180, Easing.CubicIn));
-
-        PointsToastBanner.IsVisible = false;
-    }
-
-    private async void OnDismissPointsToastClicked(object sender, EventArgs e)
-    {
-        _pointsToastCts?.Cancel();
-        await HidePointsBannerAsync();
     }
 
     private void StartTickerAutoCycle()

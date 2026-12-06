@@ -11,7 +11,6 @@ public static class UnityPointsNotificationService
 
     private const string GuestPointsKey = "CommUnity_GuestPoints";
     private const string UserBadgeKeyPrefix = "CommUnity_UserBadge_v2_";
-    private const string PendingReasonKeyPrefix = "CommUnity_PendingPointsReason_v1_";
 
     private static string? GetPrimaryUserKey(int? userId, string? username)
     {
@@ -22,32 +21,7 @@ public static class UnityPointsNotificationService
         return null;
     }
 
-    private static string GetScopeKey(User? user) =>
-        GetPrimaryUserKey(user?.Id, user?.Username) ?? "guest";
-
     private static string BadgeStorageKey(string userKey) => $"{UserBadgeKeyPrefix}{userKey}";
-
-    private static string PendingReasonStorageKey(string scopeKey) => $"{PendingReasonKeyPrefix}{scopeKey}";
-
-    public static void SetPendingPointsReason(User? user, string reason)
-    {
-        if (string.IsNullOrWhiteSpace(reason))
-            return;
-
-        Preferences.Default.Set(PendingReasonStorageKey(GetScopeKey(user)), reason.Trim());
-    }
-
-    public static string? ConsumePendingPointsReason(User? user)
-    {
-        string key = PendingReasonStorageKey(GetScopeKey(user));
-        string? reason = Preferences.Default.Get<string?>(key, null);
-        if (!string.IsNullOrWhiteSpace(reason))
-        {
-            Preferences.Default.Remove(key);
-            return reason.Trim();
-        }
-        return null;
-    }
 
     public static void NotifyPointsAwarded(User? user, int delta, string reason, string? targetRoute = null)
     {

@@ -67,10 +67,7 @@ public partial class CreateCareRequestPage : ContentPage
             };
 
             await _databaseService.SaveCareRequestAsync(careRequest);
-            UnityPointsNotificationService.SetPendingPointsReason(
-                UserSession.CurrentUser,
-                "posting a care request");
-
+            int awardedDelta = 0;
             if (UserSession.CurrentUser is not null)
             {
                 try
@@ -82,12 +79,12 @@ public partial class CreateCareRequestPage : ContentPage
                         UserSession.CurrentUser,
                         UserSession.CurrentUser.PointsBalance);
 
-                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
-                    if (awardedDelta > 0)
+                    if (reward.Delta > 0)
                     {
+                        awardedDelta = reward.Delta;
                         UnityPointsNotificationService.NotifyPointsAwarded(
                             UserSession.CurrentUser,
-                            awardedDelta,
+                            reward.Delta,
                             "posting a care request",
                             "//CareRequests");
                     }
@@ -102,6 +99,7 @@ public partial class CreateCareRequestPage : ContentPage
                 latitude.HasValue ? "Your request can now appear on the community map."
                                   : "Your request was saved without a map pin.", "OK");
             await Shell.Current.GoToAsync("..");
+            (Shell.Current as AppShell)?.ShowPointsBanner(awardedDelta, "from posting a care request");
         }
         catch (HttpRequestException ex)
         {

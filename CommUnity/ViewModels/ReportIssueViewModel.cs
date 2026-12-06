@@ -306,10 +306,7 @@ public class ReportIssueViewModel : BindableObject
 
             int savedReportId = await _databaseService.SaveReportAsync(newReport);
             reportSaved = true;
-
-            UnityPointsNotificationService.SetPendingPointsReason(
-                UserSession.CurrentUser,
-                "posting a report");
+            int awardedDelta = 0;
 
             if (UserSession.CurrentUser is not null)
             {
@@ -324,12 +321,12 @@ public class ReportIssueViewModel : BindableObject
                         UserSession.CurrentUser,
                         UserSession.CurrentUser.PointsBalance);
 
-                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
-                    if (awardedDelta > 0)
+                    if (reward.Delta > 0)
                     {
+                        awardedDelta = reward.Delta;
                         UnityPointsNotificationService.NotifyPointsAwarded(
                             UserSession.CurrentUser,
-                            awardedDelta,
+                            reward.Delta,
                             "posting a report",
                             "//Map");
                     }
@@ -355,6 +352,7 @@ public class ReportIssueViewModel : BindableObject
                     latitude.HasValue
                         ? "Your community report has been submitted and can appear on the map."
                         : "Your community report has been submitted without a map pin.", "OK");
+                (Shell.Current as AppShell)?.ShowPointsBanner(awardedDelta, "from posting a report");
             }
         }
         catch (Exception ex)

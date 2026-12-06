@@ -127,13 +127,10 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
         CompleteTaskButton.IsEnabled = false;
         try
         {
+            int awardedDelta = 0;
             var completed = await _databaseService.TryCompleteVolunteerTaskAsync(_task.Id, _session.CurrentUserEmail);
             if (completed)
             {
-                UnityPointsNotificationService.SetPendingPointsReason(
-                    UserSession.CurrentUser,
-                    "completing a volunteer task");
-
                 if (UserSession.CurrentUser is not null)
                 {
                     try
@@ -146,6 +143,10 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
                         UnityPointsNotificationService.SetBalanceForUser(
                             UserSession.CurrentUser,
                             UserSession.CurrentUser.PointsBalance);
+                        awardedDelta = reward.Delta;
+                        UnityPointsNotificationService.NotifyPointsAwarded(
+                            UserSession.CurrentUser, reward.Delta,
+                            "completing a volunteer task", "//VolunteerTasks");
                     }
                     catch (Exception rewardEx)
                     {
@@ -158,6 +159,7 @@ public partial class TaskDetailsPage : ContentPage, IQueryAttributable
             await DisplayAlert(completed ? "Task completed" : "Task unchanged",
                 completed ? "Thank you! Your task is now marked completed." :
                     "Only the assigned volunteer can complete an in-progress task.", "OK");
+            (Shell.Current as AppShell)?.ShowPointsBanner(awardedDelta, "from completing a volunteer task");
         }
         catch (Exception)
         {

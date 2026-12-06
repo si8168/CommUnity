@@ -62,10 +62,7 @@ public partial class CreateVolunteerTaskPage : ContentPage
                 Status = "Pending"
             });
 
-            UnityPointsNotificationService.SetPendingPointsReason(
-                UserSession.CurrentUser,
-                "posting a volunteer task");
-
+            int awardedDelta = 0;
             if (UserSession.CurrentUser is not null)
             {
                 try
@@ -77,12 +74,12 @@ public partial class CreateVolunteerTaskPage : ContentPage
                         UserSession.CurrentUser,
                         UserSession.CurrentUser.PointsBalance);
 
-                    int awardedDelta = reward.Delta > 0 ? reward.Delta : (reward.FirstAction ? 5 : 0);
-                    if (awardedDelta > 0)
+                    if (reward.Delta > 0)
                     {
+                        awardedDelta = reward.Delta;
                         UnityPointsNotificationService.NotifyPointsAwarded(
                             UserSession.CurrentUser,
-                            awardedDelta,
+                            reward.Delta,
                             "posting a volunteer task",
                             "//VolunteerTasks");
                     }
@@ -95,6 +92,7 @@ public partial class CreateVolunteerTaskPage : ContentPage
 
             await DisplayAlert("Task published", "Volunteers can now find this task on the board.", "OK");
             await Shell.Current.GoToAsync("..");
+            (Shell.Current as AppShell)?.ShowPointsBanner(awardedDelta, "from posting a volunteer task");
         }
         catch (Exception)
         {

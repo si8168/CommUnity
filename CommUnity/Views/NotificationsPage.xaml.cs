@@ -186,7 +186,7 @@ public partial class NotificationsPage : ContentPage
             item.IsRead = true;
         }
 
-        ClearLocalForegroundPushes();
+        MarkAllLocalForegroundPushesRead();
         ApplyFilterAndSummary();
         await _databaseService.MarkAllNotificationsReadAsync();
     }
@@ -285,6 +285,27 @@ public partial class NotificationsPage : ContentPage
         }
     }
 
+    private static void MarkLocalForegroundPushRead(NotificationDisplayItem item)
+    {
+        var list = LoadLocalForegroundPushes();
+        var local = list.FirstOrDefault(candidate =>
+            string.Equals(StripChannelPrefix(candidate.Title), item.DisplayTitle, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(candidate.Description, item.Description, StringComparison.Ordinal) &&
+            Math.Abs((candidate.Timestamp - item.TimestampUtc).TotalMinutes) < 5);
+        if (local is null) return;
+
+        local.IsRead = true;
+        Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
+    }
+
+    private static void MarkAllLocalForegroundPushesRead()
+    {
+        var list = LoadLocalForegroundPushes();
+        foreach (var local in list)
+            local.IsRead = true;
+        Preferences.Default.Set(GetScopedForegroundPushKey(), JsonSerializer.Serialize(list));
+    }
+
     private async void OnNotificationSelected(object sender, SelectionChangedEventArgs e)
     {
         if (e.CurrentSelection.FirstOrDefault() is not NotificationDisplayItem item)
@@ -300,6 +321,10 @@ public partial class NotificationsPage : ContentPage
             if (item.Id > 0)
             {
                 await _databaseService.MarkNotificationReadAsync(item.Id);
+            }
+            else
+            {
+                MarkLocalForegroundPushRead(item);
             }
         }
 
@@ -363,9 +388,6 @@ public partial class NotificationsPage : ContentPage
             return [];
         }
     }
-
-    private static void ClearLocalForegroundPushes() =>
-        Preferences.Default.Remove(GetScopedForegroundPushKey());
 }
 
 public sealed class NotificationDisplayItem : INotifyPropertyChanged

@@ -12,7 +12,7 @@ namespace CommUnity.Api.Controllers;
 [Route("api/rewards")]
 public sealed class RewardsController(CommUnityDbContext database) : ControllerBase
 {
-    private const int ActionRewardPoints = 5;
+    private static readonly int[] RewardOptions = [4, 2, 0, 0];
 
     public sealed record RewardRequest(string ActionKey, bool IsActive, Guid RequestId);
     public sealed record RewardResult(int PointsBalance, int Delta, bool IsActive, bool FirstAction);
@@ -45,8 +45,18 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
         {
             if (!action.HasRolled)
             {
+                if (request.ActionKey.StartsWith("task-complete:", StringComparison.Ordinal))
+                {
+                    int taskId = int.Parse(request.ActionKey["task-complete:".Length..]);
+                    string? email = User.FindFirstValue(ClaimTypes.Email);
+                    if (string.IsNullOrWhiteSpace(email) || !await database.VolunteerTasks.AnyAsync(
+                            task => task.Id == taskId && task.Status == "Completed" &&
+                                task.AssignedVolunteerEmail == email, cancellationToken))
+                        return Forbid();
+                }
+
                 firstAction = true;
-                delta = ActionRewardPoints;
+                delta = RewardOptions[Random.Shared.Next(RewardOptions.Length)];
                 action.HasRolled = true;
             }
             action.IsActive = true;
@@ -92,6 +102,8 @@ public sealed class RewardsController(CommUnityDbContext database) : ControllerB
                 => key.Length > "care:".Length,
             _ when isActive && key.StartsWith("volunteer:", StringComparison.Ordinal)
                 => key.Length > "volunteer:".Length,
+            _ when isActive && key.StartsWith("task-complete:", StringComparison.Ordinal)
+                => int.TryParse(key["task-complete:".Length..], out int taskId) && taskId > 0,
             _ when isActive && key.StartsWith("pin:note-", StringComparison.Ordinal)
                 => Guid.TryParseExact(key[9..], "N", out _),
             _ when key.StartsWith("bulletin:note-", StringComparison.Ordinal)
