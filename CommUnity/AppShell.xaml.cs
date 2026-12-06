@@ -134,6 +134,14 @@ namespace CommUnity
             _navigationBar!.RefreshForNavigation();
         }
 
+        public void ShowPointsBanner(int delta, string sourceText)
+        {
+            if (delta == 0) return;
+            AddNavigationBar();
+            if (CurrentPage is ContentPage { Content: NavigationHost host })
+                host.PointsBanner.Show(delta, sourceText);
+        }
+
         private void EnsureNavigationControls()
         {
             if (_navigationBar is not null)
@@ -226,6 +234,7 @@ namespace CommUnity
         private sealed class NavigationHost : Grid
         {
             private readonly RowDefinition _headerRow = new(new GridLength(0));
+            public Controls.PointsBanner PointsBanner { get; } = new();
             private bool _galaxyImagesAdded;
             private readonly Controls.ProfileTitleView _galaxyHeader = new()
             {
@@ -270,6 +279,9 @@ namespace CommUnity
 
                 Grid.SetRow(_galaxyHeader, 0);
                 Children.Add(_galaxyHeader);
+
+                Grid.SetRow(PointsBanner, 2);
+                Children.Add(PointsBanner);
             }
 
             public void SetGalaxy(bool isGalaxy, Controls.ITopBarActionPage? actionPage)

@@ -48,9 +48,6 @@ public partial class ReportIssuePage : ContentPage
 
     private async void OnReportSubmitted(object? sender, EventArgs e)
     {
-        UnityPointsNotificationService.SetPendingPointsReason(
-            UserSession.CurrentUser,
-            "posting a report");
         await LocationPicker.StartAsync(true);
     }
 
