@@ -1,37 +1,60 @@
-using CommUnity.Shared.Models;
+using System.Globalization;
+using CommUnity.Helpers;
+using CommUnity.Services;
+using CommUnity.ViewModels;
 
 namespace CommUnity.Views;
 
 public partial class ReportIssuePage : ContentPage
 {
-    private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
+    private readonly ReportIssueViewModel _viewModel;
 
-    public ReportIssuePage(DatabaseService databaseService)
+    public ReportIssuePage(ReportIssueViewModel viewModel, BackgroundDataSyncService backgroundSync)
     {
         InitializeComponent();
-        _databaseService = databaseService;
-    }
-
-    private async void OnTakePhotoClicked(object sender, EventArgs e)
-    {
-        // Placeholder for Task 2.4 Camera Integration
-        await DisplayAlert("Camera", "Camera integration ready for Sprint 2!", "OK");
-    }
-
-    private async void OnSubmitReportClicked(object sender, EventArgs e)
-    {
-        var report = new Report
+        _viewModel = viewModel;
+        _backgroundSync = backgroundSync;
+        BindingContext = viewModel;
+        LocationPicker.LocationChanged += (_, _) =>
         {
-            Title = TitleEntry.Text,
-            Description = DescriptionEditor.Text,
-            Category = CategoryPicker.SelectedItem?.ToString() ?? "General",
-            Latitude = -36.8485, // Default Auckland placeholder until GPS spike
-            Longitude = 174.7633,
-            DateSubmitted = DateTime.UtcNow
+            _viewModel.Latitude = LocationPicker.SelectedLatitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
+            _viewModel.Longitude = LocationPicker.SelectedLongitude?.ToString("R", CultureInfo.InvariantCulture) ?? string.Empty;
         };
+        _viewModel.ReportSubmitted += OnReportSubmitted;
+    }
 
-        await _databaseService.SaveReportAsync(report);
-        await DisplayAlert("Success", "Issue reported successfully to local database!", "OK");
-        await Shell.Current.GoToAsync("..");
+    protected override async void OnAppearing()
+    {
+        base.OnAppearing();
+        _backgroundSync.ReportsUpdated += OnBackgroundReportsUpdated;
+        var locationTask = LocationPicker.StartAsync(true);
+        await _viewModel.LoadReportsAsync();
+        await locationTask;
+    }
+
+    protected override void OnDisappearing()
+    {
+        _backgroundSync.ReportsUpdated -= OnBackgroundReportsUpdated;
+        base.OnDisappearing();
+    }
+
+    private void OnBackgroundReportsUpdated(object? sender, EventArgs e) =>
+        MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (Shell.Current?.CurrentPage == this)
+                await _viewModel.LoadReportsAsync();
+        });
+
+    private async void OnReportSubmitted(object? sender, EventArgs e)
+    {
+        await LocationPicker.StartAsync(true);
+    }
+
+    private async void OnRecentReportTapped(object sender, TappedEventArgs e)
+    {
+        if (e.Parameter is int id && id > 0)
+            await Shell.Current.GoToAsync(nameof(ReportDetailsPage),
+                new Dictionary<string, object> { ["ReportId"] = id });
     }
 }

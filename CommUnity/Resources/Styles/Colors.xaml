@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
 <ResourceDictionary 
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -6,23 +6,53 @@
 
     <!-- Note: For Android please see also Platforms\Android\Resources\values\colors.xml -->
 
-    <Color x:Key="Primary">#512BD4</Color>
-    <Color x:Key="PrimaryDark">#ac99ea</Color>
+    <Color x:Key="Primary">#326FA8</Color>
+    <Color x:Key="PrimaryDark">#77B8E8</Color>
     <Color x:Key="PrimaryDarkText">#242424</Color>
-    <Color x:Key="Secondary">#DFD8F7</Color>
-    <Color x:Key="SecondaryDarkText">#9880e5</Color>
-    <Color x:Key="Tertiary">#2B0B98</Color>
+    <Color x:Key="Secondary">#E3EEF6</Color>
+    <Color x:Key="SecondaryDarkText">#77B8E8</Color>
+    <Color x:Key="Tertiary">#1F5A91</Color>
+
+    <Color x:Key="MapReportColor">#D64C3E</Color>
+    <Color x:Key="MapCareRequestColor">#3875D7</Color>
+    <Color x:Key="MapLocationColor">#21845D</Color>
 
     <!-- Live theme roles; ThemeColorService replaces these when a palette or mode changes. -->
     <Color x:Key="ThemeBackgroundColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="ThemePageBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ThemeHeroCardBrush" Color="#F1EEFC" />
+    <x:Boolean x:Key="ThemeHalloweenVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeNewYearsVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeEasterVisible">False</x:Boolean>
+    <Color x:Key="ThemeEasterEggPink">#C97EAE</Color>
+    <Color x:Key="ThemeEasterEggYellow">#C7A740</Color>
+    <Color x:Key="ThemeEasterEggMint">#5C9C81</Color>
+    <x:Boolean x:Key="ThemeSparklesVisible">False</x:Boolean>
+    <Color x:Key="ThemeSparkleColor">#8264C8</Color>
+    <x:Boolean x:Key="ThemeTidepoolVisible">False</x:Boolean>
+    <Color x:Key="ThemeTidepoolRippleColor">#41B4AE</Color>
+    <x:Boolean x:Key="ThemeGalaxyVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeGalaxyDarkVisible">False</x:Boolean>
+    <x:Boolean x:Key="ThemeGalaxyLightVisible">False</x:Boolean>
+    <Color x:Key="ThemeGalaxyScrimColor">Transparent</Color>
+    <Color x:Key="ThemeAuthPanelColor">Transparent</Color>
+    <Color x:Key="ThemeAuthFieldColor">Transparent</Color>
+    <Color x:Key="ThemeProfileBackgroundColor">#E3EEF6</Color>
     <Color x:Key="ThemeTextColor">#512BD4</Color>
     <Color x:Key="ThemeSurfaceColor">#F1EEFC</Color>
     <Color x:Key="ThemeBorderColor">#B5A6EC</Color>
+    <SolidColorBrush x:Key="ThemeBorderBrush" Color="#B5A6EC" />
+    <SolidColorBrush x:Key="ThemeAccentBorderBrush" Color="#9880E5" />
+    <SolidColorBrush x:Key="ThemeDangerBorderBrush" Color="#B3261E" />
     <Color x:Key="ThemeMutedTextColor">#7455DD</Color>
     <Color x:Key="ThemeAccentColor">#9880E5</Color>
+    <Color x:Key="ThemeButtonBorderColor">#9880E5</Color>
+    <x:Double x:Key="ThemeButtonBorderWidth">0</x:Double>
     <Color x:Key="ThemeButtonTextColor">#172B54</Color>
     <Color x:Key="ThemeLinkColor">#512BD4</Color>
     <Color x:Key="ThemeDisabledColor">#E0D9F7</Color>
+    <Color x:Key="ThemeLockOverlayColor">#B8E0D9F7</Color>
+    <Color x:Key="ThemeLockBadgeColor">#E6FFFFFF</Color>
     <Color x:Key="ThemeDisabledTextColor">#7455DD</Color>
     <Color x:Key="ToggleOnColor">#512BD4</Color>
     <Color x:Key="ToggleOffColor">#E0D9F7</Color>
@@ -37,11 +67,15 @@
     <!-- Navigation colors are resources so a future theme can replace them. -->
     <Color x:Key="NavigationBarColor">#3F20A9</Color>
     <Color x:Key="NavigationBorderColor">#3F20A9</Color>
+    <SolidColorBrush x:Key="NavigationBorderBrush" Color="#3F20A9" />
     <Color x:Key="NavigationTileColor">#6C52BD</Color>
     <Color x:Key="NavigationSelectedTileColor">#F2EDFF</Color>
     <Color x:Key="NavigationSelectedTextColor">#3F20A9</Color>
     <Color x:Key="NavigationTextColor">#FFFFFF</Color>
     <Color x:Key="NavigationReportColor">#A32887</Color>
+    <SolidColorBrush x:Key="NavigationReportBrush" Color="#A32887" />
+    <Color x:Key="NavigationReportTextColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="NavigationReportOutlineBrush" Color="#FFFFFF" />
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>

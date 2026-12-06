@@ -1,41 +1,74 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.LoginPage"
              Title="Login" Shell.NavBarIsVisible="False"
-             BackgroundColor="{DynamicResource SettingsBackgroundColor}">
-    <ScrollView>
-        <VerticalStackLayout Padding="24,28" Spacing="18" MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center"> 
-            <Label Style="{StaticResource AuthLabel}" Text="CommUnity" FontSize="22" HorizontalOptions="Center" />
-            <VerticalStackLayout Spacing="6">
-                <Label Style="{StaticResource AuthLabel}" Text="Slogan here?" FontSize="12" CharacterSpacing="1" TextColor="{DynamicResource SettingsAccentColor}" />
-                <!-- Your people. Your place. (Idk it sounded cool but i'm just gonna leave it here for now)-->
-                <Label Style="{StaticResource AuthLabel}" Text="Super crazy title text" FontSize="34" />
-                <Label Style="{StaticResource AuthLabel}" Text="Some cool text here" FontSize="15" Opacity="0.75" />
-            </VerticalStackLayout>
-            <VerticalStackLayout x:Name="AuthForm" Spacing="12">
-                <Label Style="{StaticResource AuthLabel}" Text="Email address" FontSize="13" />
-                <Border Style="{StaticResource AuthField}">
-                    <Entry Style="{StaticResource AuthEntry}" x:Name="EmailEntry" Placeholder="cool.guy@example.com" Keyboard="Email" ReturnType="Next" Completed="OnEmailCompleted" />
-                </Border>
-                <Label Style="{StaticResource AuthLabel}" Text="Password" FontSize="13" />
-                <Border Style="{StaticResource AuthField}">
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Entry Style="{StaticResource AuthEntry}" x:Name="PasswordEntry" Placeholder="SuperS3cretPa$sw0rd1" IsPassword="True" ReturnType="Go" Completed="OnLoginClicked" />
-                        <Button x:Name="PasswordToggle" Grid.Column="1" Text="Show" Clicked="OnTogglePasswordClicked" Style="{StaticResource AuthLink}" />
-                    </Grid>
-                </Border>
-                <Label Style="{StaticResource AuthLabel}" x:Name="ErrorLabel" IsVisible="False" TextColor="{DynamicResource SettingsDangerColor}" FontSize="13" />
-                <Button x:Name="SubmitButton" Text="Log in" Clicked="OnLoginClicked" Style="{StaticResource AuthPrimary}" Margin="0,6,0,0" />
-                <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,4">
-                    <BoxView HeightRequest="1" Opacity="0.2" BackgroundColor="{DynamicResource SettingsTextColor}" />
-                    <Label Style="{StaticResource AuthLabel}" Grid.Column="1" Text="or explore first" FontSize="12" Opacity="0.65" />
-                    <BoxView Grid.Column="2" HeightRequest="1" Opacity="0.2" BackgroundColor="{DynamicResource SettingsTextColor}" />
-                </Grid>
-                <Button Text="Continue as guest" Clicked="OnContinueAsGuestClicked" Style="{StaticResource AuthSecondary}" />
-                <Button Text="Create an account" Clicked="OnGoToSignupClicked" Style="{StaticResource AuthLink}" />
-            </VerticalStackLayout>
-            <Label Style="{StaticResource AuthLabel}" Text="Something something cool text here? (Please replace me)" FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
-        </VerticalStackLayout>
-    </ScrollView>
+             Background="{DynamicResource ThemePageBackgroundBrush}">
+    <Grid>
+        <Image Source="galaxy_background.png" Aspect="AspectFill" InputTransparent="True"
+               IsVisible="{DynamicResource ThemeGalaxyDarkVisible}" />
+        <Image Source="galaxy_background_light.png" Aspect="AspectFill" InputTransparent="True"
+               IsVisible="{DynamicResource ThemeGalaxyLightVisible}" />
+        <BoxView InputTransparent="True" IsVisible="{DynamicResource ThemeGalaxyVisible}"
+                 BackgroundColor="{DynamicResource ThemeGalaxyScrimColor}" />
+        <controls:RainbowSparkleBackground />
+        <ScrollView>
+            <Border Margin="12,12" Padding="0" StrokeThickness="0" StrokeShape="RoundRectangle 22"
+                    BackgroundColor="{DynamicResource ThemeAuthPanelColor}"
+                    MaximumWidthRequest="460" HorizontalOptions="Fill" VerticalOptions="Center">
+                <VerticalStackLayout Padding="12,16" Spacing="18">
+                    <HorizontalStackLayout Spacing="12" HorizontalOptions="Center">
+                        <Image Style="{StaticResource CommunityMark}" WidthRequest="56" HeightRequest="47" />
+                        <Label Style="{StaticResource AuthLabel}" Text="CommUnity" FontSize="26"
+                               FontAttributes="Bold" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <VerticalStackLayout Spacing="6">
+                        <Label Style="{StaticResource AuthLabel}" Text="YOUR PEOPLE. YOUR PLACE." FontSize="12"
+                               CharacterSpacing="1" TextColor="{DynamicResource SettingsAccentColor}" />
+                        <Label Style="{StaticResource AuthLabel}" Text="Welcome neighbour" FontSize="34" />
+                        <Label Style="{StaticResource AuthLabel}"
+                               Text="Report street hazards, lend a hand, and stay connected locally."
+                               FontSize="15" Opacity="0.75" />
+                    </VerticalStackLayout>
+                    <VerticalStackLayout x:Name="AuthForm" Spacing="12">
+                        <Label Style="{StaticResource AuthLabel}" Text="Email address" FontSize="13" />
+                        <Border Style="{StaticResource AuthField}">
+                            <Entry Style="{StaticResource AuthEntry}" x:Name="EmailEntry"
+                                   Placeholder="neighbour@community.nz" Keyboard="Email"
+                                   ReturnType="Next" Completed="OnEmailCompleted" />
+                        </Border>
+                        <Label Style="{StaticResource AuthLabel}" Text="Password" FontSize="13" />
+                        <Border Style="{StaticResource AuthField}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Entry Style="{StaticResource AuthEntry}" x:Name="PasswordEntry"
+                                       Placeholder="Enter your password" IsPassword="True"
+                                       ReturnType="Go" Completed="OnLoginClicked" />
+                                <Button x:Name="PasswordToggle" Grid.Column="1" Text="Show"
+                                        Clicked="OnTogglePasswordClicked" Style="{StaticResource AuthLink}" />
+                            </Grid>
+                        </Border>
+                        <Label Style="{StaticResource AuthLabel}" x:Name="ErrorLabel" IsVisible="False"
+                               TextColor="{DynamicResource SettingsDangerColor}" FontSize="13" />
+                        <Button x:Name="SubmitButton" Text="Log in" Clicked="OnLoginClicked"
+                                Style="{StaticResource AuthPrimary}" Margin="0,6,0,0" />
+                        <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="12" Margin="0,4">
+                            <BoxView HeightRequest="1" Opacity="0.2" BackgroundColor="{DynamicResource SettingsTextColor}" />
+                            <Label Style="{StaticResource AuthLabel}" Grid.Column="1" Text="or explore first"
+                                   FontSize="12" Opacity="0.65" />
+                            <BoxView Grid.Column="2" HeightRequest="1" Opacity="0.2"
+                                     BackgroundColor="{DynamicResource SettingsTextColor}" />
+                        </Grid>
+                        <Button Text="Continue as guest" Clicked="OnContinueAsGuestClicked"
+                                Style="{StaticResource AuthSecondary}" />
+                        <Button Text="Create an account" Clicked="OnGoToSignupClicked"
+                                Style="{StaticResource AuthLink}" />
+                    </VerticalStackLayout>
+                    <Label Style="{StaticResource AuthLabel}"
+                           Text="New to the neighbourhood? Create an account or explore as a guest."
+                           FontSize="12" Opacity="0.6" HorizontalTextAlignment="Center" />
+                </VerticalStackLayout>
+            </Border>
+        </ScrollView>
+    </Grid>
 </ContentPage>

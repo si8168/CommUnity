@@ -1,38 +1,80 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             x:Class="CommUnity.Views.CareRequestsPage"
-             Title="Community Care Requests">
-
-    <ContentPage.ToolbarItems>
-        <ToolbarItem Text="New Request" Clicked="OnNewRequestClicked" />
-    </ContentPage.ToolbarItems>
-
-    <RefreshView x:Name="RefreshView" Refreshing="OnRefreshing">
-        <CollectionView x:Name="CareRequestsCollection" Margin="15">
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Frame Padding="15" Margin="0,0,0,10" CornerRadius="10" HasShadow="True">
-                        <VerticalStackLayout Spacing="6">
-                            <!-- Title & Status Header -->
-                            <Grid ColumnDefinitions="*, Auto">
-                                <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold" Grid.Column="0"/>
-                                <Label Text="{Binding Status}" FontSize="12" FontAttributes="Bold" TextColor="Orange" Grid.Column="1" VerticalOptions="Center"/>
-                            </Grid>
-
-                            <!-- Category & Requester Info -->
-                            <HorizontalStackLayout Spacing="10">
-                                <Label Text="{Binding Category}" FontSize="12" TextColor="{StaticResource Primary}" FontAttributes="Bold"/>
-                                <Label Text="•" FontSize="12" TextColor="Gray"/>
-                                <Label Text="{Binding RequesterEmail}" FontSize="12" TextColor="Gray"/>
-                            </HorizontalStackLayout>
-
-                            <!-- Description -->
-                            <Label Text="{Binding Description}" FontSize="14" TextColor="DimGray" Margin="0,5,0,0"/>
-                        </VerticalStackLayout>
-                    </Frame>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </RefreshView>
+             x:Class="CommUnity.Views.CareRequestsPage" Title="Care Requests"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+    <Grid Padding="18,16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14">
+        <Border Grid.Row="0" Padding="20" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+            <Border.StrokeShape><RoundRectangle CornerRadius="22" /></Border.StrokeShape>
+            <VerticalStackLayout Spacing="7">
+                <Label Text="COMMUNITY CARE" FontSize="11" FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeAccentColor}" CharacterSpacing="2" />
+                <Label Text="A little help goes a long way." FontSize="27" FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}" />
+                <Label Text="See what your neighbours need, and join the conversation."
+                       FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Label x:Name="ResultsLabel" FontSize="12" FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeAccentColor}" Margin="0,5,0,0" />
+            </VerticalStackLayout>
+        </Border>
+        <SearchBar Grid.Row="1" x:Name="RequestSearchBar" Placeholder="Search requests, categories, or people"
+                   TextChanged="OnSearchChanged" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                   TextColor="{DynamicResource ThemeTextColor}" />
+        <RefreshView Grid.Row="2" x:Name="RefreshView" Refreshing="OnRefreshing">
+            <CollectionView x:Name="CareRequestsCollection" SelectionMode="None">
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24,48" Spacing="8" HorizontalOptions="Center">
+                        <Label Text="No requests found" FontSize="20" FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}" HorizontalTextAlignment="Center" />
+                        <Label Text="Try another search or check back soon."
+                               TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,0,0,12" Padding="16" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                            <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Tapped="OnRequestTapped" CommandParameter="{Binding Id}" />
+                            </Border.GestureRecognizers>
+                            <VerticalStackLayout Spacing="10">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                    <Label Text="{Binding Title}" FontSize="19" FontAttributes="Bold"
+                                           TextColor="{DynamicResource ThemeTextColor}" LineBreakMode="TailTruncation" />
+                                    <Border Grid.Column="1" Padding="9,4" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                                            Stroke="{DynamicResource ThemeAccentBorderBrush}" StrokeThickness="1">
+                                        <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                                        <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold"
+                                               TextColor="{DynamicResource ThemeAccentColor}" />
+                                    </Border>
+                                </Grid>
+                                <Label Text="{Binding Description}" MaxLines="2" LineBreakMode="TailTruncation"
+                                       FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout Spacing="2">
+                                        <Label Text="{Binding Category}" FontSize="12" FontAttributes="Bold"
+                                               TextColor="{DynamicResource ThemeAccentColor}" />
+                                        <Label Text="{Binding RequesterName}" FontSize="11" LineBreakMode="TailTruncation"
+                                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                    </VerticalStackLayout>
+                                    <Label Grid.Column="1" Text="View request  →" VerticalOptions="Center"
+                                           FontSize="12" FontAttributes="Bold" TextColor="{DynamicResource ThemeLinkColor}" />
+                                </Grid>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto,*" ColumnSpacing="10">
+            <Button x:Name="PreviousButton" Grid.Column="0" Text="← Previous" Clicked="OnPreviousClicked"
+                    BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" />
+            <Label x:Name="PageLabel" Grid.Column="1" VerticalOptions="Center" HorizontalTextAlignment="Center"
+                   TextColor="{DynamicResource ThemeTextColor}" FontAttributes="Bold" FontSize="12" />
+            <Button x:Name="NextButton" Grid.Column="2" Text="Next →" Clicked="OnNextClicked"
+                    BackgroundColor="{DynamicResource ThemeSurfaceColor}" TextColor="{DynamicResource ThemeTextColor}" />
+        </Grid>
+    </Grid>
 </ContentPage>

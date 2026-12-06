@@ -50,7 +50,7 @@ public sealed class RoundedTileToggle : ContentView
             StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(10) },
             StrokeThickness = 1
         };
-        _track.SetDynamicResource(Border.StrokeProperty, "ThemeBorderColor");
+        _track.SetDynamicResource(Border.StrokeProperty, "ThemeBorderBrush");
 
         var grip = new BoxView
         {
@@ -78,7 +78,7 @@ public sealed class RoundedTileToggle : ContentView
             }
         };
         _thumb.SetDynamicResource(BackgroundColorProperty, "ToggleThumbColor");
-        _thumb.SetDynamicResource(Border.StrokeProperty, "ThemeBorderColor");
+        _thumb.SetDynamicResource(Border.StrokeProperty, "ThemeBorderBrush");
 
         // One native button provides keyboard activation and a single screen-reader
         // target; the decorative track and thumb do not intercept input.
@@ -158,6 +158,6 @@ public sealed class RoundedTileToggle : ContentView
     private void UpdateAccessibility()
     {
         if (_button is not null)
-            SemanticProperties.SetDescription(_button, $"{AccessibilityLabel}, {(IsToggled ? "on" : "off")}");
+            AutomationProperties.SetName(_button, $"{AccessibilityLabel}, {(IsToggled ? "on" : "off")}");
     }
 }

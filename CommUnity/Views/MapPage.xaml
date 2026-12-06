@@ -4,17 +4,52 @@
              xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.MapPage"
              Title="Community Map">
-    <VerticalStackLayout Padding="20" Spacing="15" VerticalOptions="Center" HorizontalOptions="Center">
-        <Label Text="Interactive Map View" 
-               FontSize="24" 
-               FontAttributes="Bold" 
-               HorizontalOptions="Center" />
+    <Grid Padding="12,10" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+        <Border Style="{StaticResource SurfaceCardStyle}" Padding="12,10">
+            <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border WidthRequest="38" HeightRequest="38" StrokeThickness="0"
+                            StrokeShape="RoundRectangle 12" InputTransparent="True"
+                            BackgroundColor="{DynamicResource ThemeAccentColor}">
+                        <controls:NavigationIcon Icon="Map" IconColor="{DynamicResource ThemeButtonTextColor}" />
+                    </Border>
+                    <Label Grid.Column="1" Text="Community map" Style="{StaticResource SectionHeadingStyle}"
+                           SemanticProperties.HeadingLevel="Level1" VerticalOptions="Center" />
+                </Grid>
+                <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="8">
+                    <Button Text="Locate me" Clicked="OnLocateClicked" />
+                    <Button Grid.Column="1" x:Name="RefreshMapButton" Text="Refresh"
+                            Style="{StaticResource SecondaryButtonStyle}" Clicked="OnRefreshClicked" />
+                </Grid>
+                <FlexLayout Grid.Row="2" Wrap="Wrap" AlignItems="Center">
+                    <HorizontalStackLayout Spacing="5" Margin="0,0,14,0">
+                        <CheckBox x:Name="ShowReports" IsChecked="True" CheckedChanged="OnFiltersChanged"
+                                  SemanticProperties.Description="Show reports" />
+                        <BoxView Color="{StaticResource MapReportColor}" CornerRadius="5"
+                                 WidthRequest="10" HeightRequest="10" VerticalOptions="Center" />
+                        <Label Text="Reports" Style="{StaticResource FieldLabelStyle}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <HorizontalStackLayout Spacing="5">
+                        <CheckBox x:Name="ShowCareRequests" IsChecked="True" CheckedChanged="OnFiltersChanged"
+                                  SemanticProperties.Description="Show care requests" />
+                        <BoxView Color="{StaticResource MapCareRequestColor}" CornerRadius="5"
+                                 WidthRequest="10" HeightRequest="10" VerticalOptions="Center" />
+                        <Label Text="Care requests" Style="{StaticResource FieldLabelStyle}" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                </FlexLayout>
+            </Grid>
+        </Border>
 
-        <Label Text="Pinned infrastructure reports &amp; care requests will appear here." 
-               TextColor="{DynamicResource ThemeMutedTextColor}" 
-               HorizontalOptions="Center" />
+        <Border Grid.Row="1" Style="{StaticResource SurfaceCardStyle}" Padding="2" StrokeThickness="2">
+            <WebView x:Name="CommunityWebView" Source="community-map.html"
+                     Navigated="OnMapNavigated" Navigating="OnMapNavigating" />
+        </Border>
 
-        <!-- Placeholder for MAUI Community Toolkit / Maps integration -->
-        <BoxView Color="{DynamicResource ThemeSurfaceColor}" HeightRequest="300" WidthRequest="300" CornerRadius="10"/>
-    </VerticalStackLayout>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Label x:Name="MapStatusLabel" Text="Loading community pins... Sorry for the long wait!"
+                   Style="{StaticResource HelpTextStyle}" VerticalOptions="Center" />
+            <Button Grid.Column="1" Text="Browse reports" Style="{StaticResource SecondaryButtonStyle}"
+                    Clicked="OnBrowseReportsClicked" />
+        </Grid>
+    </Grid>
 </ContentPage>

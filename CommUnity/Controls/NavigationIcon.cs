@@ -43,6 +43,10 @@ public sealed class NavigationIcon : GraphicsView
 
             switch (owner.Icon)
             {
+                case "Search": // I mean you really think i'd be able to do this fancy drawing stuff myself? Hell nah man xd
+                    canvas.DrawCircle(10, 10, 6);
+                    canvas.DrawLine(14.5f, 14.5f, 21, 21);
+                    break;
                 case "Home":
                     canvas.DrawLine(2, 11, 12, 3);
                     canvas.DrawLine(12, 3, 22, 11);
@@ -70,6 +74,16 @@ public sealed class NavigationIcon : GraphicsView
                     canvas.DrawLine(5, 18, 5, 22);
                     canvas.DrawLine(5, 22, 10, 18);
                     break;
+                case "Contacts":
+                    canvas.DrawRoundedRectangle(4, 2, 17, 20, 3);
+                    canvas.DrawLine(2, 8, 5, 8);
+                    canvas.DrawLine(2, 16, 5, 16);
+                    canvas.DrawCircle(13, 9, 2.5f);
+                    var shoulders = new PathF();
+                    shoulders.MoveTo(8, 17);
+                    shoulders.CurveTo(9, 12, 17, 12, 18, 17);
+                    canvas.DrawPath(shoulders);
+                    break;
                 case "Profile":
                     canvas.DrawCircle(12, 7, 4);
                     var profile = new PathF();
@@ -77,6 +91,16 @@ public sealed class NavigationIcon : GraphicsView
                     profile.CurveTo(3, 17, 7, 14, 12, 14);
                     profile.CurveTo(17, 14, 21, 17, 21, 22);
                     canvas.DrawPath(profile);
+                    break;
+                case "Lock":
+                    var shackle = new PathF();
+                    shackle.MoveTo(6, 10);
+                    shackle.LineTo(6, 7);
+                    shackle.CurveTo(6, 1, 18, 1, 18, 7);
+                    shackle.LineTo(18, 10);
+                    canvas.DrawPath(shackle);
+                    canvas.DrawRoundedRectangle(4, 10, 16, 12, 2);
+                    canvas.DrawCircle(12, 16, 1);
                     break;
                 case "Notifications":
                     canvas.DrawLine(5, 18, 19, 18);
@@ -118,6 +142,15 @@ public sealed class NavigationIcon : GraphicsView
                         var y = (float)Math.Sin(radians);
                         canvas.DrawLine(12 + x * 7, 12 + y * 7, 12 + x * 10, 12 + y * 10);
                     }
+                    break;
+                case "AdminPanel":
+                    canvas.DrawRoundedRectangle(2, 3, 20, 18, 3);
+                    canvas.DrawLine(2, 8, 22, 8);
+                    canvas.FillCircle(6, 5.5f, 0.8f);
+                    canvas.FillCircle(9, 5.5f, 0.8f);
+                    canvas.DrawLine(6, 11, 10, 14);
+                    canvas.DrawLine(10, 14, 6, 17);
+                    canvas.DrawLine(12, 17, 18, 17);
                     break;
                 default:
                     canvas.FillCircle(5, 12, 1.6f);

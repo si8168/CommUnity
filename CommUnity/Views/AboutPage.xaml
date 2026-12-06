@@ -2,19 +2,149 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="CommUnity.Views.AboutPage"
-             Title="About CommUnity">
-    <VerticalStackLayout Padding="30" Spacing="20" VerticalOptions="Center" HorizontalOptions="Center">
-        <Label Text="CommUnity" FontSize="32" FontAttributes="Bold" HorizontalOptions="Center"/>
-        <Label Text="Version 1.0.0 - Capstone MVP" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" HorizontalOptions="Center"/>
+             Title="About CommUnity"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
 
-        <Label Text="Developed by Team 'Git Happens' (Seanoa, Alex, Joshua) for our 7-week capstone project." 
-               FontSize="16" 
-               HorizontalTextAlignment="Center"
-               Margin="0,10,0,10"/>
+    <Grid x:Name="RootGrid">
+        <Grid Padding="32,36,32,24" RowDefinitions="*,Auto">
 
-        <Label Text="Empowering local neighborhoods through transparent infrastructure reporting, care requests, and volunteer task coordination." 
-               FontSize="14" 
-               TextColor="{DynamicResource ThemeMutedTextColor}" 
-               HorizontalTextAlignment="Center"/>
-    </VerticalStackLayout>
+            <VerticalStackLayout Grid.Row="0"
+                             Spacing="24"
+                             VerticalOptions="Center"
+                             HorizontalOptions="Center"
+                             MaximumWidthRequest="360">
+
+                <!-- Brand Mark & Title -->
+                <VerticalStackLayout Spacing="10" HorizontalOptions="Center">
+                    <Grid x:Name="LogoHost"
+                      WidthRequest="120"
+                      HeightRequest="68"
+                      HorizontalOptions="Center"
+                      SemanticProperties.Description="CommUnity logo. Double tap to replay the entrance animation">
+                        <Grid.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnLogoTapped" />
+                        </Grid.GestureRecognizers>
+                        <Image x:Name="LogoCircle"
+                           Source="{AppThemeBinding Light=community_mark_circle_light.png, Dark=community_mark_circle_dark.png}"
+                           Aspect="AspectFit"
+                           WidthRequest="80"
+                           HeightRequest="68"
+                           HorizontalOptions="Center"
+                           Opacity="0"
+                           InputTransparent="True" />
+                        <Image x:Name="LogoLink"
+                           Source="{AppThemeBinding Light=community_mark_link_light.png, Dark=community_mark_link_dark.png}"
+                           Aspect="AspectFit"
+                           WidthRequest="80"
+                           HeightRequest="68"
+                           HorizontalOptions="Center"
+                           Opacity="0"
+                           InputTransparent="True" />
+                        <Image x:Name="CompleteLogo"
+                           Style="{StaticResource CommunityMark}"
+                           WidthRequest="80"
+                           HeightRequest="68"
+                           HorizontalOptions="Center"
+                           InputTransparent="True" />
+                    </Grid>
+
+                    <Label x:Name="BrandTitle" Text="CommUnity"
+                       FontSize="30"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                    <Label x:Name="CapstoneLabel" Text="CAPSTONE PROJECT"
+                       FontSize="11"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       TextColor="{DynamicResource ThemeLinkColor}"
+                       HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+                <!-- Subtle Hairline Divider -->
+                <BoxView HeightRequest="1"
+                     WidthRequest="48"
+                     Color="{DynamicResource ThemeBorderBrush}"
+                     HorizontalOptions="Center" />
+
+                <!-- Mission Statement -->
+                <Label x:Name="MissionStatement" Text="Empowering local neighbourhoods through transparent infrastructure reporting, care requests, and volunteer task coordination."
+                   FontSize="15"
+                   LineHeight="1.4"
+                   TextColor="{DynamicResource ThemeTextColor}"
+                   HorizontalTextAlignment="Center" />
+
+                <!-- Subtle Hairline Divider -->
+                <BoxView HeightRequest="1"
+                     WidthRequest="48"
+                     Color="{DynamicResource ThemeBorderBrush}"
+                     HorizontalOptions="Center" />
+
+                <!-- Team Credits -->
+                <VerticalStackLayout x:Name="TeamCredits" Spacing="6" HorizontalOptions="Center">
+                    <Label Text="TEAM 'GIT HAPPENS'"
+                       FontSize="10.5"
+                       FontAttributes="Bold"
+                       CharacterSpacing="1.2"
+                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                       HorizontalOptions="Center" />
+
+                    <Label x:Name="SeanoaCredit" Text="Seanoa - Team Leader &amp; Backend integration"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                    <Label x:Name="AlexCredit" Text="Alex - UI design lead &amp; Feature testing"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                    <Label x:Name="JoshuaCredit" Text="Joshua - Page Framework Development"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       HorizontalOptions="Center" />
+
+                    <Label Text="7-Week Software Development Capstone"
+                       FontSize="12.5"
+                       TextColor="{DynamicResource ThemeMutedTextColor}"
+                       HorizontalOptions="Center" />
+                </VerticalStackLayout>
+
+            </VerticalStackLayout>
+
+            <HorizontalStackLayout Grid.Row="1"
+                               Spacing="10"
+                               HorizontalOptions="Center"
+                               Margin="0,16,0,0">
+                <Label x:Name="ClientVersionLabel"
+                   Text="Client Version: -"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Label Text="•"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Label x:Name="ServerVersionLabel"
+                   Text="Server Version: Unavailable"
+                   FontSize="11"
+                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+            </HorizontalStackLayout>
+        </Grid>
+        <GraphicsView x:Name="EntranceEffect"
+                      InputTransparent="True"
+                      Opacity="0" />
+        <Ellipse x:Name="EntranceRing"
+                 WidthRequest="60"
+                 HeightRequest="60"
+                 HorizontalOptions="Start"
+                 VerticalOptions="Start"
+                 Stroke="{DynamicResource ThemeLinkColor}"
+                 StrokeThickness="1"
+                 Fill="Transparent"
+                 Opacity="0"
+                 InputTransparent="True" />
+    </Grid>
 </ContentPage>

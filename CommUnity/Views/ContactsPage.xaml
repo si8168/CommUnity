@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:views="clr-namespace:CommUnity.Views"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
+             x:Class="CommUnity.Views.ContactsPage"
+             Title="Contacts">
+    <!-- I very much do not like the design of this page but oh well-->
+    <Grid RowDefinitions="Auto,*" Padding="16,8" RowSpacing="8"
+          MaximumWidthRequest="760">
+        <Grid ColumnDefinitions="44,*,44">
+            <controls:NavigationIcon Icon="Search" Grid.Column="0"
+                                     IconColor="{DynamicResource ThemeMutedTextColor}">
+                <controls:NavigationIcon.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnSearchIconTapped" />
+                </controls:NavigationIcon.GestureRecognizers>
+            </controls:NavigationIcon>
+            <Entry x:Name="ResourceSearchEntry" Grid.Column="1"
+                   Placeholder="Search resources" FontSize="13"
+                   HorizontalTextAlignment="Center" ReturnType="Search"
+                   TextChanged="OnSearchTextChanged" />
+        </Grid>
+
+        <CollectionView x:Name="ResourceList" Grid.Row="1" IsGrouped="True">
+            <CollectionView.EmptyView>
+                <Label Text="No matching resources. Try a different search."
+                       FontSize="13" Margin="0,16" HorizontalTextAlignment="Center" />
+            </CollectionView.EmptyView>
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="8" />
+            </CollectionView.ItemsLayout>
+            <CollectionView.GroupHeaderTemplate>
+                <DataTemplate x:DataType="views:QuickResourceGroup">
+                    <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold"
+                           Margin="0,8,0,4" HorizontalTextAlignment="Center"
+                           SemanticProperties.HeadingLevel="Level2" />
+                </DataTemplate>
+            </CollectionView.GroupHeaderTemplate>
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="views:QuickResource">
+                    <Border Padding="12,8" StrokeShape="RoundRectangle 14"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
+                            BackgroundColor="{DynamicResource ThemeSurfaceColor}">
+                        <VerticalStackLayout Spacing="3">
+                            <Label Text="{Binding Name}" FontSize="17" FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   SemanticProperties.HeadingLevel="Level3" />
+                            <Label Text="{Binding Contact}" IsVisible="{Binding HasContact}"
+                                   FontSize="18" FontAttributes="Bold" HorizontalTextAlignment="Center" />
+                            <Label Text="{Binding Description}" FontSize="13"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            <Button Text="{Binding WebsiteLabel}" IsVisible="{Binding HasWebsite}"
+                                    CommandParameter="{Binding Website}" Clicked="OnWebsiteClicked"
+                                    FontSize="13" HorizontalOptions="Center" Margin="0,4,0,0" />
+                        </VerticalStackLayout>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+    </Grid>
+</ContentPage>

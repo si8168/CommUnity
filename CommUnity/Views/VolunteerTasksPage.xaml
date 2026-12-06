@@ -1,21 +1,112 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.VolunteerTasksPage"
-             Title="Volunteer Tasks">
-    <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Volunteer Task Board" FontSize="22" FontAttributes="Bold"/>
-        <CollectionView x:Name="VolunteerTasksCollectionView">
+             Title="Volunteer Tasks"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+    <Grid Padding="18,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="14"
+          BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+        <Grid Grid.Row="0" ColumnDefinitions="4,*" ColumnSpacing="16" Padding="2,4,0,2">
+            <BoxView BackgroundColor="{DynamicResource ThemeAccentColor}" />
+            <VerticalStackLayout Grid.Column="1" Spacing="6">
+                <Label Text="YOUR COMMUNITY NEEDS YOU" FontSize="10" FontAttributes="Bold"
+                       CharacterSpacing="1.5" TextColor="{DynamicResource ThemeLinkColor}" />
+                <Label Text="Volunteer board" FontSize="29" FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}" />
+                <Label Text="Find a task that fits your time and make a difference nearby."
+                       FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                <Button Text="Post an opportunity" Clicked="OnCreateTaskClicked" Margin="0,6,0,0"
+                        HorizontalOptions="Start" BackgroundColor="{DynamicResource ThemeAccentColor}"
+                        TextColor="{DynamicResource ThemeButtonTextColor}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="1" Spacing="10" Padding="14"
+                             BackgroundColor="{DynamicResource ThemeSurfaceColor}">
+            <SearchBar x:Name="TaskSearchBar" Placeholder="Search tasks or locations"
+                       TextChanged="OnSearchChanged" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                       TextColor="{DynamicResource ThemeTextColor}"
+                       PlaceholderColor="{DynamicResource ThemeMutedTextColor}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <Border Padding="10,0" BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                    <Picker x:Name="TaskFilterPicker" Title="Filter tasks" SelectedIndex="0"
+                            SelectedIndexChanged="OnFilterChanged" TextColor="{DynamicResource ThemeTextColor}"
+                            TitleColor="{DynamicResource ThemeMutedTextColor}" BackgroundColor="Transparent">
+                        <Picker.Items>
+                            <x:String>All Tasks</x:String>
+                            <x:String>Available</x:String>
+                            <x:String>My Tasks</x:String>
+                            <x:String>Completed</x:String>
+                        </Picker.Items>
+                    </Picker>
+                </Border>
+                <Button Grid.Column="1" Text="Refresh" Clicked="OnRefreshClicked"
+                        BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                        TextColor="{DynamicResource ThemeTextColor}"
+                        BorderColor="{DynamicResource ThemeBorderColor}" BorderWidth="1" />
+            </Grid>
+        </VerticalStackLayout>
+
+        <Label x:Name="ResultsLabel" Grid.Row="2" FontSize="13" FontAttributes="Bold"
+               TextColor="{DynamicResource ThemeMutedTextColor}" />
+
+        <CollectionView x:Name="VolunteerTasksCollectionView" Grid.Row="3" SelectionMode="None"
+                        BackgroundColor="Transparent">
+            <CollectionView.EmptyView>
+                <Border Padding="24,36" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                        Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                    <Border.StrokeShape><RoundRectangle CornerRadius="18" /></Border.StrokeShape>
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="No tasks found" FontSize="19" FontAttributes="Bold"
+                               HorizontalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                        <Label Text="Try another search or filter, or check back soon."
+                               HorizontalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    </VerticalStackLayout>
+                </Border>
+            </CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <VerticalStackLayout Padding="10">
-                        <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16"/>
-                        <Label Text="{Binding Location}" FontSize="14"/>
-                        <Button Text="Claim Task" />
-                    </VerticalStackLayout>
+                    <Border Margin="0,0,0,12" Padding="16" BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                        <Border.StrokeShape><RoundRectangle CornerRadius="12" /></Border.StrokeShape>
+                        <Grid ColumnDefinitions="64,*" ColumnSpacing="14">
+                            <Border Padding="6,10" VerticalOptions="Start"
+                                    BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                                    Stroke="{DynamicResource ThemeBorderBrush}" StrokeThickness="1">
+                                <Border.StrokeShape><RoundRectangle CornerRadius="10" /></Border.StrokeShape>
+                                <VerticalStackLayout Spacing="0" HorizontalOptions="Center">
+                                    <Label Text="{Binding DateScheduled, StringFormat='{0:dd}'}"
+                                           FontSize="24" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                           TextColor="{DynamicResource ThemeTextColor}" />
+                                    <Label Text="{Binding DateScheduled, StringFormat='{0:MMM}'}"
+                                           FontSize="11" FontAttributes="Bold" HorizontalTextAlignment="Center"
+                                           TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                </VerticalStackLayout>
+                            </Border>
+                            <VerticalStackLayout Grid.Column="1" Spacing="7">
+                                <Label Text="{Binding Status}" FontSize="11" FontAttributes="Bold"
+                                       TextColor="{DynamicResource ThemeLinkColor}" />
+                                <Label Text="{Binding Title}" FontSize="18" FontAttributes="Bold"
+                                       MaxLines="2" LineBreakMode="TailTruncation"
+                                       TextColor="{DynamicResource ThemeTextColor}" />
+                                <Label Text="{Binding Description}" FontSize="13" MaxLines="2"
+                                       LineBreakMode="TailTruncation"
+                                       TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                <Label Text="{Binding Location, StringFormat='At {0}'}" FontSize="12"
+                                       MaxLines="2" LineBreakMode="TailTruncation"
+                                       TextColor="{DynamicResource ThemeTextColor}" />
+                                <Button Text="View details" CommandParameter="{Binding Id}"
+                                        Clicked="OnViewDetailsClicked" HorizontalOptions="Start"
+                                        Padding="0,6" BackgroundColor="Transparent"
+                                        TextColor="{DynamicResource ThemeLinkColor}"
+                                        BorderWidth="0" />
+                            </VerticalStackLayout>
+                        </Grid>
+                    </Border>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-    </VerticalStackLayout>
+    </Grid>
 </ContentPage>

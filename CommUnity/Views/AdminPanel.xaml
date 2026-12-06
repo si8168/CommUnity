@@ -1,13 +1,234 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
+             xmlns:local="clr-namespace:CommUnity"
              x:Class="CommUnity.Views.AdminPanel"
-             Title="AdminPanel">
-    <VerticalStackLayout>
-        <Label 
-            Text="Welcome to .NET MAUI!"
-            VerticalOptions="Center" 
-            HorizontalOptions="Center" />
-    </VerticalStackLayout>
+             Title="Admin Panel"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
+    <ScrollView x:Name="AdminScrollView">
+        <VerticalStackLayout Padding="20,20,20,36" Spacing="22" MaximumWidthRequest="920" HorizontalOptions="Center">
+            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="24" Stroke="{DynamicResource ThemeBorderBrush}" StrokeShape="RoundRectangle 24">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Admin Dashboard" FontSize="11" FontAttributes="Bold" CharacterSpacing="2" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label Text="Supporting a safe, welcoming neighbourhood" FontSize="30" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Manage member access, review community reports, and keep Unity Points running smoothly." FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <HorizontalStackLayout Margin="0,8,0,0">
+                        <Border BackgroundColor="{DynamicResource ThemeBackgroundColor}" StrokeShape="RoundRectangle 14" Padding="14,10">
+                            <VerticalStackLayout>
+                                <Label x:Name="MemberCount" Text="—" FontSize="24" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                                <Label Text="Members" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <!-- Unity Points Management (Admin Panel Only) -->
+            <Border x:Name="PointsSection"
+                    BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                    Padding="20"
+                    Stroke="{DynamicResource ThemeAccentBorderBrush}"
+                    StrokeThickness="1.2"
+                    StrokeShape="RoundRectangle 20">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Unity Points Adjustment"
+                           FontSize="20"
+                           FontAttributes="Bold"
+                           TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Select a member, enter an amount, and add or deduct Unity Points."
+                           FontSize="13"
+                           TextColor="{DynamicResource ThemeMutedTextColor}" />
+
+                    <Border BackgroundColor="{DynamicResource ThemeBackgroundColor}"
+                            Stroke="{DynamicResource ThemeBorderBrush}"
+                            StrokeShape="RoundRectangle 12"
+                            Padding="10,4">
+                        <Entry x:Name="PointsTargetUserEntry"
+                               Placeholder="Search for a username"
+                               ClearButtonVisibility="WhileEditing"
+                               TextChanged="OnPointsTargetTextChanged"
+                               PlaceholderColor="{DynamicResource ThemeMutedTextColor}"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                    </Border>
+
+                    <CollectionView x:Name="PointsSuggestions"
+                                    HeightRequest="180"
+                                    IsVisible="False"
+                                    SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:AdminUser">
+                                <Button Text="{Binding Username}"
+                                        CommandParameter="{Binding .}"
+                                        Clicked="OnPointsSuggestionClicked"
+                                        HorizontalOptions="Fill" />
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Label x:Name="PointsSelectedUserLabel"
+                           IsVisible="False"
+                           FontSize="12"
+                           TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label x:Name="PointsSelectedBalanceLabel"
+                           IsVisible="False"
+                           FontSize="12"
+                           TextColor="{DynamicResource ThemeMutedTextColor}" />
+
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                        <Entry x:Name="PointsAmountEntry"
+                               Grid.Column="0"
+                               Keyboard="Numeric"
+                               Placeholder="Points amount (e.g. 25)"
+                               PlaceholderColor="{DynamicResource ThemeMutedTextColor}"
+                               TextColor="{DynamicResource ThemeTextColor}" />
+                        <Button x:Name="AddPointsButton"
+                                Grid.Column="1"
+                                Text="+ Add"
+                                BackgroundColor="{DynamicResource ThemeAccentColor}"
+                                TextColor="{DynamicResource ThemeButtonTextColor}"
+                                FontAttributes="Bold"
+                                CornerRadius="10"
+                                Clicked="OnAddUserPointsClicked" />
+                        <Button x:Name="DeductPointsButton"
+                                Grid.Column="2"
+                                Text="- Deduct"
+                                BackgroundColor="{DynamicResource SettingsDangerColor}"
+                                TextColor="{DynamicResource White}"
+                                FontAttributes="Bold"
+                                CornerRadius="10"
+                                Clicked="OnDeductUserPointsClicked" />
+                    </Grid>
+
+                    <Label x:Name="PointsFeedbackLabel"
+                           IsVisible="False"
+                           FontSize="12.5"
+                           TextColor="{DynamicResource ThemeTextColor}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Moderation desk" FontSize="21" FontAttributes="Bold" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Button x:Name="ToggleReportsButton" Grid.Column="1" Text="Hide" Clicked="OnToggleReportsClicked" />
+                </Grid>
+                <VerticalStackLayout x:Name="ReportsBody" Spacing="12">
+                    <Label Text="Reported content" FontSize="16" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Label Text="Reports show up here, deal with them swiftly and keep the app running!" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label x:Name="ReportFeedback" Text="Checking the report queue…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <CollectionView x:Name="ReportList" HeightRequest="360" IsVisible="False" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:ContentReportItem">
+                                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
+                                    <VerticalStackLayout Spacing="6">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="{Binding SubjectLabel}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                                            <Label Grid.Column="1" Text="{Binding Status}" FontAttributes="Bold" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        </Grid>
+                                        <Label Text="{Binding Reason}" FontSize="14" TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Text="{Binding Details}" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <Label Text="{Binding SubmittedLabel}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <Label Text="{Binding ResolutionNote}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <HorizontalStackLayout Spacing="8" IsVisible="{Binding IsOpen}">
+                                            <Button Text="Resolve" CommandParameter="{Binding .}" Clicked="OnResolveClicked" />
+                                            <Button Text="Dismiss" CommandParameter="{Binding .}" Clicked="OnDismissClicked" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <Label Text="Moderation history" FontSize="21" FontAttributes="Bold" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeTextColor}" />
+                    <Button x:Name="ToggleHistoryButton" Grid.Column="1" Text="Hide" Clicked="OnToggleHistoryClicked" />
+                </Grid>
+                <VerticalStackLayout x:Name="HistoryBody" Spacing="12">
+                    <Label Text="Audit log of all moderation actions." FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <Label x:Name="HistoryFeedback" Text="Gathering the recent activity…" FontSize="13" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                    <CollectionView x:Name="HistoryList" HeightRequest="360" IsVisible="False" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:ModerationHistoryItem">
+                                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
+                                    <VerticalStackLayout Spacing="4">
+                                        <Label Text="{Binding Action}" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Text="{Binding Target}" TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Text="{Binding Details}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <HorizontalStackLayout Spacing="8">
+                                            <Label Text="{Binding ActorName}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            <Label Text="{Binding TimestampLabel}" FontSize="11" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <BoxView HeightRequest="2" BackgroundColor="{DynamicResource ThemeBorderColor}" HorizontalOptions="Fill" />
+
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <VerticalStackLayout Spacing="3">
+                        <Label Text="User management" FontSize="21" FontAttributes="Bold" TextColor="{DynamicResource ThemeTextColor}" />
+                    </VerticalStackLayout>
+                    <Button x:Name="ToggleUsersButton" Grid.Column="1" Text="Hide" Clicked="OnToggleUsersClicked" VerticalOptions="Center" />
+                </Grid>
+                <VerticalStackLayout x:Name="UsersBody" Spacing="12">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <Label Text="Find a member, tidy up access, or give a password a fresh start." FontSize="13" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                        <Button Grid.Column="1" Text="Refresh" Clicked="OnRefreshClicked" VerticalOptions="Center" />
+                    </Grid>
+                    <SearchBar x:Name="UserSearch" Placeholder="Search by name or email" TextChanged="OnSearchChanged" BackgroundColor="{DynamicResource ThemeSurfaceColor}" />
+                    <ActivityIndicator x:Name="LoadingIndicator" IsRunning="False" IsVisible="False" HorizontalOptions="Center" />
+                    <Label x:Name="FeedbackLabel" IsVisible="False" TextColor="{DynamicResource ThemeTextColor}" />
+                    <CollectionView x:Name="UserList" HeightRequest="440" IsVisible="False" SelectionMode="None">
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate x:DataType="local:AdminUser">
+                                <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}" Padding="16" Margin="0,0,0,10" StrokeShape="RoundRectangle 18">
+                                    <VerticalStackLayout Spacing="12">
+                                        <Grid ColumnDefinitions="42,*,Auto" ColumnSpacing="12">
+                                            <Border BackgroundColor="{DynamicResource ThemeAccentColor}" StrokeShape="RoundRectangle 12" WidthRequest="42" HeightRequest="42">
+                                                <Label Text="{Binding Initial}" HorizontalOptions="Center" VerticalOptions="Center" FontAttributes="Bold" TextColor="{DynamicResource ThemeButtonTextColor}" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="2">
+                                                <Label Text="{Binding Username}" FontAttributes="Bold" FontSize="16" TextColor="{DynamicResource ThemeTextColor}" />
+                                                <Label Text="{Binding Email}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" LineBreakMode="TailTruncation" />
+                                                <Label Text="{Binding PointsDisplay}" FontSize="12" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            </VerticalStackLayout>
+                                            <VerticalStackLayout Grid.Column="2" HorizontalOptions="End" Spacing="2">
+                                                <Label Text="{Binding Role}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="End" TextColor="{DynamicResource ThemeTextColor}" />
+                                                <Label Text="{Binding StatusText}" FontSize="12" HorizontalTextAlignment="End" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                        <FlexLayout Wrap="Wrap" Direction="Row" JustifyContent="Start" AlignItems="Center">
+                                            <Button Text="Apply Points" CommandParameter="{Binding .}" Clicked="OnApplyPointsClicked" Margin="0,0,8,8" />
+                                            <Button Text="Change username" CommandParameter="{Binding .}" Clicked="OnUsernameClicked" Margin="0,0,8,8" />
+                                            <Button Text="Change role" CommandParameter="{Binding .}" Clicked="OnRoleClicked" Margin="0,0,8,8" />
+                                            <Button Text="{Binding StatusAction}" CommandParameter="{Binding .}" Clicked="OnStatusClicked" Margin="0,0,8,8" />
+                                            <Button Text="Reset password" CommandParameter="{Binding .}" Clicked="OnPasswordClicked" Margin="0,0,8,8" />
+                                            <Button Text="Delete account" IsVisible="{Binding IsDisabled}" CommandParameter="{Binding .}" Clicked="OnDeleteClicked" Margin="0,0,8,8" />
+                                        </FlexLayout>
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+                    </CollectionView>
+                    <Grid x:Name="PaginationBar" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" IsVisible="False">
+                        <Button x:Name="PreviousPageButton" Text="Previous" Clicked="OnPreviousPageClicked" />
+                        <Label x:Name="PageLabel" Grid.Column="1" HorizontalTextAlignment="Center" VerticalTextAlignment="Center" TextColor="{DynamicResource ThemeMutedTextColor}" />
+                        <Button x:Name="NextPageButton" Grid.Column="2" Text="Next" Clicked="OnNextPageClicked" />
+                    </Grid>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
 </ContentPage>

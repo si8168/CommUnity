@@ -1,38 +1,32 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.CreateCareRequestPage"
-             Title="Create Care Request">
+             Title="New Care Request">
     <ScrollView>
-        <VerticalStackLayout Padding="20" Spacing="15">
-            <Label Text="Request Assistance" FontSize="22" FontAttributes="Bold" />
-            <Label Text="Submit a request for food parcels, tutoring, or community support." FontSize="14" TextColor="Gray" />
-
-            <Label Text="Title" FontAttributes="Bold" />
-            <Entry x:Name="TitleEntry" Placeholder="e.g., Grocery Pickup Needed" />
-
-            <Label Text="Category" FontAttributes="Bold" />
-            <Picker x:Name="CategoryPicker" Title="Select a category">
+        <VerticalStackLayout Padding="20" Spacing="12">
+            <Label Text="Request Community Care" FontSize="22" FontAttributes="Bold"/>
+            <Entry x:Name="TitleEntry" Placeholder="Request Title (e.g., Food Parcel Assistance)"/>
+            <Editor x:Name="DescriptionEditor" Placeholder="Describe what support is needed..." HeightRequest="110"/>
+            <Picker x:Name="CategoryPicker" Title="Select Category">
                 <Picker.Items>
-                    <x:String>Food Parcel</x:String>
-                    <x:String>Babysitting</x:String>
-                    <x:String>Tutoring</x:String>
+                    <x:String>Groceries / Food</x:String>
                     <x:String>Transportation</x:String>
-                    <x:String>Other</x:String>
+                    <x:String>Medical / Wellness</x:String>
+                    <x:String>General Assistance</x:String>
                 </Picker.Items>
             </Picker>
-
-            <Label Text="Your Email" FontAttributes="Bold" />
-            <Entry x:Name="EmailEntry" Placeholder="name@example.com" Keyboard="Email" />
-
-            <Label Text="Description" FontAttributes="Bold" />
-            <Editor x:Name="DescriptionEditor" Placeholder="Provide details about what you need..." HeightRequest="120" />
-
-            <Button Text="Submit Request" 
-                    Clicked="OnSubmitClicked" 
-                    BackgroundColor="{StaticResource Primary}" 
-                    TextColor="White" 
-                    Margin="0,20,0,0" />
+            <Label Text="Map location (optional)" FontAttributes="Bold"/>
+            <Label Text="Your location is used by default. Tap the map to refine it, or choose to post without a location."
+                   TextColor="Gray" FontSize="12"/>
+            <controls:LocationPickerView x:Name="LocationPicker" />
+            <Button x:Name="SubmitButton"
+                    Text="Submit Request"
+                    Clicked="OnSubmitCareRequestClicked"
+                    controls:InterlockingButtonVisual.UsePlanes="False"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="White"/>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

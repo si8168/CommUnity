@@ -1,10 +1,35 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "API log";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="dashboard" aria-labelledby="page-title">
+    <header class="dashboard-header">
+        <strong>CommUnity API</strong>
+        <span class="version">Server version: <span id="server-version">Checking…</span></span>
+        <span id="api-status" class="status-badge" role="status" aria-live="polite">Checking…</span>
+    </header>
+
+    <div class="log-heading">
+        <div>
+            <h1 id="page-title">API log</h1>
+            <span>Latest 100 · New Zealand time</span>
+        </div>
+        <div class="log-controls">
+            <label class="search-label" for="log-search">Search requests</label>
+            <input id="log-search" type="search" placeholder="Search requests" autocomplete="off" />
+            <label class="error-filter"><input id="errors-only" type="checkbox" /> Errors only</label>
+        </div>
+    </div>
+    <div class="log-scroll">
+        <table>
+            <thead>
+                <tr><th>Time</th><th>Method</th><th>Route</th><th>Status</th><th>Duration</th><th>Details</th></tr>
+            </thead>
+            <tbody id="api-log">
+                <tr><td class="empty-log" colspan="6">Loading requests…</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>

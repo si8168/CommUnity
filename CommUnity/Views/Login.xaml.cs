@@ -1,14 +1,28 @@
-﻿namespace CommUnity.Views;
+﻿using CommUnity.Services;
+
+namespace CommUnity.Views;
 
 public partial class LoginPage : ContentPage
 {
     private readonly DatabaseService _databaseService;
+    private readonly BackgroundDataSyncService _backgroundSync;
+    private readonly NotificationRegistrationService? _notificationRegistration;
     private bool _submitting;
 
-    public LoginPage(DatabaseService databaseService)
+    public LoginPage(
+        DatabaseService databaseService,
+        BackgroundDataSyncService backgroundSync,
+        NotificationRegistrationService notificationRegistration)
     {
         InitializeComponent();
         _databaseService = databaseService;
+        _backgroundSync = backgroundSync;
+        _notificationRegistration = notificationRegistration;
+    }
+
+    public LoginPage(DatabaseService databaseService, BackgroundDataSyncService backgroundSync)
+        : this(databaseService, backgroundSync, null!)
+    {
     }
 
     protected override void OnAppearing()
@@ -36,14 +50,25 @@ public partial class LoginPage : ContentPage
         SubmitButton.Text = "Logging in…";
         try
         {
-            var user = await _databaseService.GetUserByEmailAsync(email);
-            if (user != null && user.PasswordHash == password)
+            var user = await _databaseService.LoginAsync(email, password);
+            if (user != null)
             {
                 UserSession.SignIn(user);
+
+                if (_notificationRegistration != null)
+                {
+                    _ = _notificationRegistration.RegisterDeviceTokenAsync(user.Id);
+                }
+
+                _backgroundSync.RequestSync();
                 await Shell.Current.GoToAsync("//MainPage");
             }
             else
                 ShowError("That email and password don't match. Please try again.");
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            ShowError("Can't reach the server. Check your connection and try again.");
         }
         catch (Exception)
         {
@@ -74,7 +99,9 @@ public partial class LoginPage : ContentPage
     private async void OnContinueAsGuestClicked(object sender, EventArgs e)
     {
         if (_submitting) return;
+        await _databaseService.SignOutAsync();
         UserSession.SignOut();
+        Helpers.ThemePreviewHelper.SelectTheme(Helpers.ThemePreviewHelper.Previews[0]);
         await Shell.Current.GoToAsync("//MainPage");
     }
 

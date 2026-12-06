@@ -1,23 +1,156 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:controls="clr-namespace:CommUnity.Controls"
              x:Class="CommUnity.Views.NotificationsPage"
-             Title="Notifications">
-    <VerticalStackLayout Padding="20" Spacing="15">
-        <Label Text="Recent Activity &amp; Alerts" FontSize="22" FontAttributes="Bold"/>
+             Title="Notifications"
+             BackgroundColor="{DynamicResource ThemeBackgroundColor}">
 
-        <CollectionView x:Name="NotificationsList">
-            <CollectionView.ItemTemplate>
-                <DataTemplate>
-                    <Frame Padding="12" Margin="0,5" CornerRadius="8" BorderColor="{DynamicResource ThemeBorderColor}">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{Binding Title}" FontAttributes="Bold" FontSize="16"/>
-                            <Label Text="{Binding Description}" FontSize="14" TextColor="{DynamicResource ThemeMutedTextColor}"/>
-                        </VerticalStackLayout>
-                    </Frame>
-                </DataTemplate>
-            </CollectionView.ItemTemplate>
-        </CollectionView>
-    </VerticalStackLayout>
+    <Grid RowDefinitions="Auto,Auto,*" Padding="18,16,18,16" RowSpacing="12">
+
+        <!-- Header, Clear Read & Mark All Read -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10" VerticalOptions="Center">
+            <VerticalStackLayout Grid.Column="0" Spacing="2">
+                <Label Text="🔔 Activity, Push &amp; Email Alerts"
+                       FontSize="19"
+                       FontAttributes="Bold"
+                       TextColor="{DynamicResource ThemeTextColor}" />
+                <Label x:Name="UnreadSummaryLabel"
+                       Text="Checking notifications..."
+                       FontSize="12"
+                       TextColor="{DynamicResource ThemeMutedTextColor}" />
+            </VerticalStackLayout>
+
+            <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                <Button x:Name="ClearReadButton"
+                        Text="Clear Read"
+                        FontSize="11.5"
+                        Padding="10,6"
+                        MinimumHeightRequest="34"
+                        BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                        TextColor="{DynamicResource ThemeTextColor}"
+                        BorderColor="{DynamicResource ThemeBorderColor}"
+                        BorderWidth="1"
+                        CornerRadius="10"
+                        Clicked="OnClearReadClicked" />
+
+                <Button x:Name="MarkAllReadButton"
+                        Text="✓ Mark All Read"
+                        FontSize="11.5"
+                        FontAttributes="Bold"
+                        Padding="12,6"
+                        MinimumHeightRequest="34"
+                        BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                        TextColor="{DynamicResource ThemeTextColor}"
+                        BorderColor="{DynamicResource ThemeAccentColor}"
+                        BorderWidth="1"
+                        CornerRadius="10"
+                        Clicked="OnMarkAllReadClicked" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- Filter Pills -->
+        <ScrollView Grid.Row="1" Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+            <HorizontalStackLayout Spacing="8">
+                <Button x:Name="FilterAllBtn" Text="All" FontSize="11.5" Padding="12,4" MinimumHeightRequest="30" CornerRadius="14" Clicked="OnFilterClicked" CommandParameter="ALL" />
+                <Button x:Name="FilterUnreadBtn" Text="Unread" FontSize="11.5" Padding="12,4" MinimumHeightRequest="30" CornerRadius="14" Clicked="OnFilterClicked" CommandParameter="UNREAD" />
+                <Button x:Name="FilterPushBtn" Text="🔔 Push Alerts" FontSize="11.5" Padding="12,4" MinimumHeightRequest="30" CornerRadius="14" Clicked="OnFilterClicked" CommandParameter="PUSH" />
+                <Button x:Name="FilterEmailBtn" Text="✉️ Emails" FontSize="11.5" Padding="12,4" MinimumHeightRequest="30" CornerRadius="14" Clicked="OnFilterClicked" CommandParameter="EMAIL" />
+            </HorizontalStackLayout>
+        </ScrollView>
+
+        <!-- Pull-to-Refresh Notification Feed -->
+        <RefreshView x:Name="NotificationsRefreshView"
+                     Grid.Row="2"
+                     Refreshing="OnRefreshing">
+            <CollectionView x:Name="NotificationsList"
+                            SelectionMode="Single"
+                            SelectionChanged="OnNotificationSelected">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="10" />
+                </CollectionView.ItemsLayout>
+                <CollectionView.EmptyView>
+                    <VerticalStackLayout Padding="24,48" Spacing="8" HorizontalOptions="Center">
+                        <Label Text="📭" FontSize="36" HorizontalOptions="Center" />
+                        <Label Text="No notifications in this view"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{DynamicResource ThemeTextColor}"
+                               HorizontalTextAlignment="Center" />
+                        <Label Text="Push notifications and app emails will appear here automatically."
+                               FontSize="12.5"
+                               TextColor="{DynamicResource ThemeMutedTextColor}"
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </CollectionView.EmptyView>
+                <CollectionView.ItemTemplate>
+                    <DataTemplate>
+                        <SwipeView>
+                            <SwipeView.RightItems>
+                                <SwipeItems Mode="Execute">
+                                    <SwipeItem Text="Delete"
+                                               BackgroundColor="#DC2626"
+                                               Invoked="OnDeleteNotificationInvoked"
+                                               CommandParameter="{Binding .}" />
+                                </SwipeItems>
+                            </SwipeView.RightItems>
+
+                            <Border BackgroundColor="{DynamicResource ThemeSurfaceColor}"
+                                    Stroke="{Binding CardStrokeColor}"
+                                    StrokeThickness="{Binding CardStrokeThickness}"
+                                    StrokeShape="RoundRectangle 14"
+                                    Padding="14">
+                                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                                    <!-- Channel Icon -->
+                                    <Border Grid.Column="0"
+                                            BackgroundColor="{DynamicResource ThemeProfileBackgroundColor}"
+                                            Stroke="{DynamicResource ThemeBorderColor}"
+                                            StrokeThickness="1"
+                                            StrokeShape="RoundRectangle 12"
+                                            WidthRequest="42"
+                                            HeightRequest="42"
+                                            VerticalOptions="Start">
+                                        <Label Text="{Binding ChannelBadge}"
+                                               FontSize="18"
+                                               HorizontalOptions="Center"
+                                               VerticalOptions="Center" />
+                                    </Border>
+
+                                    <!-- Title, Body & Timestamp -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                        <Label Text="{Binding DisplayTitle}"
+                                               FontAttributes="{Binding TitleFontAttributes}"
+                                               FontSize="14.5"
+                                               TextColor="{DynamicResource ThemeTextColor}" />
+                                        <Label Text="{Binding Description}"
+                                               FontSize="12.5"
+                                               LineHeight="1.2"
+                                               TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                        <HorizontalStackLayout Spacing="8" Margin="0,2,0,0">
+                                            <Label Text="{Binding FormattedTimestamp}"
+                                                   FontSize="11"
+                                                   TextColor="{DynamicResource ThemeMutedTextColor}" />
+                                            <Label Text="Tap to open →"
+                                                   IsVisible="{Binding HasTargetRoute}"
+                                                   FontSize="11"
+                                                   FontAttributes="Bold"
+                                                   TextColor="{DynamicResource ThemeLinkColor}" />
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+
+                                    <!-- Unread Indicator Dot -->
+                                    <Ellipse Grid.Column="2"
+                                             IsVisible="{Binding IsUnread}"
+                                             Fill="{DynamicResource ThemeAccentColor}"
+                                             WidthRequest="10"
+                                             HeightRequest="10"
+                                             VerticalOptions="Start"
+                                             Margin="0,4,0,0" />
+                                </Grid>
+                            </Border>
+                        </SwipeView>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
 </ContentPage>
